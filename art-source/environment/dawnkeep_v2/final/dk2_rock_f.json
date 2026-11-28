@@ -1,0 +1,12 @@
+{
+ "id": "dk2_rock_f",
+ "category": "rock",
+ "footprint": {
+  "w": 1,
+  "h": 1
+ },
+ "anchor": {
+  "x": 35,
+  "y": 47
+ }
+}

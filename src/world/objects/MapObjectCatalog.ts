@@ -1,4 +1,5 @@
 import type { DecorTextureId, ObjectTextureId } from '../../assets/TextureKeys';
+import { mirrorSpec } from './ObjectGeometry';
 
 /**
  * Gameplay data for map props, kept free of rendering so collision and navigation can be checked
@@ -13,6 +14,10 @@ import type { DecorTextureId, ObjectTextureId } from '../../assets/TextureKeys';
  * The footprint is reserved (nothing else is placed on it) and, by default, solid. A building whose art has walkable
  * ground baked in around it (a stone slab, a front yard) gives its `ground` collision instead: only the walls' base and
  * the solid extras block movement, the rest of the lot is walkable.
+ *
+ * A spec describes the object in its ORIGINAL orientation. A placement may be mirrored (MapObjectPlacement.mirror):
+ * the same spec is then transposed by ObjectGeometry.mirrorSpec - footprint, mask, boxes, anchor and depth box alike -
+ * so no second catalog entry (and no second texture) is needed for the other direction.
  */
 export type ObjectCategory = 'blocking' | 'decorative';
 
@@ -25,6 +30,24 @@ export interface MapObjectSpec {
   tall?: boolean;
   /** Ground-level collision (tile offsets inside the footprint, fractions allowed); default: the whole footprint. */
   ground?: GroundCollision;
+  /**
+   * Tile collision mask: `h` rows (row offset) of `w` characters (col offset), '#' = solid tile, '.' = open ground on
+   * the object's lot (walkable, still reserved). Default: every tile solid - or none when only boxes collide.
+   */
+  mask?: readonly string[];
+  /** Further solid boxes in tile offsets (fractions allowed), for collision smaller than or off the tile grid. */
+  boxes?: readonly LocalBox[];
+  /** Ground anchor: where the sprite stands, in tile offsets from the footprint's minimum corner (default: its centre). */
+  anchor?: { x: number; y: number };
+  /** Depth sorting (default: by the walls' base / the solid tiles / the footprint - see ObjectGeometry.depthBoxOf). */
+  depth?: ObjectDepth;
+}
+
+export interface ObjectDepth {
+  /** The box it sorts and fades by, in tile offsets. */
+  box?: LocalBox;
+  /** Added to its depth (world px): nudges it in front of (+) or behind (-) things on the same ground line. */
+  bias?: number;
 }
 
 /** A box in tile offsets from the footprint's minimum corner. */
@@ -81,9 +104,10 @@ export const MAP_OBJECTS: Readonly<Record<ObjectTextureId, MapObjectSpec>> = {
   city_wall: solid(3, 2, true),
   city_wall_broken: solid(3, 2, true),
   city_tower: solid(2, 2, true),
-  // the same wall pieces running along +y (rows)
-  city_wall_y: solid(2, 3, true),
-  city_wall_broken_y: solid(2, 3, true),
+  // the same wall pieces running along +y (rows): the +x pieces mirrored. Legacy ids, kept for existing maps - a
+  // placement can now simply set `mirror: true` on `city_wall` (see LEGACY_MIRRORED_TYPES)
+  city_wall_y: mirrorSpec(solid(3, 2, true)),
+  city_wall_broken_y: mirrorSpec(solid(3, 2, true)),
   // Dawnkeep: the citadel, the gate, the church, houses and props
   dk_keep: solid(4, 4, true),
   dk_castle_tower: solid(2, 2, true),
@@ -109,6 +133,15 @@ export const MAP_OBJECTS: Readonly<Record<ObjectTextureId, MapObjectSpec>> = {
   dk_barricade: solid(2, 1),
   dk_banner: solid(1, 1, true),
   dk_knight_statue: solid(1, 1, true),
+};
+
+/**
+ * Legacy ids that are another object mirrored. They keep working unchanged (existing maps use them); new map data
+ * writes the base id with `mirror: true` instead (MapObjectData.canonicalPlacement converts).
+ */
+export const LEGACY_MIRRORED_TYPES: Readonly<Partial<Record<ObjectTextureId, ObjectTextureId>>> = {
+  city_wall_y: 'city_wall',
+  city_wall_broken_y: 'city_wall_broken',
 };
 
 /** Flat ground details: always walkable, drawn under characters and props. */

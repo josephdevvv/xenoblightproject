@@ -85,6 +85,8 @@ import { AtmosphereEffects } from '../world/AtmosphereEffects';
 import type { IsometricMap } from '../world/IsometricMap';
 import { DEFAULT_MAP_ID, startMapId } from '../world/loading/MapRegistry';
 import { isTouchMode } from '../platform/DeviceMode';
+import { DEBUG_AVAILABLE } from '../systems/performance/DebugAvailable';
+import type { MapObjectEditor } from '../world/editor/MapObjectEditor';
 import { chooseTouchTarget, TOUCH_TARGET_RANGE } from '../combat/TouchTargeting';
 import type { TargetInfo } from '../ui/touch/TargetHudLayout';
 import { placeSavedLocation, type SavedLocation } from '../save/SavedLocation';
@@ -197,6 +199,8 @@ export class GameScene extends Phaser.Scene {
   private touchSelection: MonsterEntity | null = null;
   /** Mobile: the nearest NPC with something to say within talking range - the sword button talks to it instead. */
   private touchNpc: NpcEntity | null = null;
+  /** Developer map object editor (F4 / ?mapeditor; dev builds or ?debug only - never created otherwise). */
+  private objectEditor: MapObjectEditor | null = null;
 
   constructor() {
     super(SCENES.Game);
@@ -250,6 +254,7 @@ export class GameScene extends Phaser.Scene {
       if (this.skillCursor?.state === 'press') this.skillCursor.set(this.skillTargeting ? 'idle' : 'none');
     };
     this.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, onUpOutside);
+    if (DEBUG_AVAILABLE) this.installObjectEditor();
     const onContextMenu = (e: MouseEvent): void => {
       if (!this.suppressContextMenu) return;
       this.suppressContextMenu = false;
@@ -338,6 +343,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
     this.map.updateOcclusion(this.player.getFootprint(), this.player.getScreenRect(), delta);
+    this.objectEditor?.update();
     this.atmosphere.update(delta);
     this.culler.update();
     this.hud.update(this.player.view, alive ? this.playerVitals() : null);
@@ -391,6 +397,7 @@ export class GameScene extends Phaser.Scene {
       this.loading.hide();
       this.cameras.main.fadeIn(500, 0, 0, 0);
       this.ready = true;
+      this.events.emit('object-editor-open'); // (?mapeditor - a developer flag; nobody listens otherwise)
       this.beginTutorialQuest(character);
       // Screen-space UI (HUD + Status window) lives in its own overlay scene so UI clicks never
       // reach the world.
@@ -548,6 +555,8 @@ export class GameScene extends Phaser.Scene {
    * something to say is approached and talked to; anywhere else on walkable ground the player walks there. Clicks on the HUD / open windows never reach the world.
    */
   private onPointerDown(pointer: Phaser.Input.Pointer): void {
+    // developer map object editor in Place mode: the click places / removes an object instead
+    if (this.ready && this.objectEditor?.handlePointerDown(pointer)) return;
     if (this.ready && this.skillTargeting) {
       this.onTargetingPointerDown(pointer);
       return;
@@ -1583,6 +1592,47 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Normally set by character creation; falls back to a default for direct scene testing. */
+  /**
+   * Developer tool: the map object editor (world/editor/MapObjectEditor) - F4 toggles it, ?mapeditor opens it with the
+   * map. Loaded on demand, so a normal session never fetches it.
+   */
+  private installObjectEditor(): void {
+    const close = (): void => {
+      this.objectEditor?.destroy();
+      this.objectEditor = null;
+    };
+    const toggle = (): void => {
+      if (this.objectEditor) return close();
+      if (!this.ready) return;
+      void import('../world/editor/MapObjectEditor').then(({ MapObjectEditor }) => {
+        if (!this.ready || this.objectEditor) return;
+        this.objectEditor = new MapObjectEditor({
+          scene: this,
+          map: this.map,
+          mapId: this.mapId,
+          playerFootprint: () => this.player.getFootprint(),
+          playerDepth: () => this.player.view.sprite.depth,
+        });
+      });
+    };
+    const key = this.input.keyboard?.addKey(Phaser.Input.Keyboard.KeyCodes.F4);
+    // one toggle per physical press: Phaser replays the frame's queued key events on every new one
+    let handled: KeyboardEvent | null = null;
+    key?.on('down', (_key: Phaser.Input.Keyboard.Key, event: KeyboardEvent) => {
+      if (event === handled) return;
+      handled = event;
+      toggle();
+    });
+    this.events.on('object-editor-close', close);
+    if (new URLSearchParams(location.search).has('mapeditor')) this.events.once('object-editor-open', toggle);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      close();
+      this.events.off('object-editor-close', close);
+      this.events.off('object-editor-open');
+      if (key) this.input.keyboard?.removeKey(key, true);
+    });
+  }
+
   private resolveCharacter(): CharacterData {
     const active = CharacterStore.getActive();
     if (active) return active;

@@ -1,0 +1,42 @@
+{
+ "id": "dk2_storehouse",
+ "category": "building",
+ "footprint": {
+  "w": 3,
+  "h": 3
+ },
+ "anchor": {
+  "x": 102,
+  "y": 192
+ },
+ "collision": {
+  "boxes": [
+   {
+    "x": 0,
+    "y": 0,
+    "w": 3,
+    "h": 3
+   }
+  ]
+ },
+ "depth": {
+  "box": {
+   "x": 0,
+   "y": 0,
+   "w": 3,
+   "h": 3
+  }
+ },
+ "mirror": "variant",
+ "mirroredBy": "sw",
+ "variants": {
+  "sw": {
+   "anchor": {
+    "x": 105,
+    "y": 192
+   },
+   "transposed": true,
+   "mirroredBy": "default"
+  }
+ }
+}

@@ -6,6 +6,8 @@ export interface NavigationGrid {
   rows: number;
   isInside(col: number, row: number): boolean;
   isAreaFree(box: { minX: number; minY: number; maxX: number; maxY: number }): boolean;
+  /** Grows whenever the grid's collision changes (an object added / removed): cached answers are dropped. */
+  revision?: number;
 }
 
 export interface PathOptions {
@@ -35,6 +37,7 @@ const NEIGHBOURS: [number, number, number][] = [
  */
 export class Pathfinder {
   private readonly standCache = new Map<number, boolean>();
+  private cachedRevision: number | undefined;
 
   constructor(
     private readonly grid: NavigationGrid,
@@ -44,6 +47,11 @@ export class Pathfinder {
   /** Can the walker stand on this tile's centre? */
   standable(col: number, row: number): boolean {
     if (!this.grid.isInside(col, row)) return false;
+    // the map changed under us (an object placed or removed): nothing remembered about it holds any more
+    if (this.grid.revision !== this.cachedRevision) {
+      this.standCache.clear();
+      this.cachedRevision = this.grid.revision;
+    }
     const key = row * this.grid.cols + col;
     let v = this.standCache.get(key);
     if (v === undefined) {

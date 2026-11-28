@@ -2,8 +2,8 @@ import type { AssetRequest } from '../../systems/AssetLoadingManager';
 import type { MapDefinition } from '../MapData';
 import { ASHEN_CROSSROADS } from '../maps/AshenCrossroads';
 import { DAWNKEEP } from '../maps/Dawnkeep';
-import { DAWNKEEP_ART, type DawnkeepObjectId } from '../objects/DawnkeepArt';
 import { handmadeArtAssets } from '../objects/HandmadeArt';
+import { environmentArtAssets } from '../objects/ObjectRegistry';
 
 /**
  * Everything needed to load a map. `definition` may later become an async fetch of map JSON;
@@ -21,15 +21,15 @@ export const MAP_REGISTRY: Readonly<Record<string, MapManifest>> = {
     id: ASHEN_CROSSROADS.id,
     name: ASHEN_CROSSROADS.name,
     definition: () => ASHEN_CROSSROADS,
-    // hand-made Zone 5 city wall / gate sprites
-    assets: handmadeArtAssets(),
+    // hand-made Zone 5 city wall / gate sprites (+ the textures of any data-driven environment asset placed on the map)
+    assets: [...handmadeArtAssets(), ...environmentArtAssets(ASHEN_CROSSROADS.objects)],
   },
   [DAWNKEEP.id]: {
     id: DAWNKEEP.id,
     name: DAWNKEEP.name,
     definition: () => DAWNKEEP,
-    // the city wall set (mirrored walls share its files) + the Dawnkeep sprites
-    assets: handmadeArtAssets(['city_wall', 'city_wall_broken', 'city_tower', ...(Object.keys(DAWNKEEP_ART) as DawnkeepObjectId[])]),
+    // every object of the town is a generated environment asset (dk2_*): the textures its placements draw
+    assets: environmentArtAssets(DAWNKEEP.objects),
   },
 };
 

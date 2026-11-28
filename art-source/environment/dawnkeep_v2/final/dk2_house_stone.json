@@ -1,0 +1,42 @@
+{
+ "id": "dk2_house_stone",
+ "category": "building",
+ "footprint": {
+  "w": 4,
+  "h": 5
+ },
+ "anchor": {
+  "x": 146,
+  "y": 259
+ },
+ "collision": {
+  "boxes": [
+   {
+    "x": 0.3,
+    "y": 0.4,
+    "w": 3.4,
+    "h": 4.2
+   }
+  ]
+ },
+ "depth": {
+  "box": {
+   "x": 0.3,
+   "y": 0.4,
+   "w": 3.4,
+   "h": 4.2
+  }
+ },
+ "mirror": "variant",
+ "mirroredBy": "sw",
+ "variants": {
+  "sw": {
+   "anchor": {
+    "x": 147,
+    "y": 262
+   },
+   "transposed": true,
+   "mirroredBy": "default"
+  }
+ }
+}

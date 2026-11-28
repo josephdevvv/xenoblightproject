@@ -1,0 +1,42 @@
+{
+ "id": "dk2_house_timber",
+ "category": "building",
+ "footprint": {
+  "w": 4,
+  "h": 4
+ },
+ "anchor": {
+  "x": 144,
+  "y": 262
+ },
+ "collision": {
+  "boxes": [
+   {
+    "x": 0.28,
+    "y": 0.29,
+    "w": 3.44,
+    "h": 3.41
+   }
+  ]
+ },
+ "depth": {
+  "box": {
+   "x": 0.28,
+   "y": 0.29,
+   "w": 3.44,
+   "h": 3.41
+  }
+ },
+ "mirror": "variant",
+ "mirroredBy": "sw",
+ "variants": {
+  "sw": {
+   "anchor": {
+    "x": 144,
+    "y": 262
+   },
+   "transposed": true,
+   "mirroredBy": "default"
+  }
+ }
+}

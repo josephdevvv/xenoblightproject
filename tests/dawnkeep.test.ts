@@ -6,11 +6,10 @@ import type { TileCoord } from '../src/core/types';
 import { DEFAULT_MAP_ID, MAP_REGISTRY, startMapId } from '../src/world/loading/MapRegistry';
 import { MapLayout } from '../src/world/MapLayout';
 import { ASHEN_CROSSROADS } from '../src/world/maps/AshenCrossroads';
-import { DAWNKEEP, DAWNKEEP_ARRIVAL, DAWNKEEP_BUILDINGS, DAWNKEEP_GATE, DAWNKEEP_SIZE, fitWallRun, TOWN_BLOCKS } from '../src/world/maps/Dawnkeep';
+import { DAWNKEEP, DAWNKEEP_ARRIVAL, DAWNKEEP_BUILDINGS, DAWNKEEP_CASTLE_BUILDINGS, DAWNKEEP_CASTLE_GATE, DAWNKEEP_CASTLE_GATEHOUSE, DAWNKEEP_GATE, DAWNKEEP_GATEHOUSE, DAWNKEEP_SIZE, DAWNKEEP_TOWN_BUILDINGS, fitWallRun, TOWN_BLOCKS } from '../src/world/maps/Dawnkeep';
+import { environmentAsset } from '../src/world/objects/EnvironmentAssets';
 import { DAWNKEEP_ART, DAWNKEEP_ART_BASE } from '../src/world/objects/DawnkeepArt';
-import { HANDMADE_OBJECT_ART } from '../src/world/objects/HandmadeArt';
 import { MAP_OBJECTS } from '../src/world/objects/MapObjectCatalog';
-import { STRUCTURE_BLUEPRINTS } from '../src/world/structures/StructureBlueprints';
 import { PORTAL_TRIGGER_RADIUS, PORTAL_VISUAL_OFFSET_PX, portalVisualCentre, ARRIVAL_OFFSET_PX, arrivalGuard, arrivalPoint, onPortalTile, PORTAL_ART, PORTALS, PortalService, stepWarps, tileCentre, updateWarpGuard, WARP_GUARD, warpAllowed } from '../src/world/Portals';
 import { readPng } from './helpers/png';
 import { SKILL_NAME_BOX, skillNameBoxAlpha, skillNameBoxLayout } from '../src/ui/world/SkillNameBox';
@@ -101,8 +100,9 @@ test('Dawnkeep: the outer wall encloses the town - the only way out is the main 
   assert.ok(reached[93][47], 'the apron outside the gate');
   // the whole wall line is solid except the gate opening
   for (let c = 5; c <= 90; c++) {
+    // (the gatehouse's piers are solid boxes: only the lane under its arch can be stood on)
     const gate = c >= DAWNKEEP_GATE.col && c < DAWNKEEP_GATE.col + DAWNKEEP_GATE.w;
-    assert.equal(map.isTileBlocked(c, 89), !gate, `lower wall (${c}, 89)`);
+    assert.equal(standable(map, c, 89), gate, `lower wall (${c}, 89)`);
     assert.ok(map.isTileBlocked(c, 5), `upper wall (${c}, 5)`);
   }
   for (let r = 5; r <= 90; r++) assert.ok(map.isTileBlocked(5, r) && map.isTileBlocked(89, r), `side walls (row ${r})`);
@@ -113,132 +113,185 @@ test('Dawnkeep: the outer wall encloses the town - the only way out is the main 
   }
 });
 
-test('Dawnkeep: a ruined town (~80% of the houses damaged) around an intact citadel; the church quarter has its church', () => {
-  assert.equal(DAWNKEEP_BUILDINGS.town, 85);
-  const ruinedShare = DAWNKEEP_BUILDINGS.townRuined / (DAWNKEEP_BUILDINGS.town + DAWNKEEP_BUILDINGS.castle);
-  assert.ok(ruinedShare >= 0.75 && ruinedShare <= 0.85, `ruined share ${ruinedShare.toFixed(2)}`);
+test('Dawnkeep: a fortified town round an intact citadel - generated buildings only, part of the town in ruins; church, graveyard, plaza and fountain in place', () => {
+  const all = [...DAWNKEEP_TOWN_BUILDINGS, ...DAWNKEEP_CASTLE_BUILDINGS];
+  assert.deepEqual([DAWNKEEP_BUILDINGS.town, DAWNKEEP_BUILDINGS.castle], [DAWNKEEP_TOWN_BUILDINGS.length, DAWNKEEP_CASTLE_BUILDINGS.length]);
+  assert.ok(DAWNKEEP_BUILDINGS.town >= 60, `${DAWNKEEP_BUILDINGS.town} town buildings`);
+  const ruinedShare = DAWNKEEP_BUILDINGS.townRuined / DAWNKEEP_BUILDINGS.town;
+  assert.ok(ruinedShare >= 0.2 && ruinedShare <= 0.5, `ruined share ${ruinedShare.toFixed(2)}`);
+  // every object of the town is a generated environment asset: no procedural prop, blueprint ruin or wall run is left
+  assert.equal(DAWNKEEP.structures.length, 0);
+  assert.deepEqual(DAWNKEEP.walls, []);
+  for (const o of DAWNKEEP.objects) assert.ok(o.type.startsWith('dk2_') && environmentAsset(o.type), `${o.type} is a catalog asset`);
+  // variety: many different assets, no building type dominating
+  const kinds = new Map<string, number>();
+  for (const b of all) kinds.set(b.type, (kinds.get(b.type) ?? 0) + 1);
+  assert.ok(kinds.size >= 12, `${kinds.size} building types`);
+  assert.ok(Math.max(...kinds.values()) / all.length <= 0.25, 'no type is more than a quarter of the town');
+  assert.ok(new Set(DAWNKEEP.objects.map((o) => o.type)).size >= 70, 'distinct assets placed');
+
   const castle = zone('castle').area;
   const inCastle = DAWNKEEP.objects.filter((o) => inRect(castle, o.col, o.row));
-  const damaged = /broken|ruin|rubble|collapsed|beam_pile|dead_tree/;
-  assert.deepEqual(inCastle.filter((o) => damaged.test(o.type)).map((o) => o.type), [], 'nothing broken in the citadel');
-  assert.ok(inCastle.some((o) => o.type === 'dk_keep'), 'the keep');
-  assert.equal(inCastle.filter((o) => o.type === 'dk_castle_tower').length, 12, 'four corners, two at its gate, two along each other side');
-  assert.ok(!inCastle.some((o) => o.type === 'city_tower'), 'only the intact castle towers');
-  assert.equal(DAWNKEEP.structures.filter((s) => inRect(castle, s.col, s.row)).length, 0, 'no ruined blueprint houses in the citadel');
-  assert.ok(DAWNKEEP.objects.some((o) => o.type === 'dk_church' && inRect(zone('church').area, o.col, o.row)), 'the church (with its bell tower)');
-  assert.ok(DAWNKEEP.objects.filter((o) => o.type === 'tombstone').length >= 20, 'its graveyard');
+  assert.deepEqual(inCastle.filter((o) => /broken|ruin|rubble|dead_tree/.test(o.type)).map((o) => o.type), [], 'nothing broken in the citadel');
+  assert.ok(inCastle.some((o) => o.type === 'dk2_keep'), 'the keep');
+  assert.equal(inCastle.filter((o) => o.type === 'dk2_castle_tower').length, 10, 'four corners and the towers along its sides');
+  assert.equal(inCastle.filter((o) => o.type === 'dk2_castle_gate').length, 1, 'its gatehouse');
+  assert.ok(!inCastle.some((o) => o.type === 'dk2_tower'), 'only the roofed castle towers');
+  assert.ok(DAWNKEEP.objects.some((o) => o.type === 'dk2_church' && inRect(zone('church').area, o.col, o.row)), 'the church (with its bell tower)');
+  assert.ok(DAWNKEEP.objects.filter((o) => o.type.startsWith('dk2_grave')).length >= 20, 'its graveyard');
   const plaza = zone('plaza').area;
-  assert.ok(DAWNKEEP.objects.some((o) => o.type === 'dk_well' && inRect(plaza, o.col, o.row)));
-  assert.ok(DAWNKEEP.objects.filter((o) => o.type === 'dk_market_stall' && inRect(plaza, o.col, o.row)).length >= 4);
+  assert.ok(DAWNKEEP.objects.some((o) => o.type === 'dk2_fountain' && inRect(plaza, o.col, o.row)));
+  assert.ok(DAWNKEEP.objects.filter((o) => o.type.startsWith('dk2_stall') && inRect(plaza, o.col, o.row)).length >= 6);
   // enough open ground: the plaza is mostly free, and much of the town inside the walls is walkable
   let free = 0;
-  for (let r = plaza.row; r < plaza.row + plaza.h; r++) for (let c = plaza.col; c < plaza.col + plaza.w; c++) if (!map.isTileBlocked(c, r)) free++;
-  assert.ok(free / (plaza.w * plaza.h) > 0.85, 'the plaza stays open');
+  for (let r = plaza.row; r < plaza.row + plaza.h; r++) for (let c = plaza.col; c < plaza.col + plaza.w; c++) if (standable(map, c, r)) free++;
+  assert.ok(free / (plaza.w * plaza.h) > 0.8, `the plaza stays open (${(free / (plaza.w * plaza.h)).toFixed(2)})`);
   let walk = 0;
   for (let r = 7; r < 89; r++) for (let c = 7; c < 89; c++) if (reached[r][c]) walk++;
-  assert.ok(walk / (82 * 82) > 0.6, `walkable share inside the walls ${(walk / (82 * 82)).toFixed(2)}`);
+  assert.ok(walk / (82 * 82) > 0.55, `walkable share inside the walls ${(walk / (82 * 82)).toFixed(2)}`);
 });
 
-test('ground collision: a house on a walkable lot blocks only its walls\' base (and baked-in boulders); the lot is walkable; it depth-sorts by its walls', () => {
+test('collision follows the art: a building blocks only the measured base of its walls and depth-sorts by it, mirrored or not; its lot is never blocked as whole tiles', () => {
   const free = (x: number, y: number): boolean => map.isAreaFree({ minX: x - PLAYER_RADIUS, minY: y - PLAYER_RADIUS, maxX: x + PLAYER_RADIUS, maxY: y + PLAYER_RADIUS });
-  for (const id of ['dk_ruin_burned', 'dk_ruin_cottage', 'dk_house_intact'] as const) {
-    const g = MAP_OBJECTS[id].ground!;
-    assert.ok(g, `${id} has ground collision`);
-    const o = map.objects.find((p) => p.type === id && !inRect(zone('castle').area, p.col, p.row))!;
-    assert.deepEqual(o.depthBox, { minX: o.col + g.walls.x, minY: o.row + g.walls.y, maxX: o.col + g.walls.x + g.walls.w, maxY: o.row + g.walls.y + g.walls.h }, `${id} sorts by its walls`);
-    assert.ok(!free(o.col + g.walls.x + g.walls.w / 2, o.row + g.walls.y + g.walls.h / 2), `${id}: its walls block`);
-    for (let r = o.row; r < o.row + MAP_OBJECTS[id].h; r++) for (let c = o.col; c < o.col + MAP_OBJECTS[id].w; c++) assert.ok(!map.isTileBlocked(c, r), `${id}: no whole-tile block on its lot`);
+  for (const b of [...DAWNKEEP_TOWN_BUILDINGS, ...DAWNKEEP_CASTLE_BUILDINGS]) {
+    const o = map.objects.find((x) => x.col === b.col && x.row === b.row && x.type === b.type)!;
+    assert.ok(o, `${b.type} at (${b.col}, ${b.row})`);
+    assert.equal(o.placement.mirror === true, b.mirror);
+    assert.equal(o.blockedTiles.length, 0, `${b.type}: no whole tile blocked`);
+    assert.equal(o.solids.length, 1, `${b.type}: one base box`);
+    const s = o.solids[0].box;
+    assert.ok(s.minX >= o.box.minX && s.minY >= o.box.minY && s.maxX <= o.box.maxX && s.maxY <= o.box.maxY, `${b.type}: the base lies on its lot`);
+    assert.deepEqual(o.depthBox, s, `${b.type} sorts by its base`);
+    assert.ok(!free((s.minX + s.maxX) / 2, (s.minY + s.maxY) / 2), `${b.type}: its walls block`);
+    // the base is the size the art was measured at, transposed for a mirrored placement
+    const def = environmentAsset(b.type)!;
+    const box = (def.collision as { boxes: { x: number; y: number; w: number; h: number }[] }).boxes[0];
+    const [w, h] = b.mirror ? [box.h, box.w] : [box.w, box.h];
+    assert.ok(Math.abs(s.maxX - s.minX - w) < 1e-9 && Math.abs(s.maxY - s.minY - h) < 1e-9, `${b.type}: base ${w} x ${h}`);
+    assert.deepEqual([o.spec.w, o.spec.h], b.mirror ? [def.footprint.h, def.footprint.w] : [def.footprint.w, def.footprint.h]);
   }
-  // the burned house's slab: walkable along its front (door side) and its left side, its boulders solid
-  const burned = map.objects.find((p) => p.type === 'dk_ruin_burned')!;
-  for (const y of [2.5, 3]) assert.ok(free(burned.col + 5.3, burned.row + y), 'the slab in front of the door');
-  for (const x of [1.8, 2.6, 3.4]) assert.ok(free(burned.col + x, burned.row + 5.4), 'the slab along the left wall');
-  assert.ok(!free(burned.col + 0.65, burned.row + 4.55), 'a boulder');
-  // the cottage's front yard is open ground up to its door
-  const cottage = map.objects.find((p) => p.type === 'dk_ruin_cottage')!;
-  for (const y of [3.75, 4.3, 4.8]) assert.ok(free(cottage.col + 2.3, cottage.row + y), 'the open ground in front of its door');
-  // props and other buildings never stand on a lot (it stays reserved)
-  assert.throws(() => new MapLayout({ ...DAWNKEEP, objects: [...DAWNKEEP.objects, { type: 'crate', col: burned.col + 5, row: burned.row + 5 }] }), /overlaps another object/);
+  // the church: nave and tower collide, the corner beside the tower (in front of the aisle) is open ground
+  const church = map.objects.find((o) => o.type === 'dk2_church')!;
+  assert.equal(church.solids.length, 2);
+  assert.ok(!free(church.col + 2, church.row + 3) && !free(church.col + 1.2, church.row + 7.2), 'nave and tower block');
+  assert.ok(free(church.col + 3.2, church.row + 7.3), 'the open corner beside the tower');
+  // walls, towers and the fountain keep whole-tile collision
+  for (const o of map.objects.filter((x) => /^dk2_(wall|wall_broken|tower|castle_tower|fountain)$/.test(x.type))) {
+    assert.equal(o.blockedTiles.length, o.spec.w * o.spec.h, o.type);
+  }
 });
 
-test('market stall: the canopy stands above the player head; the base keeps its ground position; only its base collides', () => {
-  const a = DAWNKEEP_ART.dk_market_stall;
-  const png = readPng(path.join('public', DAWNKEEP_ART_BASE, a.file));
-  assert.deepEqual([png.width, png.height], [a.width, a.height]);
-  assert.equal(a.height - a.anchorY, 96 - 63, 'the base is where it was (only rows were added above it)');
-  // the front post (x 63-66): its top and its foot
-  const opaque = (x: number, y: number) => png.data[(y * png.width + x) * 4 + 3] > 0;
-  const column = Array.from({ length: png.height }, (_, y) => y).filter((y) => opaque(64, y));
-  const postTall = column[column.length - 1] - column[0] + 1;
-  assert.ok(postTall >= 1.15 * 54, `the front post (canopy corner) is ${postTall} px tall - above the 54-px player`);
-  const g = MAP_OBJECTS.dk_market_stall;
-  assert.ok(g.ground && !g.tall, 'collides with its base only; never fades');
-  const stall = map.objects.find((o) => o.type === 'dk_market_stall')!;
-  const r = (v: number) => Math.round(v * 100) / 100;
-  const depth = { minX: r(stall.depthBox.minX - stall.col), minY: r(stall.depthBox.minY - stall.row), maxX: r(stall.depthBox.maxX - stall.col), maxY: r(stall.depthBox.maxY - stall.row) };
-  assert.deepEqual(depth, { minX: 0.42, minY: -0.09, maxX: 1.83, maxY: 1.21 }, 'depth-sorts by its base');
+test('gatehouses: two piers and an open arch - only the piers collide, the passage is one lane on the road, the sprite sorts by its whole base', () => {
   const free = (x: number, y: number): boolean => map.isAreaFree({ minX: x - PLAYER_RADIUS, minY: y - PLAYER_RADIUS, maxX: x + PLAYER_RADIUS, maxY: y + PLAYER_RADIUS });
-  assert.ok(!free(stall.col + 1.1, stall.row + 0.6), 'its base blocks');
-  assert.ok(free(stall.col + 0.1, stall.row + 0.1) || free(stall.col + 1.95, stall.row + 0.1), 'the empty corner of its footprint is open');
+  const gate = map.objects.find((o) => o.type === 'dk2_gate')!;
+  assert.deepEqual([gate.col, gate.row, gate.spec.w, gate.spec.h], [DAWNKEEP_GATEHOUSE.col, DAWNKEEP_GATEHOUSE.row, 7, 2]);
+  assert.equal(gate.blockedTiles.length, 0);
+  assert.equal(gate.solids.length, 2);
+  for (let c = 44; c <= 50; c++) for (const r of [89, 90]) assert.equal(standable(map, c, r), c === DAWNKEEP_GATE.col, `main gate (${c}, ${r})`);
+  // the arch is centred on the avenue (col 47): two tiles of clear width
+  assert.ok(free(46.75, 89.5) && free(48.25, 89.5) && !free(46.4, 89.5) && !free(48.6, 89.5));
+  const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-9;
+  assert.ok(near(gate.depthBox.minX, 43.85) && near(gate.depthBox.minY, 89.33) && near(gate.depthBox.maxX, 50.41) && near(gate.depthBox.maxY, 90.67), JSON.stringify(gate.depthBox));
+  // straight through: arrival -> gate -> portal tile -> apron
+  for (let r = DAWNKEEP_ARRIVAL.row; r <= 93; r++) assert.ok(standable(map, 47, r), `(47, ${r})`);
+
+  const castleGate = map.objects.find((o) => o.type === 'dk2_castle_gate')!;
+  assert.deepEqual([castleGate.col, castleGate.row, castleGate.spec.w, castleGate.spec.h], [DAWNKEEP_CASTLE_GATEHOUSE.col, DAWNKEEP_CASTLE_GATEHOUSE.row, 2, 7]);
+  for (let r = 18; r <= 24; r++) for (const c of [31, 32]) assert.equal(standable(map, c, r), r === DAWNKEEP_CASTLE_GATE.row, `castle gate (${c}, ${r})`);
+  assert.ok(free(31.5, 20.75) && free(31.5, 22.25));
+  // it is its own art running along y - not a flip of the town gate
+  assert.equal(castleGate.resolved.flip, false);
+  assert.notEqual(environmentAsset('dk2_castle_gate')!.texture.path, environmentAsset('dk2_gate')!.texture.path);
 });
 
-test('town layout: blocks between streets; every house\'s door opens onto a street (and is reachable); one free tile between neighbours', () => {
-  const road = (c: number, r: number): boolean => map.ground[r][c] === 'cobble_broken' || map.ground[r][c] === 'path';
-  let houses = 0;
-  for (const b of TOWN_BLOCKS) {
-    for (let r = b.row; r < b.row + b.h; r++) for (let c = b.col; c < b.col + b.w; c++) assert.ok(!road(c, r), `block (${b.col}, ${b.row}) holds no street`);
-    assert.ok(road(b.col + b.w, b.row + 2) && road(b.col + 2, b.row + b.h), `block (${b.col}, ${b.row}): streets on its +x and +y sides`);
-    const inside = DAWNKEEP.objects.filter((o) => o.type in DAWNKEEP_ART && 'entrance' in DAWNKEEP_ART[o.type as keyof typeof DAWNKEEP_ART] && inRect(b, o.col, o.row));
-    for (const o of inside) {
-      const e = (DAWNKEEP_ART[o.type as keyof typeof DAWNKEEP_ART] as { entrance?: { face: 'x' | 'y'; at: number } }).entrance!;
-      const { w, h } = MAP_OBJECTS[o.type];
-      const front = e.face === 'x' ? { col: o.col + w, row: o.row + e.at } : { col: o.col + e.at, row: o.row + h };
-      assert.ok(road(front.col, front.row), `${o.type} at (${o.col}, ${o.row}): its door opens onto a street`);
-      assert.ok(reached[front.row][front.col], `${o.type} at (${o.col}, ${o.row}): the street in front of its door is reachable`);
-      houses++;
+test('town layout: blocks between streets; a building as drawn fronts the street along rows (door +x), a mirrored one the street along cols (door +y) with its own art; doors reachable; neighbours never touch', () => {
+  const onStreet = (c: number, r: number): boolean => DAWNKEEP.paths.some((p) => p.surface !== 'plaza' && inRect(p, c, r));
+  const lots: { minX: number; minY: number; maxX: number; maxY: number; type: string }[] = [];
+  let mirrored = 0;
+  for (const b of DAWNKEEP_TOWN_BUILDINGS) {
+    const o = map.objects.find((x) => x.col === b.col && x.row === b.row && x.type === b.type)!;
+    const { w, h } = o.spec;
+    const blockOf = TOWN_BLOCKS.find((t) => inRect(t, b.col, b.row))!;
+    assert.ok(blockOf && b.col + w <= blockOf.col + blockOf.w && b.row + h <= blockOf.row + blockOf.h, `${b.type} at (${b.col}, ${b.row}) stands inside its block`);
+    for (let r = b.row; r < b.row + h; r++) for (let c = b.col; c < b.col + w; c++) assert.ok(!onStreet(c, r), `${b.type}: not on a street`);
+    if (b.mirror) {
+      mirrored++;
+      assert.equal(b.row + h, blockOf.row + blockOf.h, `${b.type} (mirrored) is flush with the street along cols`);
+      const door = { col: b.col + Math.floor(w / 2), row: b.row + h };
+      assert.ok(onStreet(door.col, door.row) && reached[door.row][door.col], `${b.type}: its +y door opens onto a reachable street`);
+    } else {
+      assert.equal(b.col + w, blockOf.col + blockOf.w, `${b.type} is flush with the street along rows`);
+      const door = { col: b.col + w, row: b.row + Math.floor(h / 2) };
+      assert.ok(onStreet(door.col, door.row) && reached[door.row][door.col], `${b.type}: its +x door opens onto a reachable street`);
     }
-    // ruined blueprint houses on the +y street: their way in (a gap in the +y wall) opens onto it
-    const gapAt: Record<string, number> = { timber_house: 1, stone_hall: 3, courtyard: 2 };
-    for (const s of DAWNKEEP.structures.filter((st) => inRect(b, st.col, st.row) && st.row + STRUCTURE_BLUEPRINTS[st.type].height === b.row + b.h)) {
-      assert.ok(s.type in gapAt, `${s.type} at (${s.col}, ${s.row}) opens on +y`);
-      assert.ok(road(s.col + gapAt[s.type], s.row + STRUCTURE_BLUEPRINTS[s.type].height), `${s.type} at (${s.col}, ${s.row}): its way in opens onto the street`);
-      houses++;
+    // orientation art: a mirrored building draws its dedicated other-direction texture unflipped (same light); only
+    // the roofless stone ruin, which has no second art, is a plain flip
+    const expected = b.mirror ? (b.type === 'dk2_ruin_stone' ? [true, 'default'] : [false, 'sw']) : [false, 'default'];
+    assert.deepEqual([o.resolved.flip, o.resolved.variant], expected, `${b.type} ${b.mirror ? 'mirrored' : ''}`);
+    lots.push({ ...o.box, type: b.type });
+  }
+  // one free tile between neighbours: no two lots touch
+  for (let i = 0; i < lots.length; i++) {
+    for (let j = i + 1; j < lots.length; j++) {
+      const a = lots[i];
+      const b = lots[j];
+      const apart = a.maxX + 1 <= b.minX || b.maxX + 1 <= a.minX || a.maxY + 1 <= b.minY || b.maxY + 1 <= a.minY;
+      assert.ok(apart, `${a.type} and ${b.type} have ground between them`);
     }
-    // neighbours in a block keep a free tile between their footprints
-    const boxes = [...inside.map((o) => ({ col: o.col, row: o.row, w: MAP_OBJECTS[o.type].w, h: MAP_OBJECTS[o.type].h })), ...DAWNKEEP.structures.filter((s) => inRect(b, s.col, s.row)).map((s) => ({ col: s.col, row: s.row, w: STRUCTURE_BLUEPRINTS[s.type].width, h: STRUCTURE_BLUEPRINTS[s.type].height }))];
-    for (let i = 0; i < boxes.length; i++) {
-      for (let j = i + 1; j < boxes.length; j++) {
-        const a = boxes[i];
-        const c = boxes[j];
-        const touching = a.col <= c.col + c.w && c.col <= a.col + a.w && a.row <= c.row + c.h && c.row <= a.row + a.h;
-        assert.ok(!touching, `block (${b.col}, ${b.row}): buildings at (${a.col}, ${a.row}) and (${c.col}, ${c.row}) keep a tile apart`);
+  }
+  // both orientations are used throughout: a quarter or more of the town is mirrored, and most types appear both ways
+  assert.ok(mirrored / DAWNKEEP_TOWN_BUILDINGS.length >= 0.25, `${mirrored} of ${DAWNKEEP_TOWN_BUILDINGS.length} mirrored`);
+  const both = new Set(DAWNKEEP_TOWN_BUILDINGS.filter((b) => b.mirror).map((b) => b.type));
+  assert.ok([...both].filter((t) => DAWNKEEP_TOWN_BUILDINGS.some((b) => b.type === t && !b.mirror)).length >= 6, 'types placed in both orientations');
+  assert.equal(DAWNKEEP_BUILDINGS.mirrored, mirrored + DAWNKEEP_CASTLE_BUILDINGS.filter((b) => b.mirror).length);
+  // walls: the pieces along y are the same asset mirrored, drawn with their own y-direction art
+  const walls = map.objects.filter((o) => o.type === 'dk2_wall' || o.type === 'dk2_wall_broken');
+  assert.ok(walls.filter((o) => o.placement.mirror).length >= 50 && walls.filter((o) => !o.placement.mirror).length >= 50);
+  for (const o of walls) assert.deepEqual([o.spec.w, o.spec.h, o.resolved.flip, o.resolved.variant], o.placement.mirror ? [2, 3, false, 'sw'] : [3, 2, false, 'default']);
+  // props and trees are plain mirrors of one texture
+  const flipped = map.objects.filter((o) => o.resolved.flip);
+  assert.ok(flipped.length >= 100 && flipped.every((o) => /tree|fir|oak|rock|fence|grave|stall|cart|rubble|statue|barricade|ruin_stone/.test(o.type)), `${flipped.length} flipped props`);
+});
+
+test('Dawnkeep art: generated sprites from 48 px props to 512 x 512 buildings, on disk at their stated size, hard-edged, loaded with the map once per file', () => {
+  const used = [...new Set(DAWNKEEP.objects.map((o) => o.type))];
+  const sizes = new Set<string>();
+  for (const id of used) {
+    const def = environmentAsset(id)!;
+    const textures = [def.texture, ...Object.values(def.variants ?? {}).map((v) => v.texture)];
+    for (const t of textures) {
+      assert.ok(t.path.startsWith('assets/environment/dawnkeep_v2/'), t.path);
+      const png = readPng(path.join(process.cwd(), 'public', t.path));
+      assert.deepEqual([png.width, png.height], [t.width, t.height], t.path);
+      assert.ok(png.width >= 32 && png.height >= 32 && png.width <= 512 && png.height <= 512, t.path);
+      sizes.add(`${png.width}x${png.height}`);
+      let opaque = 0;
+      let soft = 0;
+      for (let i = 3; i < png.data.length; i += 4) {
+        if (png.data[i] === 255) opaque++;
+        else if (png.data[i] !== 0) soft++;
       }
+      assert.equal(soft, 0, `${t.path}: alpha is 0 or 255 (crisp edges)`);
+      assert.ok(opaque > 60, `${t.path}: not empty`);
+      assert.equal(png.data[3], 0, `${t.path}: transparent background`);
     }
+    assert.ok(def.anchor.x > 0 && def.anchor.x < def.texture.width && def.anchor.y > 0 && def.anchor.y < def.texture.height, `${id}: anchor inside its image`);
+    // drawn 1:1 - never scaled to fit a slot
+    assert.equal(def.display, undefined, id);
   }
-  assert.ok(houses >= 60, `${houses} houses front the streets`);
-  // town blocks never cut into the plaza, the gate square, the castle or the church quarter
-  for (const b of TOWN_BLOCKS) for (const id of ['plaza', 'castle', 'church', 'gate'] as const) {
-    const a = zone(id).area;
-    const overlap = a.col < b.col + b.w && b.col < a.col + a.w && a.row < b.row + b.h && b.row < a.row + a.h;
-    if (id === 'gate') assert.ok(!overlap || b.col >= 60 || b.col + b.w <= 36, `block (${b.col}, ${b.row}) leaves the gate square open`);
-    else assert.ok(!overlap, `block (${b.col}, ${b.row}) stays out of the ${id}`);
-  }
-});
-
-test('Dawnkeep art: every sprite is on disk at its size, transparent, loaded with the map; mirrored walls share their file', () => {
-  for (const [id, a] of Object.entries(DAWNKEEP_ART)) {
-    const png = readPng(path.join(process.cwd(), 'public', DAWNKEEP_ART_BASE, a.file));
-    assert.deepEqual([png.width, png.height], [a.width, a.height], id);
-    assert.equal(png.data[3], 0, `${id}: transparent corner`);
-    assert.ok(a.anchorX > 0 && a.anchorX < a.width && a.anchorY > 0 && a.anchorY < a.height, id);
-    assert.ok(id in MAP_OBJECTS, id);
-  }
-  assert.equal(HANDMADE_OBJECT_ART.city_wall_y?.key, HANDMADE_OBJECT_ART.city_wall?.key);
-  assert.equal(HANDMADE_OBJECT_ART.city_wall_y?.flipX, true);
+  assert.ok(sizes.has('512x512') && sizes.has('448x512') && sizes.has('48x48') && sizes.has('64x64'), [...sizes].join(' '));
+  for (const o of DAWNKEEP.objects) assert.ok(o.scale === undefined && o.offsetX === undefined && o.offsetY === undefined);
   const keys = MAP_REGISTRY.dawnkeep.assets.map((a) => a.key);
   assert.equal(new Set(keys).size, keys.length, 'each file once');
-  for (const id of [...Object.keys(DAWNKEEP_ART), 'city_wall', 'city_wall_broken', 'city_tower']) assert.ok(keys.includes(HANDMADE_OBJECT_ART[id as 'city_wall']!.key), id);
-  assert.ok(!MAP_REGISTRY[ASHEN_CROSSROADS.id].assets.some((a) => a.key.startsWith('art_dk_')), 'Ashen does not load Dawnkeep');
+  for (const o of map.objects) assert.ok(keys.includes(`env_${o.type}${o.resolved.variant === 'sw' ? '@sw' : ''}`), `${o.type} is loaded with the map`);
+  // a flipped prop needs no second texture; a building's other direction is its own file
+  assert.ok(keys.includes('env_dk2_inn') && keys.includes('env_dk2_inn@sw') && keys.includes('env_dk2_wall@sw'));
+  assert.ok(keys.includes('env_dk2_fence_a') && !keys.some((k) => k.startsWith('env_dk2_fence_a@')));
+  assert.ok(!keys.some((k) => k.startsWith('art_') || k.startsWith('obj_')), 'none of the old Dawnkeep sprites or mockups is loaded');
+  assert.ok(!MAP_REGISTRY[ASHEN_CROSSROADS.id].assets.some((a) => a.key.startsWith('env_dk2_')), 'Ashen does not load Dawnkeep');
+  // provenance: the generation log and the untouched source images are kept beside the game
+  assert.ok(fs.existsSync('art-source/environment/dawnkeep_v2/jobs.tsv') && fs.existsSync('art-source/environment/dawnkeep_v2/assets.config.mjs'));
+  for (const id of used) assert.ok(fs.readFileSync(`art-source/environment/dawnkeep_v2/final/${id}.png`).equals(fs.readFileSync(path.join('public', environmentAsset(id)!.texture.path))), `${id}: shipped pixels = generated pixels`);
 });
 
 test('warps: Ashen -> Dawnkeep arrival; Dawnkeep -> back to the road below the Ashen gate; the start map follows', () => {
@@ -376,32 +429,6 @@ test('skill name box: centred above the head, above the name / bars, whole pixel
   const en = translate('skills.drifter_lv1.name');
   setLanguage('th');
   assert.ok(th && en && !th.startsWith('skills.') && !en.startsWith('skills.'), `names in both languages: ${th} / ${en}`);
-});
-
-test('grounded houses: no house stands on a raised base - nothing of the cottage reaches below its walls\' base; the stone shell is gone', () => {
-  const a = DAWNKEEP_ART.dk_ruin_cottage;
-  const png = readPng(path.join(process.cwd(), 'public', DAWNKEEP_ART_BASE, a.file));
-  const k = a.scale;
-  const { w, h } = MAP_OBJECTS.dk_ruin_cottage;
-  const g = MAP_OBJECTS.dk_ruin_cottage.ground!.walls;
-  // the walls' base edges in image pixels (left -> front -> right corner)
-  const P = (x: number, y: number) => ({ x: a.anchorX + ((x - w / 2 - (y - h / 2)) * 32) / k, y: a.anchorY + ((x - w / 2 + (y - h / 2)) * 16) / k });
-  const L = P(g.x, g.y + g.h);
-  const F = P(g.x + g.w, g.y + g.h);
-  const R = P(g.x + g.w, g.y);
-  const base = (px: number): number => {
-    const x = Math.min(R.x, Math.max(L.x, px));
-    return x <= F.x ? L.y + ((F.y - L.y) * (x - L.x)) / (F.x - L.x) : F.y + ((R.y - F.y) * (x - F.x)) / (R.x - F.x);
-  };
-  let below = 0;
-  for (let y = 0; y < png.height; y++) for (let x = 0; x < png.width; x++) if (png.data[(y * png.width + x) * 4 + 3] > 20 && y > base(x) + 4) below++;
-  assert.equal(below, 0, 'no yard block, dirt sides or path under / in front of the house');
-  assert.ok(!('dk_ruin_shell' in DAWNKEEP_ART) && !('dk_ruin_shell' in MAP_OBJECTS), 'the shell is not a building any more');
-  assert.ok(!fs.existsSync(path.join('public', DAWNKEEP_ART_BASE, 'ruin_shell.png')));
-  assert.ok(!DAWNKEEP.objects.some((o) => (o.type as string) === 'dk_ruin_shell'));
-  // the open ground of the cottage's plot is walkable right up to its door
-  const cottage = map.objects.find((o) => o.type === 'dk_ruin_cottage')!;
-  for (const y of [3.75, 4.3, 4.8]) assert.ok(map.isAreaFree({ minX: cottage.col + 2.3 - 0.22, minY: cottage.row + y - 0.22, maxX: cottage.col + 2.3 + 0.22, maxY: cottage.row + y + 0.22 }), `in front of the door (${y})`);
 });
 
 test('building scale: judged by the door - render-scaled to about 1.15x the 54-px player; footprints and anchors fitted to the scaled art', () => {

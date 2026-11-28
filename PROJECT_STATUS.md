@@ -3,7 +3,7 @@
 **Current milestone:** 01 — Playable prototype (character creation + first isometric map),
 plus the loading & performance architecture groundwork and the Character Status foundation
 **Status:** Complete. Type check, production build and in-browser tests pass.
-**Last updated:** 2026-11-27
+**Last updated:** 2026-11-28
 
 ## Completed systems
 
@@ -420,3 +420,106 @@ level 50+ mutation subclasses.
 - Creation screen (Thai): the four rows with real clicks on the arrows (gender > female, hairstyle > Bob, colour wrap to red). Then every female look through the arrow handlers - 7 hairstyles x colours x both trial outfits = 62 previews, each showing its own approved 256x128 sheet and sprite id; all 52 male looks the same way. Bald: colour arrows inert.
 - In game: a Twin Buns Black character created with Trial Outfit on Basic entered the world in the Drifter outfit. For all 30 female hair sets (6 hairstyles x 5 colours): standing + walk sheets load (256x128 / 384x512) and all 6 combat sheets with their 24 facing animations (720 in total) have the exported frame counts.
 - Save > load: a save with Long Side Part Silver was parsed, restored and entered the game with that look and its combat set; thrust and heal frames drawn on the character. No console errors.
+
+## Map object system upgrade: per-instance mirroring, hi-res environment assets, import pipeline, editor (2026-11-28)
+
+**Root cause of the old mirroring limit:** orientation belonged to the object TYPE, never to the placement. `MapObjectPlacement` was `{ type, col, row }` and nothing else, and `MapLayout.placeObject` read footprint, collision and depth box straight from `MAP_OBJECTS[type]` with no transform. A mirrored look therefore needed a second id (`city_wall_y`) written by hand in four closed, compile-time tables: `TextureKeys.objects` (the id union), `MAP_OBJECTS` (footprint swapped by hand: 3 x 2 -> 2 x 3), `OBJECT_ART` (fallback size) and `HANDMADE_OBJECT_ART` (`flipX` + a hand-mirrored `anchorX`). The engine had no rule for what a mirror does to a footprint, a mask, an anchor or a depth box - so a building with a walkable lot, an off-centre anchor or an asymmetric shape could not be mirrored at all.
+
+**The rule now** (`world/objects/ObjectGeometry`, pure): the projection is `worldX = (x - y) * 32`, `worldY = (x + y) * 16`, so Flip X on screen is exactly swapping the tile axes. A mirrored placement is drawn with Flip X and its footprint, collision mask, solid boxes, ground anchor and depth box are transposed (`mirrorSpec`; mirroring twice is the original). One catalog entry and one texture serve both orientations.
+
+**Schema** (full reference: `docs/environment-assets.md`):
+- Placement (`MapObjectPlacement`, map data): `type, col, row` + optional `mirror`, `variant`, `offsetX`, `offsetY`, `scale`. Absent = legacy behaviour.
+- On disk (`world/objects/MapObjectData`): `{ format: "xenoblight-map-objects", version: 2, mapId, objects }`; version 1 and bare arrays load as they are; defaults are never written; `canonicalPlacement` rewrites `city_wall_y` as `city_wall` + `mirror: true` (same object - checked).
+- Asset (`world/objects/EnvironmentAssets`, catalog `environmentAssets.json` - empty at the time; it now holds Dawnkeep's generated set, see the next section): `id, category, texture { path, width, height }, display, anchor (source px), offset, mirror (flip | variant | none), footprint, collision ("footprint" | "none" | { mask, boxes }), groundAnchor (tiles), depth { box, bias, fade }, layers [{ id, plane: sorted | ground | overhead, crop, box, fade }], variants { id: { texture, anchor, display, offset, transposed, mirroredBy, layers } }`.
+- Built-in props (`MAP_OBJECTS`) gained the same optional fields on `MapObjectSpec`: `mask`, `boxes`, `anchor`, `depth`.
+
+**What changed in the engine:**
+- `MapLayout`: placements resolve through `ObjectRegistry.resolveObject` (type + variant + mirror -> the instance's oriented spec); tile masks, fractional boxes, a configurable ground anchor and depth box; `placementProblem`, `previewObject`, `addObject` / `removeObject` on a loaded map (`revision` grows; `Pathfinder` drops its cache). `ObjectInstance.spec` is the PLACED spec.
+- `IsometricMap`: one sprite per layer per instance (`ObjectVisual.resolveVisual`: flip, origin = the mirrored ground pixel, display scale = display / source, visual offsets, layers as real texture frames); `addObject`, `removeObject`, `previewObject`. `DEPTH.Overhead` for overhead layers.
+- `StructureLayer`: `register(..., bias)`, `unregister`, `relationsAt`; the depth test moved to `StructureGeometry.depthRelation` / `clampDepth` (pure, tested). Depth rule unchanged: characters, monsters and NPCs sort by ground position against each object's depth box.
+- Source size, display size and footprint are independent; 32 x 32 .. 512 x 512, any aspect ratio; nothing is shrunk into a slot; nearest neighbour at whole pixels (no smoothing anywhere).
+- Legacy ids `city_wall_y` / `city_wall_broken_y` still work; their specs are now `mirrorSpec` of the base.
+
+**Import pipeline:** `node tools/import-environment-asset.mjs <png> [--id --category --footprint WxH --anchor x,y --display WxH --mirror --collision --variant id=png --dir --sidecar --dry-run]` copies the PNG byte for byte and upserts its definition (defaults measured from the pixels; a sidecar JSON - the hand-over format for PixelLab / Environment Forge exports - wins over them); `--check` validates the catalog against the files. A map's manifest requests the textures of the environment assets it places (`environmentArtAssets`). No engine change per asset.
+
+**Map object editor** (developer tool, `world/editor/*`; dev builds or `?debug`; F4 or `?mapeditor`; its own chunk, loaded on demand): Place / Walk modes, Original / Mirrored, variant, live preview that depth-sorts against the player like a placed object, per-instance offset and scale, definition editing for environment assets (display scale, anchors, footprint, clickable collision mask, depth box, bias, fade, mirror mode), overlays (footprint, collision, depth box, anchor), undo, Load PNG (drafts an asset), copy / download / load the map objects document, copy the asset definition. Placeholder assets (32 x 32 crate, 96 x 160 tree with an overhead canopy layer, L-shaped 256 x 224 house, 512 x 512 keep, a signpost with a dedicated mirrored texture) are painted at runtime in the editor only - never files, never in the catalog. No browser storage, nothing saved by itself.
+
+**Tests:** 566/566 (548 + 18 in `tests/mapObjects.test.ts`), typecheck, build. Covered: mirror maths; `city_wall` mirrored == legacy `city_wall_y` (spec, drawing, texture); both maps' object lists, blocked tiles and quarter-tile collision samples equal to hashes recorded BEFORE the change; asymmetric mask original vs mirrored (exact blocked set, point-for-point transposed collision); fractional boxes, anchor and depth box mirrored; directional variants and `mirror: none`; 32 x 32 .. 512 x 512 validation and decoupled display size; visuals (flip origin, offsets, scale, layers); pathfinding round buildings in both orientations and into mask notches; runtime add / remove restores the grid exactly; depth relation from every side; save / load round trips (both real maps), legacy v1 data, malformed data refused; the import tool end to end with a generated 512 x 512 PNG in a temp folder; editor model; wiring.
+
+**Verified in the dev server:**
+- Layout preserved: for both maps every object sprite's texture, position, origin, flip, scale and depth hashed before and after - identical on desktop and in `?mobile=1` (Ashen 244 sprites, Dawnkeep 605).
+- Editor on desktop (1500 x 820): real clicks placed an original and a mirrored L-house (the player did not walk); blocked tiles `####/####/##..` vs `###/###/##./##.`; notches walkable; 512 x 512 keep drawn 512 x 512 on 36 tiles; scaled / offset crate; mirrored signpost drew its `sw` texture unflipped; the tree's canopy over the player.
+- Depth: 111 standing positions round the original house, the mirrored house and the keep - wherever the building and the player overlapped on screen (108), the player's depth was on the right side of the building's (0 wrong).
+- Movement: walked behind the mirrored house, into both notches, to a goal inside a wall (stopped at the nearest free tile) - never inside collision. Combat: attacked a Void Mite on the far side of the mirrored house (walked round, hit it). Auto Play (real START): 40 s among 7 placed buildings, 3 kills, 52 tiles walked, 0 samples inside collision.
+- Editor edits: mask toggle, footprint clamp, display scale 0.5 (sprites 128 x 112, footprint unchanged), anchor shift moves the sprite only; Dawnkeep's 463 map-level objects saved, removed and loaded back 463 / 463; Load PNG 512 x 384 (nearest filter), 600 x 100 refused; right-click remove + undo; F4 and `?mapeditor`.
+- Mobile (`?mobile=1`, 740 x 360): maps identical, no editor, walking and depth behind / in front of a Dawnkeep house correct, no console errors. Browser storage untouched.
+
+**Known limitations:**
+- Two orientations only (original / mirrored). A flip also mirrors lighting and lettering baked into the art - use a `variant` for those.
+- Layers are rectangular slices of one image; each sorted layer has one depth box. A building whose open notch faces AWAY from the viewer needs a `depth.box` or layers, otherwise a character in the notch sorts by ground line against the box centre.
+- Walk-in buildings made of wall pieces (`StructureBlueprints`) and wall runs are not mirrorable through this system - map objects only.
+- Non-integer display scales draw uneven pixel rows (nearest neighbour; the existing Dawnkeep buildings already do).
+- Environment assets have no smoke / glow extras yet; one texture per asset (no atlas).
+- Editor: maps are still defined in code - an exported document has to be wired into a map by hand (`withMapObjects`); built-in props' definitions are code (only orientation, offset and scale are editable per placement); objects placed at runtime are not on the minimap, NPC depth is computed once, and it does not stop you placing an object on a monster or the player.
+
+## Dawnkeep environment and visual overhaul: generated PixelLab art, both orientations (2026-11-28)
+
+**Supersedes the "Dawnkeep (first town)" row above for everything visual.** The map's size, roads, zones, wall ring
+positions, both gateways, the arrival tile and the exit portal are unchanged; every OBJECT of the town was replaced.
+Not committed, not deployed.
+
+**Art** (sources, generation log and scripts: `art-source/environment/dawnkeep_v2/`, README there): 86 environment
+assets (`dk2_*`, 95 texture files, 1.8 MB) generated with PixelLab `create_image_pro` - 53 calls, 785 generations. One
+54-colour palette and one style anchor for the whole set; a 2:1 isometric block guide per building fixes the camera
+and the footprint; light from the upper left everywhere; hard-edged alpha (0 or 255); drawn 1:1 (no scaling).
+- Landmarks: keep (512 x 512), gothic church with bell tower (448 x 512), town gatehouse with an open arch, citadel
+  gatehouse (its own art along y), plaza fountain.
+- Buildings, each with a dedicated other-direction image (door on the left-facing wall, same light - never a flip):
+  timber house, stone cottage, inn, forge, townhouse, storehouse, barracks, burned ruin, ruined cottage; plus a
+  one-way gabled house and a roofless stone ruin (the only building that is flipped).
+- Fortifications: wall segment and breached segment, each along x and along y (generated, not flipped), wall tower,
+  roofed citadel tower.
+- Props (candidate sets): 4 dead trees, 4 firs, 4 oaks, 6 rocks, 4 fences, 2 wells, 4 market stalls, 3 lanterns,
+  2 braziers, 2 banners, 3 knight statues, 8 crate / barrel piles, 4 carts, 4 barricades, 4 rubble heaps, 8 gravestones.
+
+**Integration** (data only - no engine change): `environmentAssets.json` holds the 86 definitions, written by
+`art-source/environment/dawnkeep_v2/build.mjs` through `tools/import-environment-asset.mjs`. A building's ground
+anchor, collision box and depth box come from its measured base (bottom corner pixel + size in tiles); its lot is
+whole tiles and stays walkable round the base. Walls, towers and the fountain block whole tiles. The gatehouses block
+only their two piers: the passage under the arch is open (one lane on the road's centre).
+
+**Map** (`world/maps/Dawnkeep.ts`, rewritten; 699 objects, no blueprint structures, no wall runs, no procedural
+props): 77 buildings - 71 in 22 town blocks (20 in ruins) + 6 in the citadel. A building on a block's east edge stands
+as drawn (door +x, on the street along rows); one on its south edge is placed `mirror: true` (door +y, its dedicated
+art). 24 buildings and 57 wall pieces are mirrored this way, 175 props / trees are plain mirrors. Deterministic picks
+(a hash of block and slot) keep neighbours different. Castle: keep 6 x 6 facing the gate, three barracks, forge,
+storehouse. Plaza: fountain, 8 stalls, lanterns, statues, carts. Church quarter: church 4 x 8 (door in the tower's
+south face), fenced graveyard. `DAWNKEEP_GATE` is now the lane under the arch (col 47); new exports
+`DAWNKEEP_GATEHOUSE`, `DAWNKEEP_CASTLE_GATE(HOUSE)`, `DAWNKEEP_TOWN_BUILDINGS`, `DAWNKEEP_CASTLE_BUILDINGS`.
+`MapRegistry`: Dawnkeep loads exactly the textures its placements draw (`environmentArtAssets`); the old
+`dawnkeep/` sprites and the mockups are no longer loaded there (the files and their definitions are kept).
+
+**Tests:** 565/565, typecheck, build. `tests/dawnkeep.test.ts`: the six tests about the old sprites were replaced
+(town make-up and variety; collision = measured base, mirrored or not; gatehouses; block layout, door streets,
+orientation art, neighbours apart; every texture on disk at its size, alpha 0 / 255, loaded once, shipped pixels =
+generated pixels). `tests/mapObjects.test.ts`: Ashen's fingerprint unchanged; Dawnkeep's wall ring and gateways stand
+on the same tiles.
+
+**Verified in the dev server:** Dawnkeep loads (699 objects, 95 textures, nearest filter, whole pixels, scale 1, no
+console errors) on desktop and in `?mobile=1`. Walked: arrival -> under the main gate arch -> the exit portal warped
+to Ashen as before; plaza road -> citadel gate -> barracks door -> back out; east street -> church door; across the
+plaza round the fountain; a goal inside the church ended beside it - 0 samples inside collision. Depth: behind the
+keep the player is drawn under it and the keep fades; in front, over it; in the gate passage the player is behind
+the gatehouse in its back half and in front in its front half. Ashen Crossroads: sprite hash identical to before,
+Auto Play (real START) 25 s - 1 kill, 0 samples inside collision; no Dawnkeep texture is loaded there.
+Screenshots (native 960 x 540): `review/dawnkeep-v2/01..17_*.png`.
+
+**Known limitations:**
+- The old Dawnkeep sprites (`public/assets/environment/dawnkeep/`, `DawnkeepArt`, `dk_*` in `MAP_OBJECTS`) are
+  unused but still in the repo and the build (232 KB) - removing them is a separate clean-up.
+- Collision boxes were measured by eye on overlays (a few px of tolerance); a building whose two directions differ
+  slightly in size shares one box.
+- The inn's mirrored image has small smoke puffs painted over its chimneys (static).
+- The town is denser than before (1:1 sprites are larger than the old 0.7x ones): some eaves overlap a neighbour's
+  roof on screen; depth order is by ground position, so it reads correctly, but it is tight in the citadel.
+- No NPCs, shops or quests were added (unchanged scope); monsters do not spawn in Dawnkeep.

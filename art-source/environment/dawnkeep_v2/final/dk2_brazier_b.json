@@ -1,0 +1,30 @@
+{
+ "id": "dk2_brazier_b",
+ "category": "decoration",
+ "footprint": {
+  "w": 1,
+  "h": 1
+ },
+ "anchor": {
+  "x": 32,
+  "y": 54
+ },
+ "collision": {
+  "boxes": [
+   {
+    "x": 0.25,
+    "y": 0.25,
+    "w": 0.5,
+    "h": 0.5
+   }
+  ]
+ },
+ "depth": {
+  "box": {
+   "x": 0.25,
+   "y": 0.25,
+   "w": 0.5,
+   "h": 0.5
+  }
+ }
+}

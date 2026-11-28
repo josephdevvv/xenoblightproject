@@ -1,0 +1,42 @@
+{
+ "id": "dk2_barracks",
+ "category": "building",
+ "footprint": {
+  "w": 5,
+  "h": 4
+ },
+ "anchor": {
+  "x": 175,
+  "y": 254
+ },
+ "collision": {
+  "boxes": [
+   {
+    "x": 0.3,
+    "y": 0.32,
+    "w": 4.4,
+    "h": 3.35
+   }
+  ]
+ },
+ "depth": {
+  "box": {
+   "x": 0.3,
+   "y": 0.32,
+   "w": 4.4,
+   "h": 3.35
+  }
+ },
+ "mirror": "variant",
+ "mirroredBy": "sw",
+ "variants": {
+  "sw": {
+   "anchor": {
+    "x": 186,
+    "y": 253
+   },
+   "transposed": true,
+   "mirroredBy": "default"
+  }
+ }
+}

@@ -142,6 +142,34 @@ function postFor(variant: WallVariant): PostVariant {
   return 'stone_post_low';
 }
 
+const DEPTH_EPSILON = 0.001;
+
+/**
+ * Is `piece` behind or in front of `actor` (tile space; the viewer looks towards -x / -y)? A separating-axis test on
+ * the two ground boxes: whatever lies wholly on the far side of the actor along x or y is behind it. Pure, so depth
+ * sorting can be checked for every walking direction without a renderer.
+ */
+export function depthRelation(piece: TileBox, actor: TileBox): 'behind' | 'front' | 'none' {
+  const behind = piece.maxX <= actor.minX + DEPTH_EPSILON || piece.maxY <= actor.minY + DEPTH_EPSILON;
+  const front = actor.maxX <= piece.minX + DEPTH_EPSILON || actor.maxY <= piece.minY + DEPTH_EPSILON;
+  if (behind && !front) return 'behind';
+  if (front && !behind) return 'front';
+  return 'none';
+}
+
+/**
+ * Depth for an actor whose natural depth is its feet's screen Y, given the static depths of the pieces it overlaps on
+ * screen, split into those behind and those in front of it (see StructureLayer.resolveDepth).
+ */
+export function clampDepth(naturalDepth: number, behind: readonly number[], front: readonly number[]): number {
+  const lower = behind.length ? Math.max(...behind) : -Infinity;
+  const upper = front.length ? Math.min(...front) : Infinity;
+  if (lower >= upper) return naturalDepth; // contradictory (should not happen with sane layouts)
+  if (naturalDepth <= lower) return lower + 0.5;
+  if (naturalDepth >= upper) return upper - 0.5;
+  return naturalDepth;
+}
+
 export function boxesOverlap(a: TileBox, b: TileBox): boolean {
   return a.minX < b.maxX && a.maxX > b.minX && a.minY < b.maxY && a.maxY > b.minY;
 }

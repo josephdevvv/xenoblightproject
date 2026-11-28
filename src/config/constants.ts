@@ -44,6 +44,8 @@ export const DEPTH = {
   Ground: -300000,
   CloudShadow: -250000,
   GroundFx: -200000,
+  /** "Overhead" layers of large map objects (a canopy, a roof edge): over every character, under the attack VFX. */
+  Overhead: 100000,
   /** Attack / on-hit VFX: above every world object and character sprite, below fog, name plates and UI. */
   AttackVfx: 140000,
   HighFog: 150000,

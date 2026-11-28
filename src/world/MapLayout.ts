@@ -1,7 +1,8 @@
-import type { ObjectTextureId } from '../assets/TextureKeys';
 import type { Point, TileCoord } from '../core/types';
-import type { DecorPlacement, MapDefinition, SurfaceType } from './MapData';
-import { MAP_OBJECTS, type MapObjectSpec } from './objects/MapObjectCatalog';
+import type { DecorPlacement, MapDefinition, MapObjectPlacement, MapObjectType, SurfaceType } from './MapData';
+import type { MapObjectSpec } from './objects/MapObjectCatalog';
+import { anchorOf, depthBoxOf, isSolidTile, solidBoxes, solidTiles } from './objects/ObjectGeometry';
+import { resolveObject, type ResolvedObject } from './objects/ObjectRegistry';
 import { STRUCTURE_BLUEPRINTS, type FloorType } from './structures/StructureBlueprints';
 import { boxesOverlap, structurePieces, wallRunPieces, type PieceSpec, type TileBox } from './structures/StructureGeometry';
 
@@ -9,16 +10,26 @@ export type GroundType = 'ground' | SurfaceType | 'vent' | 'floor' | 'stone_floo
 
 const FLOOR_GROUND: Record<FloorType, GroundType> = { wood: 'floor', stone: 'stone_floor', rubble: 'rubble_floor' };
 
-/** A placed prop (map-level or part of a building). (col, row) = minimum footprint tile. */
+/** A placed prop (map-level or part of a building). (col, row) = minimum footprint tile as placed. */
 export interface ObjectInstance extends TileCoord {
-  type: ObjectTextureId;
+  type: MapObjectType;
+  /** The map data it came from (orientation, variant, visual offset, scale) - what a save writes back. */
+  placement: MapObjectPlacement;
+  /** Gameplay data in the PLACED orientation (a mirrored instance: the catalog's spec transposed). */
   spec: MapObjectSpec;
+  /** Whether it is drawn with Flip X and which art is drawn (see ObjectRegistry.resolveObject). */
+  resolved: ResolvedObject;
   /** Tile-space footprint box (reserved: nothing else is placed on it). */
   box: TileBox;
-  /** The box it depth-sorts by: its walls' base when the spec has `ground` collision, else the footprint. */
+  /** The box it depth-sorts by: its own depth box, its walls' base, its solid tiles, else the footprint. */
   depthBox: TileBox;
-  /** Ground point the sprite stands on (footprint centre, tile space). */
+  /** Ground point the sprite stands on (its ground anchor - the footprint centre by default; tile space). */
   centre: Point;
+  /** Index of the structure it belongs to (an interior prop), or -1 for a map-level object. */
+  structure: number;
+  /** What it blocks: whole tiles (row * cols + col) and fractional boxes. */
+  blockedTiles: number[];
+  solids: { box: TileBox }[];
 }
 
 /** Index of the structure (in definition.structures) whose footprint holds a tile, or -1. */
@@ -49,7 +60,10 @@ export class MapLayout {
   private readonly owner: StructureIndex[][];
   /** Coarse grid of solid boxes - wall pieces and objects' ground collision (cell = 4 x 4 tiles) - for fast queries. */
   private readonly pieceGrid = new Map<number, { box: TileBox }[]>();
-  private readonly groundBoxes: { box: TileBox }[] = [];
+  /** Tiles blocked by the map itself (MapDefinition.blocked): they stay blocked when an object on them is removed. */
+  private readonly alwaysBlocked = new Set<number>();
+  /** Grows with every change to collision after loading (objects added / removed): cached walkability is stale. */
+  revision = 0;
 
   constructor(readonly definition: MapDefinition) {
     const d = definition;
@@ -88,24 +102,19 @@ export class MapLayout {
       }
       this.footprints.push(box);
       this.pieces.push(...structurePieces(s.type, s.col, s.row));
-      for (const p of bp.props ?? []) this.placeObject(p.type, s.col + p.x, s.row + p.y, index);
+      for (const p of bp.props ?? []) this.placeObject({ type: p.type, col: s.col + p.x, row: s.row + p.y }, index);
     });
 
     for (const run of d.walls ?? []) this.pieces.push(...wallRunPieces(run));
 
-    for (const o of d.objects) this.placeObject(o.type, o.col, o.row, -1);
+    for (const o of d.objects) this.placeObject(o, -1);
     for (const t of d.blocked ?? []) {
       if (!this.isInside(t.col, t.row)) throw new Error(`Map "${d.id}": blocked tile (${t.col}, ${t.row}) lies outside the map.`);
       this.blocked[t.row][t.col] = true;
+      this.alwaysBlocked.add(t.row * this.cols + t.col);
     }
 
-    for (const p of [...this.pieces.filter((piece) => piece.solid), ...this.groundBoxes]) {
-      for (const key of this.cellsOf(p.box)) {
-        const list = this.pieceGrid.get(key);
-        if (list) list.push(p);
-        else this.pieceGrid.set(key, [p]);
-      }
-    }
+    for (const p of this.pieces) if (p.solid) this.addSolid(p);
 
     this.decor.push(...(d.decor ?? []));
     this.scatterDecor();
@@ -174,48 +183,136 @@ export class MapLayout {
   // Construction helpers
   // -------------------------------------------------------------------------------------------
 
-  private placeObject(type: ObjectTextureId, col: number, row: number, structure: StructureIndex): void {
-    const spec = MAP_OBJECTS[type];
-    if (!spec) throw new Error(`Map "${this.definition.id}": unknown object type "${type}".`);
-    for (let r = row; r < row + spec.h; r++) {
-      for (let c = col; c < col + spec.w; c++) {
-        if (!this.isInside(c, r)) throw new Error(`Map "${this.definition.id}": object ${type} at (${col}, ${row}) lies outside the map.`);
-        if (this.owner[r][c] !== structure) {
-          throw new Error(`Map "${this.definition.id}": object ${type} at (${col}, ${row}) overlaps a structure.`);
+  /**
+   * Why a placement cannot stand there (null = it can): unknown type / variant, not mirrorable, off the tile grid,
+   * outside the map, on a structure it does not belong to, or on another object's footprint.
+   */
+  placementProblem(p: MapObjectPlacement, structure: StructureIndex = -1): string | null {
+    const resolved = resolveObject(p);
+    if ('error' in resolved) return resolved.error;
+    return this.footprintProblem(p, resolved.spec, structure);
+  }
+
+  /**
+   * Adds an object to a loaded map (the editor; later doors, destructibles). Same rules as load-time placement -
+   * throws when it does not fit. Collision and depth data update at once; `revision` tells path caches to refresh.
+   */
+  addObject(p: MapObjectPlacement): ObjectInstance {
+    const instance = this.placeObject(p, -1);
+    this.revision++;
+    return instance;
+  }
+
+  /** Removes a placed object: its tiles and boxes stop blocking and its footprint is free again. */
+  removeObject(o: ObjectInstance): void {
+    const index = this.objects.indexOf(o);
+    if (index < 0) return;
+    this.objects.splice(index, 1);
+    if (o.spec.category === 'blocking') {
+      for (let r = o.row; r < o.row + o.spec.h; r++) {
+        for (let c = o.col; c < o.col + o.spec.w; c++) {
+          this.reserved[r][c] = false;
+          this.openLot[r][c] = false;
         }
-        if (this.reserved[r][c]) throw new Error(`Map "${this.definition.id}": object ${type} at (${col}, ${row}) overlaps another object.`);
       }
     }
-    const local = (b: { x: number; y: number; w: number; h: number }): TileBox => ({ minX: col + b.x, minY: row + b.y, maxX: col + b.x + b.w, maxY: row + b.y + b.h });
-    const box: TileBox = { minX: col, minY: row, maxX: col + spec.w, maxY: row + spec.h };
+    for (const key of o.blockedTiles) {
+      if (!this.alwaysBlocked.has(key)) this.blocked[Math.floor(key / this.cols)][key % this.cols] = false;
+    }
+    for (const solid of o.solids) {
+      for (const key of this.cellsOf(solid.box)) {
+        const list = this.pieceGrid.get(key);
+        const i = list ? list.indexOf(solid) : -1;
+        if (i >= 0) list!.splice(i, 1);
+      }
+    }
+    this.revision++;
+  }
+
+  private footprintProblem(p: MapObjectPlacement, spec: MapObjectSpec, structure: StructureIndex): string | null {
+    const { type, col, row } = p;
+    if (!Number.isInteger(col) || !Number.isInteger(row)) return `object ${type} at (${col}, ${row}) is not on a whole tile`;
+    for (let r = row; r < row + spec.h; r++) {
+      for (let c = col; c < col + spec.w; c++) {
+        if (!this.isInside(c, r)) return `object ${type} at (${col}, ${row}) lies outside the map`;
+        if (this.owner[r][c] !== structure) return `object ${type} at (${col}, ${row}) overlaps a structure`;
+        if (this.reserved[r][c]) return `object ${type} at (${col}, ${row}) overlaps another object`;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * What a placement would become, without placing it (the editor's live preview): the instance with its footprint,
+   * collision, depth box and ground point, plus why it cannot stand there (`problem`, null = it can). `error`: the
+   * placement itself is meaningless (unknown type or variant, not mirrorable).
+   */
+  previewObject(p: MapObjectPlacement): { instance: ObjectInstance; problem: string | null } | { error: string } {
+    const resolved = resolveObject(p);
+    if ('error' in resolved) return { error: resolved.error };
+    return { instance: this.describe(p, resolved, -1), problem: this.footprintProblem(p, resolved.spec, -1) };
+  }
+
+  private placeObject(p: MapObjectPlacement, structure: StructureIndex): ObjectInstance {
+    const fail = (reason: string): never => {
+      throw new Error(`Map "${this.definition.id}": ${reason}.`);
+    };
+    // type + variant + mirror -> this instance's own gameplay data, already oriented (a mirror transposes everything)
+    const resolved = resolveObject(p);
+    if ('error' in resolved) return fail(resolved.error);
+    const problem = this.footprintProblem(p, resolved.spec, structure);
+    if (problem) fail(problem);
+
+    const instance = this.describe(p, resolved, structure);
+    const { col, row, spec } = instance;
     if (spec.category === 'blocking') {
       for (let r = row; r < row + spec.h; r++) {
         for (let c = col; c < col + spec.w; c++) {
           this.reserved[r][c] = true;
-          if (!spec.ground) this.blocked[r][c] = true;
-        }
-      }
-      // a building on a walkable lot: only its walls' base and the solid extras collide
-      if (spec.ground) {
-        const solids = [spec.ground.walls, ...(spec.ground.extra ?? [])].map(local);
-        for (const box of solids) this.groundBoxes.push({ box });
-        // the plot's tiles whose centre no wall or boulder covers stay open ground
-        for (let r = row; r < row + spec.h; r++) {
-          for (let c = col; c < col + spec.w; c++) {
-            if (!solids.some((b) => c + 0.5 > b.minX && c + 0.5 < b.maxX && r + 0.5 > b.minY && r + 0.5 < b.maxY)) this.openLot[r][c] = true;
+          if (isSolidTile(spec, c - col, r - row)) {
+            this.blocked[r][c] = true;
+          } else if (!instance.solids.some(({ box: b }) => c + 0.5 > b.minX && c + 0.5 < b.maxX && r + 0.5 > b.minY && r + 0.5 < b.maxY)) {
+            // the plot's tiles whose centre no wall or boulder covers stay open ground
+            this.openLot[r][c] = true;
           }
         }
       }
+      for (const solid of instance.solids) this.addSolid(solid);
     }
-    this.objects.push({
+    this.objects.push(instance);
+    return instance;
+  }
+
+  /** The instance of a resolved placement: pure geometry, nothing on the map changes. */
+  private describe(p: MapObjectPlacement, resolved: ResolvedObject, structure: StructureIndex): ObjectInstance {
+    const { type, col, row } = p;
+    const spec = resolved.spec;
+    const local = (b: { x: number; y: number; w: number; h: number }): TileBox => ({ minX: col + b.x, minY: row + b.y, maxX: col + b.x + b.w, maxY: row + b.y + b.h });
+    const anchor = anchorOf(spec);
+    return {
       type,
       col,
       row,
+      placement: p,
       spec,
-      box,
-      depthBox: spec.ground ? local(spec.ground.walls) : box,
-      centre: { x: col + spec.w / 2, y: row + spec.h / 2 },
-    });
+      resolved,
+      box: { minX: col, minY: row, maxX: col + spec.w, maxY: row + spec.h },
+      depthBox: local(depthBoxOf(spec)),
+      centre: { x: col + anchor.x, y: row + anchor.y },
+      structure,
+      // whole tiles it blocks, and fractional collision (a building on a walkable lot: only its walls' base and the
+      // solid extras collide)
+      blockedTiles: solidTiles(spec).map((t) => (row + t.y) * this.cols + col + t.x),
+      solids: solidBoxes(spec).map((b) => ({ box: local(b) })),
+    };
+  }
+
+  private addSolid(solid: { box: TileBox }): void {
+    for (const key of this.cellsOf(solid.box)) {
+      const list = this.pieceGrid.get(key);
+      if (list) list.push(solid);
+      else this.pieceGrid.set(key, [solid]);
+    }
   }
 
   private scatterDecor(): void {

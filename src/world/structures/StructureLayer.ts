@@ -4,7 +4,7 @@ import { getDecalTexture, getPostTexture, getWallTexture } from '../../assets/mo
 import type { IsoProjection } from '../IsoProjection';
 import type { StructurePlacement } from '../MapData';
 import { STRUCTURE_BLUEPRINTS } from './StructureBlueprints';
-import type { PieceSpec, TileBox } from './StructureGeometry';
+import { clampDepth, depthRelation as classify, type PieceSpec, type TileBox } from './StructureGeometry';
 
 export type { TileBox } from './StructureGeometry';
 
@@ -18,7 +18,6 @@ interface Piece {
   canFade: boolean;
 }
 
-const EPSILON = 0.001;
 const FADED_ALPHA = 0.32;
 const FADE_SPEED = 9;
 /** Screen-space bucket size for the depth / occlusion queries. */
@@ -84,18 +83,44 @@ export class StructureLayer {
     }
   }
 
-  /** Adds an existing image (e.g. a multi-tile prop) to depth sorting / occlusion with footprint `box`. */
-  register(image: Phaser.GameObjects.Image, box: TileBox, canFade?: boolean): void {
+  /**
+   * Adds an existing image (e.g. a multi-tile prop, or one layer of a large object) to depth sorting / occlusion with
+   * the ground box `box`. `bias` (world px) nudges its depth without moving the box.
+   */
+  register(image: Phaser.GameObjects.Image, box: TileBox, canFade?: boolean, bias = 0): void {
     const centre = this.projection.tileToWorld((box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2);
-    image.setDepth(centre.y);
+    const depth = centre.y + bias;
+    image.setDepth(depth);
     const bounds = image.getBounds();
-    const piece: Piece = { box, image, depth: centre.y, bounds, canFade: canFade ?? bounds.height > 40 };
+    const piece: Piece = { box, image, depth, bounds, canFade: canFade ?? bounds.height > 40 };
     this.pieces.push(piece);
     for (const key of this.bucketsOf(bounds)) {
       const list = this.buckets.get(key);
       if (list) list.push(piece);
       else this.buckets.set(key, [piece]);
     }
+  }
+
+  /** Takes an image out of depth sorting / occlusion again (an object removed from a loaded map). */
+  unregister(image: Phaser.GameObjects.Image): void {
+    const index = this.pieces.findIndex((p) => p.image === image);
+    if (index < 0) return;
+    const [piece] = this.pieces.splice(index, 1);
+    this.fading.delete(piece);
+    for (const key of this.bucketsOf(piece.bounds)) {
+      const list = this.buckets.get(key);
+      const i = list ? list.indexOf(piece) : -1;
+      if (i >= 0) list!.splice(i, 1);
+    }
+  }
+
+  /** The registered pieces whose image overlaps a screen rectangle, with their relation to an actor's ground box (debug views). */
+  relationsAt(box: TileBox, screenRect: Phaser.Geom.Rectangle): { image: Phaser.GameObjects.Image; box: TileBox; depth: number; relation: 'behind' | 'front' | 'none' }[] {
+    const out = [];
+    for (const p of this.near(screenRect)) {
+      if (Phaser.Geom.Rectangle.Overlaps(p.bounds, screenRect)) out.push({ image: p.image, box: p.box, depth: p.depth, relation: classify(p.box, box) });
+    }
+    return out;
   }
 
   getSmokeSources(): Point[] {
@@ -112,18 +137,15 @@ export class StructureLayer {
    * separating-axis test in tile space; the depth is then clamped between them.
    */
   resolveDepth(box: TileBox, naturalDepth: number, screenRect: Phaser.Geom.Rectangle): number {
-    let lower = -Infinity;
-    let upper = Infinity;
+    const behind: number[] = [];
+    const front: number[] = [];
     for (const p of this.near(screenRect)) {
       if (!Phaser.Geom.Rectangle.Overlaps(p.bounds, screenRect)) continue;
       const relation = classify(p.box, box);
-      if (relation === 'behind') lower = Math.max(lower, p.depth);
-      else if (relation === 'front') upper = Math.min(upper, p.depth);
+      if (relation === 'behind') behind.push(p.depth);
+      else if (relation === 'front') front.push(p.depth);
     }
-    if (lower >= upper) return naturalDepth; // contradictory (should not happen with sane layouts)
-    if (naturalDepth <= lower) return lower + 0.5;
-    if (naturalDepth >= upper) return upper - 0.5;
-    return naturalDepth;
+    return clampDepth(naturalDepth, behind, front);
   }
 
   /** Fades tall pieces that stand in front of the character and cover it on screen. */
@@ -164,13 +186,4 @@ export class StructureLayer {
     const r1 = Math.floor((r.y + r.height) / BUCKET);
     for (let y = r0; y <= r1; y++) for (let x = c0; x <= c1; x++) yield (y + 4) * 4096 + (x + 4);
   }
-}
-
-/** Is `piece` behind or in front of `actor` (tile space, viewer looks towards -x/-y)? */
-function classify(piece: TileBox, actor: TileBox): 'behind' | 'front' | 'none' {
-  const behind = piece.maxX <= actor.minX + EPSILON || piece.maxY <= actor.minY + EPSILON;
-  const front = actor.maxX <= piece.minX + EPSILON || actor.maxY <= piece.minY + EPSILON;
-  if (behind && !front) return 'behind';
-  if (front && !behind) return 'front';
-  return 'none';
 }

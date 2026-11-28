@@ -1,0 +1,42 @@
+{
+ "id": "dk2_smithy",
+ "category": "building",
+ "footprint": {
+  "w": 4,
+  "h": 5
+ },
+ "anchor": {
+  "x": 154,
+  "y": 246
+ },
+ "collision": {
+  "boxes": [
+   {
+    "x": 0.02,
+    "y": 0.4,
+    "w": 3.95,
+    "h": 4.2
+   }
+  ]
+ },
+ "depth": {
+  "box": {
+   "x": 0.02,
+   "y": 0.4,
+   "w": 3.95,
+   "h": 4.2
+  }
+ },
+ "mirror": "variant",
+ "mirroredBy": "sw",
+ "variants": {
+  "sw": {
+   "anchor": {
+    "x": 137,
+    "y": 241
+   },
+   "transposed": true,
+   "mirroredBy": "default"
+  }
+ }
+}

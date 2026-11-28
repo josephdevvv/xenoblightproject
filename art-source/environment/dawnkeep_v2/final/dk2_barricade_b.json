@@ -1,0 +1,12 @@
+{
+ "id": "dk2_barricade_b",
+ "category": "prop",
+ "footprint": {
+  "w": 2,
+  "h": 1
+ },
+ "anchor": {
+  "x": 67,
+  "y": 100
+ }
+}

@@ -1,7 +1,10 @@
 import { OBJECT_ART } from '../assets/mockup/MockupEnvironmentFactory';
 import { TextureKeys, type ObjectTextureId } from '../assets/TextureKeys';
+import type { MapObjectPlacement } from './MapData';
 import { HANDMADE_OBJECT_ART } from './objects/HandmadeArt';
 import { MAP_OBJECTS, type MapObjectSpec } from './objects/MapObjectCatalog';
+import { isBuiltInObject, type ResolvedObject } from './objects/ObjectRegistry';
+import { environmentArt, resolveVisual, type ObjectArt, type ObjectVisual } from './objects/ObjectVisual';
 
 export type ObstacleType = ObjectTextureId;
 
@@ -30,24 +33,61 @@ const EXTRAS: Partial<Record<ObjectTextureId, Pick<ObstacleDefinition, 'smokeOff
   altar: { glow: { offsetY: -18, scale: 1.4, alpha: 0.2 } },
 };
 
+/** The image of a built-in prop: hand-made art (loaded with the map) wins over the procedural mockup painted at boot. */
+function builtInArt(id: ObjectTextureId): ObjectArt {
+  const handmade = HANDMADE_OBJECT_ART[id];
+  const art = handmade ?? OBJECT_ART[id];
+  return {
+    key: handmade ? handmade.key : TextureKeys.objects[id],
+    width: art.width,
+    height: art.height,
+    anchorX: art.anchorX,
+    anchorY: art.anchorY,
+    flipX: handmade?.flipX,
+    scaleX: handmade?.scale,
+    scaleY: handmade?.scale,
+  };
+}
+
 export const OBSTACLES: Readonly<Record<ObstacleType, ObstacleDefinition>> = Object.fromEntries(
   (Object.keys(TextureKeys.objects) as ObjectTextureId[]).map((id) => {
-    // Hand-made art (loaded with the map) wins over the procedural mockup painted at boot.
-    const handmade = HANDMADE_OBJECT_ART[id];
-    const art = handmade ?? OBJECT_ART[id];
+    const art = builtInArt(id);
     const spec = MAP_OBJECTS[id];
     return [
       id,
       {
-        textureKey: handmade ? handmade.key : TextureKeys.objects[id],
+        textureKey: art.key,
         originX: art.anchorX / art.width,
         originY: art.anchorY / art.height,
         blocksMovement: spec.category === 'blocking',
-        flipX: handmade?.flipX,
-        scale: handmade?.scale,
+        flipX: art.flipX,
+        scale: art.scaleX,
         spec,
         ...EXTRAS[id],
       },
     ];
   }),
 ) as Record<ObstacleType, ObstacleDefinition>;
+
+/**
+ * Art + gameplay data of one PLACED object: its type's definition with this instance's orientation, variant, visual
+ * offset and scale applied. Built-in props and data-driven environment assets come out in the same shape.
+ */
+export function placedObstacle(placement: MapObjectPlacement, resolved: ResolvedObject): { definition: ObstacleDefinition; visual: ObjectVisual } {
+  const art = isBuiltInObject(placement.type) ? builtInArt(placement.type) : environmentArt(placement.type, resolved.variant, resolved.art!);
+  const visual = resolveVisual(art, { flip: resolved.flip, scale: placement.scale, offsetX: placement.offsetX, offsetY: placement.offsetY });
+  const main = visual.layers[0];
+  return {
+    visual,
+    definition: {
+      textureKey: visual.key,
+      originX: main.originX,
+      originY: main.originY,
+      blocksMovement: resolved.spec.category === 'blocking',
+      spec: resolved.spec,
+      flipX: visual.flipX || undefined,
+      scale: visual.scaleX,
+      ...(isBuiltInObject(placement.type) ? EXTRAS[placement.type] : {}),
+    },
+  };
+}

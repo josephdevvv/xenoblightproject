@@ -1,0 +1,13 @@
+{
+ "id": "dk2_castle_tower",
+ "category": "wall",
+ "footprint": {
+  "w": 2,
+  "h": 2
+ },
+ "anchor": {
+  "x": 69,
+  "y": 268
+ },
+ "mirror": "none"
+}

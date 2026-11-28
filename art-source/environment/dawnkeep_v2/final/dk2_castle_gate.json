@@ -1,0 +1,41 @@
+{
+ "id": "dk2_castle_gate",
+ "category": "landmark",
+ "footprint": {
+  "w": 2,
+  "h": 7
+ },
+ "anchor": {
+  "x": 159,
+  "y": 291
+ },
+ "collision": {
+  "boxes": [
+   {
+    "x": 0.25,
+    "y": 0.52,
+    "w": 1.5,
+    "h": 1.97
+   },
+   {
+    "x": 0.25,
+    "y": 4.52,
+    "w": 1.5,
+    "h": 2.38
+   }
+  ]
+ },
+ "depth": {
+  "box": {
+   "x": 0.25,
+   "y": 0.52,
+   "w": 1.5,
+   "h": 6.38
+  }
+ },
+ "groundAnchor": {
+  "x": 1,
+  "y": 3.71
+ },
+ "mirror": "none"
+}

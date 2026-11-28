@@ -4,9 +4,11 @@ import { TextureKeys } from '../assets/TextureKeys';
 import { getDecorArt } from '../assets/mockup/MockupRuinFactory';
 import type { Point, TileCoord } from '../core/types';
 import { IsoProjection } from './IsoProjection';
-import type { MapDefinition } from './MapData';
-import { MapLayout, type GroundType } from './MapLayout';
-import { OBSTACLES, type ObstacleDefinition } from './ObstacleCatalog';
+import type { MapDefinition, MapObjectPlacement } from './MapData';
+import { MapLayout, type GroundType, type ObjectInstance } from './MapLayout';
+import { placedObstacle, type ObstacleDefinition } from './ObstacleCatalog';
+import type { LocalBox } from './objects/MapObjectCatalog';
+import type { ObjectVisual, VisualLayer } from './objects/ObjectVisual';
 import { StructureLayer, type TileBox } from './structures/StructureLayer';
 
 /** Extra empty space around the diamond so the camera can show the map edges. */
@@ -14,10 +16,16 @@ const WORLD_MARGIN = 160;
 
 export interface PlacedObstacle extends TileCoord {
   definition: ObstacleDefinition;
-  /** Ground point the sprite stands on (footprint centre). */
+  /** Ground point the sprite stands on (its ground anchor: the footprint centre by default). */
   world: Point;
   /** The box it depth-sorts and fades by (a building on a walkable lot: its walls' base). */
   box: TileBox;
+  /** The placed object in the map model (orientation, footprint, collision). */
+  instance: ObjectInstance;
+  /** How this instance is drawn: flip, origin, scale, offset, layers. */
+  visual: ObjectVisual;
+  /** Its sprites, one per layer (empty until the map is built). */
+  images: Phaser.GameObjects.Image[];
 }
 
 /**
@@ -34,6 +42,9 @@ export class IsometricMap {
   readonly structures: StructureLayer;
 
   private readonly staticImages: Phaser.GameObjects.Image[] = [];
+  /** Set by the build: where objects added later (addObject) put their sprites. */
+  private scene: Phaser.Scene | null = null;
+  private groundLayer: Phaser.GameObjects.Layer | null = null;
 
   constructor(readonly definition: MapDefinition) {
     this.layout = new MapLayout(definition);
@@ -42,8 +53,102 @@ export class IsometricMap {
     // Tile (0, rows-1)'s left corner lands at x = WORLD_MARGIN.
     this.projection = new IsoProjection(WORLD_MARGIN + this.rows * TILE_HALF_WIDTH, WORLD_MARGIN);
     this.structures = new StructureLayer(this.projection, definition.structures, this.layout.pieces);
-    for (const o of this.layout.objects) {
-      this.obstacles.push({ col: o.col, row: o.row, definition: OBSTACLES[o.type], world: this.projection.tileToWorld(o.centre.x, o.centre.y), box: o.depthBox });
+    for (const o of this.layout.objects) this.obstacles.push(this.toObstacle(o));
+  }
+
+  /** Grows when collision changes after loading (see MapLayout.revision). */
+  get revision(): number {
+    return this.layout.revision;
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Objects added to / removed from a built map (the map object editor; later doors, destructibles)
+  // -------------------------------------------------------------------------------------------
+
+  /** Places an object on the built map: collision, pathfinding data, depth sorting and its sprites, at once. Throws when it does not fit. */
+  addObject(placement: MapObjectPlacement): PlacedObstacle {
+    if (!this.scene) throw new Error('IsometricMap.addObject: the map is not built yet.');
+    const obstacle = this.toObstacle(this.layout.addObject(placement));
+    this.obstacles.push(obstacle);
+    this.createImages(this.scene, obstacle);
+    return obstacle;
+  }
+
+  /** Takes an object off the built map again (sprites, depth sorting, collision). */
+  removeObject(obstacle: PlacedObstacle): void {
+    const index = this.obstacles.indexOf(obstacle);
+    if (index < 0) return;
+    this.obstacles.splice(index, 1);
+    this.layout.removeObject(obstacle.instance);
+    for (const image of obstacle.images) {
+      this.structures.unregister(image);
+      const i = this.staticImages.indexOf(image);
+      if (i >= 0) this.staticImages.splice(i, 1);
+      image.destroy();
+    }
+    obstacle.images.length = 0;
+  }
+
+  /**
+   * A live preview of a placement on the built map: its real sprites at their real depth, registered with the depth
+   * sorting - characters walk in front of and behind it exactly as they would once it is placed - but with no
+   * collision. `problem`: why it could not be placed there (null = it could).
+   */
+  previewObject(placement: MapObjectPlacement): { obstacle: PlacedObstacle; problem: string | null } | { error: string } {
+    if (!this.scene) return { error: 'the map is not built yet' };
+    const described = this.layout.previewObject(placement);
+    if ('error' in described) return described;
+    const obstacle = this.toObstacle(described.instance);
+    this.createImages(this.scene, obstacle, true);
+    return { obstacle, problem: described.problem };
+  }
+
+  removePreview(obstacle: PlacedObstacle): void {
+    for (const image of obstacle.images) {
+      this.structures.unregister(image);
+      image.destroy();
+    }
+    obstacle.images.length = 0;
+  }
+
+  private toObstacle(o: ObjectInstance): PlacedObstacle {
+    const { definition, visual } = placedObstacle(o.placement, o.resolved);
+    return { col: o.col, row: o.row, definition, world: this.projection.tileToWorld(o.centre.x, o.centre.y), box: o.depthBox, instance: o, visual, images: [] };
+  }
+
+  /**
+   * One sprite per layer of the object, on its ground point (+ its visual offset), at whole pixels. A single-layer
+   * object is the one sprite it always was; layers let a large object stand both behind and in front of a character.
+   */
+  private createImages(scene: Phaser.Scene, o: PlacedObstacle, preview = false): void {
+    const v = o.visual;
+    const spec = o.definition.spec;
+    const x = Math.round(o.world.x + v.offsetX);
+    const y = Math.round(o.world.y + v.offsetY);
+    const bias = spec.depth?.bias ?? 0;
+    // Large / tall props sort (and fade) against characters like walls do; small ones sort by their ground point.
+    const sortsByBox = spec.w > 1 || spec.h > 1 || spec.tall;
+    for (const layer of v.layers) {
+      const frame = layer.crop ? cropFrame(scene.textures, v.key, layer.crop) : undefined;
+      const onGround = layer.plane === 'ground' && this.groundLayer !== null;
+      const image = onGround ? scene.make.image({ x, y, key: v.key, frame }, false) : scene.add.image(x, y, v.key, frame);
+      image.setOrigin(layer.originX, layer.originY);
+      if (v.flipX) image.setFlipX(true);
+      if (v.scaleX !== 1 || v.scaleY !== 1) image.setScale(v.scaleX, v.scaleY);
+      o.images.push(image);
+      if (onGround) {
+        this.groundLayer!.add(image);
+        if (!preview) this.staticImages.push(image);
+      } else if (layer.plane === 'overhead') {
+        image.setDepth(DEPTH.Overhead + o.world.y + bias);
+        if (!preview) this.staticImages.push(image);
+      } else if (sortsByBox || layer.box) {
+        // (a preview never fades: it is see-through already)
+        this.structures.register(image, layer.box ? layerBox(o, layer.box) : o.box, preview ? false : (layer.fade ?? spec.tall), bias);
+      } else {
+        image.setDepth(o.world.y + bias);
+        if (!preview) this.staticImages.push(image);
+      }
     }
   }
 
@@ -130,6 +235,12 @@ export class IsometricMap {
   *buildSteps(scene: Phaser.Scene): Generator<number> {
     const layer = scene.add.layer();
     layer.setDepth(DEPTH.Ground);
+    this.scene = scene;
+    this.groundLayer = layer;
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scene = null;
+      this.groundLayer = null;
+    });
     const diagonals = this.cols + this.rows - 1;
     const totalSteps = diagonals + 3;
     const ground = this.layout.ground;
@@ -161,19 +272,7 @@ export class IsometricMap {
     }
     yield (diagonals + 1) / totalSteps;
 
-    for (const o of this.obstacles) {
-      const image = scene.add.image(Math.round(o.world.x), Math.round(o.world.y), o.definition.textureKey);
-      image.setOrigin(o.definition.originX, o.definition.originY);
-      if (o.definition.flipX) image.setFlipX(true);
-      if (o.definition.scale && o.definition.scale !== 1) image.setScale(o.definition.scale);
-      if (o.definition.spec.w > 1 || o.definition.spec.h > 1 || o.definition.spec.tall) {
-        // Large / tall props sort (and fade) against characters like walls do.
-        this.structures.register(image, o.box, o.definition.spec.tall);
-      } else {
-        image.setDepth(o.world.y);
-        this.staticImages.push(image);
-      }
-    }
+    for (const o of this.obstacles) this.createImages(scene, o);
     yield (diagonals + 2) / totalSteps;
 
     this.structures.build(scene, layer);
@@ -218,3 +317,19 @@ export class IsometricMap {
   }
 }
 
+
+/** A layer's own depth box (tile offsets from the object's minimum corner) in map tile space. */
+function layerBox(o: PlacedObstacle, b: LocalBox): TileBox {
+  return { minX: o.col + b.x, minY: o.row + b.y, maxX: o.col + b.x + b.w, maxY: o.row + b.y + b.h };
+}
+
+/**
+ * The texture frame showing one slice of an image (a layer's crop, source px), added on first use. A real frame - not a
+ * crop on the sprite - so Flip X, the origin and the bounds behave exactly as for a whole image.
+ */
+function cropFrame(textures: Phaser.Textures.TextureManager, key: string, crop: NonNullable<VisualLayer['crop']>): string {
+  const name = `crop:${crop.x},${crop.y},${crop.w},${crop.h}`;
+  const texture = textures.get(key);
+  if (!texture.has(name)) texture.add(name, 0, crop.x, crop.y, crop.w, crop.h);
+  return name;
+}

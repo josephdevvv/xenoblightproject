@@ -1,0 +1,15 @@
+{
+ "id": "dk2_fountain",
+ "category": "landmark",
+ "footprint": {
+  "w": 3,
+  "h": 3
+ },
+ "anchor": {
+  "x": 104,
+  "y": 187
+ },
+ "depth": {
+  "fade": false
+ }
+}

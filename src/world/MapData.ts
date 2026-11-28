@@ -17,8 +17,25 @@ export interface MapRect {
   surface?: SurfaceType;
 }
 
+/** A built-in prop id, or the id of a data-driven environment asset (world/objects/EnvironmentAssets). */
+export type MapObjectType = ObjectTextureId | (string & {});
+
+/**
+ * One placed object. (col, row) is the minimum (top) corner tile of its footprint AS PLACED - a mirrored 3 x 2 object
+ * covers 2 x 3 tiles from there. Every field after `type` is optional and defaults to the legacy behaviour, so map data
+ * written before orientation existed loads unchanged.
+ */
 export interface MapObjectPlacement extends TileCoord {
-  type: ObjectTextureId;
+  type: MapObjectType;
+  /** Placed mirrored (Flip X): the same asset and texture facing the other way, with its footprint, collision, ground anchor and depth box transposed. Default false. */
+  mirror?: boolean;
+  /** Dedicated directional variant of an environment asset (default: the asset's own art). */
+  variant?: string;
+  /** Visual offset of this instance from its ground point, world px (default 0). Never moves its collision. */
+  offsetX?: number;
+  offsetY?: number;
+  /** Display scale of this instance, about its ground anchor (default 1; nearest-neighbour). Never changes its collision. */
+  scale?: number;
 }
 
 /** A multi-tile structure; (col, row) is the footprint's top (minimum) corner tile. */

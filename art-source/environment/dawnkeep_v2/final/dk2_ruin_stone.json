@@ -1,0 +1,31 @@
+{
+ "id": "dk2_ruin_stone",
+ "category": "building",
+ "footprint": {
+  "w": 4,
+  "h": 5
+ },
+ "anchor": {
+  "x": 158,
+  "y": 204
+ },
+ "collision": {
+  "boxes": [
+   {
+    "x": 0.29,
+    "y": 0.25,
+    "w": 3.41,
+    "h": 4.5
+   }
+  ]
+ },
+ "depth": {
+  "box": {
+   "x": 0.29,
+   "y": 0.25,
+   "w": 3.41,
+   "h": 4.5
+  },
+  "fade": false
+ }
+}

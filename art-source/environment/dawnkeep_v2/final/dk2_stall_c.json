@@ -1,0 +1,30 @@
+{
+ "id": "dk2_stall_c",
+ "category": "prop",
+ "footprint": {
+  "w": 2,
+  "h": 2
+ },
+ "anchor": {
+  "x": 63,
+  "y": 95
+ },
+ "collision": {
+  "boxes": [
+   {
+    "x": 0,
+    "y": 0.25,
+    "w": 2,
+    "h": 1.5
+   }
+  ]
+ },
+ "depth": {
+  "box": {
+   "x": 0,
+   "y": 0.25,
+   "w": 2,
+   "h": 1.5
+  }
+ }
+}

@@ -1,0 +1,42 @@
+{
+ "id": "dk2_ruin_burned",
+ "category": "building",
+ "footprint": {
+  "w": 4,
+  "h": 4
+ },
+ "anchor": {
+  "x": 147,
+  "y": 259
+ },
+ "collision": {
+  "boxes": [
+   {
+    "x": 0.3,
+    "y": 0.3,
+    "w": 3.4,
+    "h": 3.4
+   }
+  ]
+ },
+ "depth": {
+  "box": {
+   "x": 0.3,
+   "y": 0.3,
+   "w": 3.4,
+   "h": 3.4
+  }
+ },
+ "mirror": "variant",
+ "mirroredBy": "sw",
+ "variants": {
+  "sw": {
+   "anchor": {
+    "x": 144,
+    "y": 259
+   },
+   "transposed": true,
+   "mirroredBy": "default"
+  }
+ }
+}

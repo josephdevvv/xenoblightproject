@@ -1,0 +1,54 @@
+name	job_id	tool	canvas	cost	note
+test_house_guide	5f124f64-1b29-41b5-8bb7-fc3c9146c5ea	create_image_pro	288x320	15	timber house, door right (guide) -> anchor / house_timber
+test_house_noguide	1de16070-a4ff-4311-a1c9-a5dae7ab6f88	create_image_pro	288x320	15	timber house, door right (no guide)
+keep_a	f83d6ae3-4388-438d-a0c7-92609971ddbb	create_image_pro	512x512	25	citadel keep
+house_timber_b	a7c3f0e2-b043-411c-8f93-d204a408993a	create_image_pro	288x320	15	timber house, door left (dedicated variant)
+house_stone_a	7bab5858-9db3-4344-aabb-1cc618a15c7b	create_image_pro	288x320	15	stone cottage, door right
+inn_a	7eb1b984-b7cd-4155-aa19-12488d9b0713	create_image_pro	320x352	25	tavern inn 5x4, door right
+smithy_a	f6c1d71b-cbec-4a3c-ab21-df62eedbe2aa	create_image_pro	288x320	15	blacksmith forge
+ruin_burned_a	ee9bf018-0fdc-421d-b1fe-1e3e075c64c8	create_image_pro	288x320	15	burned house ruin, door right
+wall_x	2c5f864e-e973-4223-bd71-0c569b079a69	create_image_pro	176x208	10	curtain wall segment along x
+tower	af97e630-4096-42a8-a995-1b64b5d8d2d8	create_image_pro	144x272	10	wall tower 2x2
+gatehouse_x	a00719f4-59e1-4537-910f-2819cf8a5394	create_image_pro	304x368	15	gatehouse 7x2 along x
+house_stone_b	d6244b1b-180a-476c-b271-3116ce18b9e5	create_image_pro	288x320	15	stone cottage, door left (variant of house_stone_a)
+inn_b	f31fe0a0-70b3-4beb-bbfc-5748f3e36b18	create_image_pro	320x352	25	tavern inn 4x5, door left (variant of inn_a)
+smithy_b	ad7062b9-0c50-41f0-a0db-816df7af3027	create_image_pro	288x320	15	forge, lean-to left (variant of smithy_a)
+ruin_stone_a	35c9b9e8-1e89-4e47-a632-03064cf5052a	create_image_pro	288x288	15	collapsed stone house
+ruin_cottage_a	8144d338-c548-4b20-aeab-62409f21c2a6	create_image_pro	288x320	15	abandoned half-collapsed cottage
+townhouse_a	a9833a4d-057a-4edb-80fb-1ad9aad6275b	create_image_pro	240x320	15	three-storey merchant townhouse 3x4
+barracks_a	f676ee15-6274-4262-9a3a-c77b803b5b6d	create_image_pro	352x320	25	garrison barracks 6x4
+church	a8d47679-ce16-4394-b239-f2ced9cc5b28	create_image_pro	448x512	25	gothic church with bell tower 5x8
+storehouse_a	86d2e768-4b27-4c35-90fc-578ed85ecfc6	create_image_pro	208x240	10	timber storehouse 3x3
+wall_y	3a5c4337-24ab-4c58-977e-69c8647aa6a8	create_image_pro	176x208	10	curtain wall segment along y (dedicated)
+wall_broken_x	9e7266e1-eda7-4fbb-b199-214a286e6214	create_image_pro	176x208	10	breached wall segment along x
+gate_main_x	06ef35d4-00f6-40af-b36b-14b64d8031db	create_image_pro	320x384	25	main gatehouse 7x2, wide arch
+castle_tower	48c2af81-7ce9-4c14-b0eb-b6e0c68bd91f	create_image_pro	144x304	10	citadel tower with pointed roof
+gate_castle_y	87a52a43-1e40-4e48-8b9f-d52a02d4e248	create_image_pro	320x384	25	citadel gatehouse 2x7 along y
+dead_tree	42c33f2f-f3c9-4ce4-82b3-77bbf9e28f4c	create_image_pro	128x160	15	leafless dead tree (4 candidates)
+fir_tree	8eceb862-5963-45e9-8bc4-decb532dc07f	create_image_pro	128x160	15	dark fir tree (4 candidates)
+oak_tree	58a4ebea-7107-4609-af24-53fd16ff321c	create_image_pro	128x160	15	gnarled oak (4 candidates)
+rocks	7f32446a-2168-48fc-bb40-fb84797e74ac	create_image_pro	64x64	10	boulder cluster (16 candidates)
+fence	221869d6-c989-4522-8f6d-dc3d216594f4	create_image_pro	64x64	10	wooden fence section along x (16 candidates)
+well	bef64971-1bbf-4bc2-9b87-97d676082ded	create_image_pro	96x112	10	stone well (4 candidates)
+market_stall	0bddc53d-3f2d-4305-b786-33a016345068	create_image_pro	128x128	10	market stall along x (4 candidates)
+street_lantern	4b811b83-c9a1-49f3-a082-05fa51b1e201	create_image_pro	64x112	10	iron street lantern (4 candidates)
+wall_y_2	0f161c74-9633-42f0-8785-b11ccbf314c3	create_image_pro	176x208	10	curtain wall along y, retry (guide only)
+gate_castle_y_2	6b675b44-e8d6-43bc-90d2-5785c41ce02c	create_image_pro	320x384	25	citadel gatehouse along y, retry (guide only)
+ruin_burned_b	da1cd9df-97e6-4e52-b05d-fad7bbc6b426	create_image_pro	288x320	15	burned ruin, door left
+townhouse_b	c36190b3-23d4-4dd8-b411-3088c561e5d4	create_image_pro	240x320	15	townhouse 4x3, door left
+barracks_b	34566ea7-aca0-4b71-92e2-c61453f8fcf0	create_image_pro	352x320	25	barracks 4x6, door on left end
+storehouse_b	191d7e64-00a0-47dd-ae82-1d911df49c8e	create_image_pro	208x240	10	storehouse, door left
+ruin_cottage_b	a751eecd-8fa4-400e-bd28-4c20d32d6bd8	create_image_pro	288x320	15	ruined cottage, door left
+brazier	b6e6de22-5393-494c-904e-6d01f9c8cbd1	create_image_pro	64x64	10	iron fire brazier (16 candidates)
+banner	0206dbab-b64b-4125-8e46-ea2d016b7178	create_image_pro	64x128	10	banner pole (4 candidates)
+knight_statue	97639ff5-b87c-4693-b3be-450e321d8148	create_image_pro	96x128	10	knight statue (4 candidates)
+clutter	7846fea0-68b3-42dc-b1d6-922c82509d63	create_image_pro	64x64	10	barrels / crates / sacks (16 candidates)
+cart	eb5a6414-ccb1-4f9d-8360-330ac9ff3cc1	create_image_pro	128x128	10	wrecked cart (4 candidates)
+barricade	fb50d409-0d48-483c-a4d9-a76172765ded	create_image_pro	128x128	10	stake barricade along x (4 candidates)
+rubble	5a5a9b32-4db9-48d3-b2ac-e0d301b0994d	create_image_pro	96x96	10	rubble heap (4 candidates)
+gravestone	1743ee21-5c67-4de4-9552-d4ea90b0f867	create_image_pro	48x48	10	gravestone (25 candidates)
+fountain	7711dc12-63cf-4ad6-91e5-99d650d868b4	create_image_pro	208x240	10	plaza fountain 3x3
+gate_castle_y_3	95ec825f-59af-4b9e-b5c2-f8913445ad6f	create_image_pro	320x384	25	citadel gatehouse along y (mirrored layout reference, relit)
+wall_broken_y	1f567b9c-e459-403c-95fd-af6cea7eee14	create_image_pro	176x208	10	breached wall along y (mirrored layout reference, relit)
+wall_y_3	c05e16fc-245f-4ac5-a7c2-c9bedc3805a3	create_image_pro	176x208	10	curtain wall along y (mirrored layout reference, relit)
+gate_castle_y_4	02ae183b-e9dd-4168-ac12-49aaddd66119	create_image_pro	320x384	25	citadel gatehouse along y (mirrored reference + guide)

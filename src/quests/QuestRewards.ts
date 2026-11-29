@@ -69,5 +69,8 @@ export const QuestRewards = {
 function pay(character: CharacterData, questId: string, claim: () => boolean): QuestExpPaid | null {
   if (!claim()) return null;
   const exp = questExpReward(questId);
-  return { exp, levels: exp > 0 ? CharacterStatusService.gainExp(character, exp) : 0 };
+  if (exp <= 0) return { exp: 0, levels: 0 };
+  // the EXP that really counted: 0 at the class level cap (the quest is completed all the same)
+  const award = CharacterStatusService.awardExp(character, exp);
+  return { exp: award.gained, levels: award.levelsGained };
 }

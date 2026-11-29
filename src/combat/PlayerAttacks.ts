@@ -1,4 +1,5 @@
 import { combatSetFor, PLAYER_COMBAT_SETS, PLAYER_IMPACT_VFX, type PlayerCombatSheet } from '../characters/combat/PlayerCombatArt';
+import { isVanguardClip, VANGUARD_CLIPS } from '../characters/combat/VanguardCombatArt';
 import { modifiedSkillDamage, type SkillModifiers } from '../passives/PassiveProgress';
 import type { PlayerAttackClip } from './WeaponAttackClip';
 import { ATTACK_IMPACT_FRAME, impactDelayMs } from './AttackTiming';
@@ -50,6 +51,8 @@ const REFERENCE = Object.values(PLAYER_COMBAT_SETS)[0]?.actions.dagger_thrust ??
  * unarmed_punch), else the reference Drifter timing (an appearance without combat art).
  */
 function swingSheet(spriteId: string, clip: PlayerAttackClip): Pick<PlayerCombatSheet, 'frameMs' | 'frames'> {
+  // a Vanguard clip: its own approved timing, the same for every Vanguard appearance
+  if (isVanguardClip(clip)) return VANGUARD_CLIPS[clip];
   const set = combatSetFor(spriteId);
   if (!set) return REFERENCE;
   return clip === 'unarmed_punch' ? (set.optional.unarmed_punch ?? set.actions.dagger_thrust) : set.actions[clip];
@@ -58,7 +61,9 @@ function swingSheet(spriteId: string, clip: PlayerAttackClip): Pick<PlayerCombat
 /** ms from the start of the swing until the hit frame, from the played clip's own animation timing. */
 export function playerImpactDelayMs(spriteId: string, attack: PlayerAttackDefinition, clip: PlayerAttackClip = attack.animation): number {
   const sheet = swingSheet(spriteId, clip);
-  return impactDelayMs(sheet.frameMs, sheet.frames, attack.impactFrame);
+  // Vanguard clips land on their own approved impact frame (5 / 6); the Drifter clips on the global hit frame
+  const frame = isVanguardClip(clip) ? (VANGUARD_CLIPS[clip].impactFrame ?? attack.impactFrame) : attack.impactFrame;
+  return impactDelayMs(sheet.frameMs, sheet.frames, frame);
 }
 
 /** The whole swing (every frame) at its authored speed, in ms. */

@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
-import type { Point } from '../core/types';
+import type { Point, TileCoord } from '../core/types';
+import { entersTile } from '../world/navigation/Occupancy';
 import type { CollisionQuery } from '../player/PlayerMovement';
 import type { PerformanceManager } from '../systems/performance/PerformanceManager';
 import type { IsometricMap } from '../world/IsometricMap';
@@ -31,6 +32,11 @@ const overlaps = (a: TileBox, b: TileBox): boolean =>
 export class MonsterSpawner {
   private readonly monsters: MonsterEntity[] = [];
   private readonly buildings: TileBox[];
+  /**
+   * The player's ground tile (null: none to avoid - not alive): a monster never moves its own ground position onto
+   * it, so the two never share a tile (one that is already on it may walk off). Set by the scene.
+   */
+  playerTile: (() => TileCoord | null) | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -93,10 +99,11 @@ export class MonsterSpawner {
     return this.monsters;
   }
 
-  /** Map collision + no buildings + no other monster. */
+  /** Map collision + no buildings + no other monster + not onto the player's tile. */
   private isAreaFreeFor(self: MonsterEntity | null, box: TileBox): boolean {
     if (!this.map.isAreaFree(box)) return false;
     if (this.buildings.some((b) => overlaps(box, b))) return false;
+    if (self && entersTile(self.position, box, this.playerTile?.() ?? null)) return false;
     return !this.monsters.some((m) => m !== self && m.isAlive() && overlaps(box, m.footprint()));
   }
 

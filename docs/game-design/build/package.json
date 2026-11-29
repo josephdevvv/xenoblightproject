@@ -1,0 +1,16 @@
+{
+  "name": "xenoblight-game-design-book",
+  "private": true,
+  "type": "module",
+  "description": "Build pipeline of the Xenoblight Game Design Book (docs only; not part of the game build).",
+  "scripts": {
+    "extract": "node extract-gamedata.mjs",
+    "assets": "node collect-assets.mjs",
+    "docx": "node build-docx.mjs",
+    "pdf": "powershell -NoProfile -ExecutionPolicy Bypass -File export-pdf.ps1",
+    "compare": "node compare-values.mjs"
+  },
+  "dependencies": {
+    "docx": "^9.16.2"
+  }
+}

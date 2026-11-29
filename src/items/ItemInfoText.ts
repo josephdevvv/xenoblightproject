@@ -4,6 +4,10 @@ import type { ItemInfo } from '../inventory/InventorySlots';
 import type { DerivedBonusKey } from '../status/DerivedBonuses';
 import { DERIVED_DISPLAY, formatStatValue } from '../status/DerivedStats';
 import { itemDefinition, itemIconKey } from './ItemCatalog';
+import type { ItemCategory } from './ItemDefinition';
+
+/** The type line of an item that is not worn. */
+const TYPE_KEY = { consumable: 'itemInfo.consumable', skill_scroll: 'itemInfo.skillScroll', skill_tome: 'itemInfo.skillTome' } as const satisfies Record<Exclude<ItemCategory, 'equipment'>, string>;
 
 const PERCENT_STATS = new Set<string>([...DERIVED_DISPLAY.filter((d) => d.percent).map((d) => d.key), 'aspdPercent']);
 
@@ -11,13 +15,15 @@ const PERCENT_STATS = new Set<string>([...DERIVED_DISPLAY.filter((d) => d.percen
 export function itemInfo(id: string): ItemInfo | null {
   const def = itemDefinition(id);
   if (!def) return null;
-  const type = [def.equipmentSlot ? t(`inventory.equipment.${def.equipmentSlot}`) : def.category === 'skill_scroll' ? t('itemInfo.skillScroll') : t('itemInfo.consumable')];
+  const type = [def.equipmentSlot ? t(`inventory.equipment.${def.equipmentSlot}`) : t(TYPE_KEY[def.category === 'equipment' ? 'consumable' : def.category])];
   if (def.weaponType !== null) type.push(t(`itemInfo.weaponTypes.${def.weaponType}`));
   if (def.category === 'equipment') type.push(t('itemInfo.requiredLevel', { level: def.requiredLevel }));
   const effects: string[] = [];
   if (def.use?.restoreHp) effects.push(t('itemInfo.restoreHp', { value: def.use.restoreHp }));
   if (def.use?.restoreSpPercent) effects.push(t('itemInfo.restoreSpPercent', { value: def.use.restoreSpPercent }));
   if (def.teaches) effects.push(t('itemInfo.teaches', { skill: labels.skillName(def.teaches) }));
+  // a tome only names its skill: learning from it comes later
+  if (def.tomeOf) effects.push(t('itemInfo.tomeOf', { skill: labels.skillName(def.tomeOf) }), t('itemInfo.tomeNotYet'));
   if (def.bonuses.physicalAtk !== 0) effects.push(t('itemInfo.physicalAtk', { value: signed(def.bonuses.physicalAtk) }));
   if (def.bonuses.magicAtk !== 0) effects.push(t('itemInfo.magicAtk', { value: signed(def.bonuses.magicAtk) }));
   for (const [key, value] of Object.entries(def.additionalStats) as [DerivedBonusKey, number][]) {

@@ -41,7 +41,9 @@ export class PlayerCombatAnimator implements PlayerActionAnimations {
 
   play(action: PlayerAction, facing: ActionDirection, timeScale = 1, attackClip: PlayerAttackClip = 'dagger_thrust'): boolean {
     // an export without unarmed_punch keeps its dagger_thrust (the hit was timed on that clip then, see PlayerAttacks)
-    const clip: Clip | undefined = action === 'attack' ? (attackClip === 'unarmed_punch' && !this.set.optional.unarmed_punch ? 'dagger_thrust' : attackClip) : CLIP_FOR[action];
+    // (a clip this set does not have - another class's - falls back to its dagger_thrust)
+    const own: Clip = attackClip === 'unarmed_punch' && this.set.optional.unarmed_punch ? 'unarmed_punch' : 'dagger_thrust';
+    const clip: Clip | undefined = action === 'attack' ? own : CLIP_FOR[action];
     if (!clip) return false;
     if (clip === 'hit_reaction' && this.acting && this.acting !== 'hit_reaction') return false;
     this.facing = facing;

@@ -12,7 +12,7 @@ import type { NpcId } from '../npcs/NpcDefinition';
  *   A turn-in talk cut off before the reward goes back to ACTIVE; one cut off after it resumes at line 2.
  *
  * While ACTIVE two short tutorials run, one after the other, each finished once (kept in the save file):
- *   1. potion hotkey: Inventory button > the SP potion > ASSIGN HOTKEY (straight onto W) > CLOSE;
+ *   1. potion hotkey: Inventory button > the SP potion > ASSIGN HOTKEY (straight onto E) > CLOSE;
  *   2. Auto Combat: its button > monsters, skills, combat, range, recovery (a Roland line each) > START.
  * Their steps come from what is really open / selected / assigned, so a reload or a closed window never softlocks.
  */
@@ -103,7 +103,7 @@ export type PotionHotkeyStep = 'openInventory' | 'selectSp' | 'assign' | 'closeI
 export interface PotionHotkeyView {
   /** The bag holds the SP potion. */
   spInBag: boolean;
-  /** W already holds the SP potion. */
+  /** E already holds the SP potion. */
   wHasSp: boolean;
   inventoryOpen: boolean;
   /** The selected Inventory slot holds the SP potion. */

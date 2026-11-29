@@ -34,7 +34,8 @@ export interface InteractingPlayer {
  * Left click on an NPC that has something to say: in range the interaction starts at once; otherwise the
  * player walks there (the normal click-to-move pathfinding - never a teleport) and it starts on arrival.
  * Anything else the player does (another click, dying) cancels it, and an NPC that cannot be reached
- * is given up.
+ * is given up. While the player is held in an attack swing (`free` says no) nothing starts: the request
+ * is kept and the walk / the conversation begin when the swing is over.
  */
 export class NpcInteraction<T extends InteractableNpc> {
   private pending: T | null = null;
@@ -42,13 +43,15 @@ export class NpcInteraction<T extends InteractableNpc> {
   constructor(
     private readonly player: InteractingPlayer,
     private readonly onInteract: (npc: T) => void,
+    private readonly free: () => boolean = () => true,
   ) {}
 
   /** Returns false when the NPC cannot be reached. */
   request(npc: T): boolean {
     this.pending = null;
     if (this.inRange(npc)) {
-      this.start(npc);
+      if (this.free()) this.start(npc);
+      else this.pending = npc; // held in a swing: it starts when the swing is over
       return true;
     }
     if (!this.player.moveTo(npc.position)) return false;
@@ -67,7 +70,7 @@ export class NpcInteraction<T extends InteractableNpc> {
   /** Every frame, after the player moved. */
   update(): void {
     const npc = this.pending;
-    if (!npc) return;
+    if (!npc || !this.free()) return;
     if (this.inRange(npc)) this.start(npc);
     else if (!this.player.hasPath()) this.pending = null; // the way ended too far away
   }

@@ -1,0 +1,12 @@
+{
+ "id": "ashen_statue_c",
+ "category": "prop",
+ "footprint": {
+  "w": 1,
+  "h": 1
+ },
+ "anchor": {
+  "x": 32,
+  "y": 96
+ }
+}

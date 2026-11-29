@@ -1,6 +1,9 @@
 import { PLAYER_ATTACKS, type PlayerAttackId } from '../combat/PlayerAttacks';
 import { modifiedHealPercent, type SkillModifiers } from '../passives/PassiveProgress';
-import type { PassiveIconId, SkillModifierId } from '../passives/PassiveTree';
+import type { ClassId } from '../classes/ClassDefinitions';
+import type { PassiveNodeIcon, SkillModifierId } from '../passives/PassiveTree';
+import { needsAim, type SkillAim } from './SkillTargeting';
+import { VANGUARD_SKILL_DEFINITIONS, VANGUARD_SKILLS, type BuffSkillDefinition, type VanguardSkillId, type WeaponSkillDefinition } from './VanguardSkillData';
 
 /**
  * Active skills - data only (no Phaser), unit-tested. Every skill is LOCKED until its skill scroll is used
@@ -13,31 +16,48 @@ import type { PassiveIconId, SkillModifierId } from '../passives/PassiveTree';
  *
  * Icons reuse the approved Drifter passive icon sheet (the passive of each skill: Power Strike, Recovery).
  */
-export type SkillId = 'drifter_lv1' | 'drifter_heal';
+export type SkillId = 'drifter_lv1' | 'drifter_heal' | VanguardSkillId;
 
-interface SkillBase {
+/**
+ * `targeting` / `castRange` (SkillAim): how the skill is aimed - by the pointer in Mouse + Keyboard, from the locked
+ * monster in Keyboard Only and on mobile (skills/SkillTargeting.ts). A new skill only states its mode here.
+ */
+interface SkillBase extends SkillAim {
   id: SkillId;
   /** Class whose Skill window lists it. */
-  classId: 'drifter';
-  /** The skill scroll that teaches it. */
-  scrollItemId: string;
+  classId: ClassId;
+  /** The skill scroll that teaches it (none yet for the Vanguard's skills: no scrolls exist for them). */
+  scrollItemId?: string;
+  /** Cooldown (a levelled skill: at skill level 1 - see SkillMath.skillCooldownMs). */
   cooldownMs: number;
   /** SP paid when it goes off; it cannot be used with less SP. */
   spCost: number;
-  icon: PassiveIconId;
+  icon: PassiveNodeIcon;
 }
 
+/**
+ * attack / heal: the Drifter's two skills. weapon / buff: the Vanguard's (VanguardSkillData) - a weapon skill has its
+ * own swing, area and level table; a buff is a timed self-buff.
+ */
 export type SkillDefinition =
   | (SkillBase & { kind: 'attack'; attackId: Exclude<PlayerAttackId, 'basic'> })
-  | (SkillBase & { kind: 'heal'; healPercentMaxHp: number });
+  | (SkillBase & { kind: 'heal'; healPercentMaxHp: number })
+  | WeaponSkillDefinition
+  | BuffSkillDefinition;
 
 export const SKILL_DEFINITIONS: Readonly<Record<SkillId, SkillDefinition>> = {
-  drifter_lv1: { id: 'drifter_lv1', classId: 'drifter', kind: 'attack', attackId: 'drifter_lv1', scrollItemId: 'scroll_power_thrust', cooldownMs: 3_000, spCost: 5, icon: 'impact' },
-  drifter_heal: { id: 'drifter_heal', classId: 'drifter', kind: 'heal', healPercentMaxHp: 30, scrollItemId: 'scroll_heal', cooldownMs: 30_000, spCost: 15, icon: 'medical_cross' },
+  drifter_lv1: { id: 'drifter_lv1', classId: 'drifter', kind: 'attack', targeting: 'enemy', attackId: 'drifter_lv1', scrollItemId: 'scroll_power_thrust', cooldownMs: 3_000, spCost: 5, icon: 'impact' },
+  drifter_heal: { id: 'drifter_heal', classId: 'drifter', kind: 'heal', targeting: 'self', healPercentMaxHp: 30, scrollItemId: 'scroll_heal', cooldownMs: 30_000, spCost: 15, icon: 'medical_cross' },
+  ...VANGUARD_SKILL_DEFINITIONS,
 };
 
 /** The Drifter's Skill window, in this order. */
 export const DRIFTER_SKILLS: readonly SkillId[] = ['drifter_lv1', 'drifter_heal'];
+
+/** The skills a class's Skill window lists, in order (an unknown class: the Drifter's). */
+export function skillsOfClass(classId: string): readonly SkillId[] {
+  return classId === 'vanguard' ? VANGUARD_SKILLS : DRIFTER_SKILLS;
+}
 
 export const SKILL_IDS = Object.keys(SKILL_DEFINITIONS) as SkillId[];
 
@@ -47,12 +67,16 @@ export function isSkillId(id: unknown): id is SkillId {
 
 /** Damage of an attack skill in % of ATK (from the attack's own multiplier - one number, not two). */
 export function skillAtkPercent(def: SkillDefinition): number | null {
+  if (def.kind === 'weapon') return def.damagePercent[0];
   return def.kind === 'attack' ? Math.round(PLAYER_ATTACKS[def.attackId].atkMultiplier * 100) : null;
 }
 
-/** Target-required skills go through target-select mode (cursor + click); self skills (Heal) are cast at once. */
+/**
+ * Target-required skills are aimed first - target-select mode (cursor + click) in Mouse + Keyboard, the locked monster
+ * in Keyboard Only and on mobile; self skills (Heal) are cast at once. From the skill's own `targeting`.
+ */
 export function needsTarget(def: SkillDefinition): boolean {
-  return def.kind === 'attack';
+  return needsAim(def.targeting);
 }
 
 /** % of Max HP a heal restores: its own value x (1 + the Recovery passive %) - 30 -> 33 / 36 at Recovery 1 / 2. */

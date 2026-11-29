@@ -4,6 +4,9 @@ import { DEPTH, SCENES } from '../config/constants';
 import { PALETTE } from '../config/palette';
 import { AssetManager } from '../assets/AssetManager';
 import { TextureKeys } from '../assets/TextureKeys';
+import { playSceneBgm } from '../audio/Bgm';
+import { playSfx } from '../audio/Sfx';
+import { HEAL_SFX, monsterSfx } from '../audio/SfxRules';
 import { CharacterView } from '../characters/CharacterView';
 import { createCharacterData, createDefaultAppearance, type CharacterData } from '../data/CharacterData';
 import { CharacterStore } from '../data/CharacterStore';
@@ -18,6 +21,7 @@ import { GameServices, type Services } from '../systems/GameServices';
 import type { GameUIScene } from './GameUIScene';
 import { VisibilityCuller } from '../systems/performance/VisibilityCuller';
 import { StableCameraFollow } from '../render/StableCameraFollow';
+import { approachZoom, PinchGesture, sessionCameraZoom, setSessionCameraZoom, wheelZoom } from '../render/CameraZoom';
 import { CombatSystem } from '../combat/CombatSystem';
 import type { MonsterEntity } from '../monsters/MonsterEntity';
 import { ClickMarker } from '../ui/world/ClickMarker';
@@ -44,7 +48,7 @@ import { itemCount } from '../inventory/InventoryState';
 import { hpRestored, scrollProblem, spRestored, useProblem, type ScrollProblem, type UseProblem } from '../items/ConsumableUse';
 import { itemDefinition } from '../items/ItemCatalog';
 import { SkillService } from '../skills/SkillService';
-import { isSkillId, needsTarget, SKILL_DEFINITIONS, skillHealAmount, type SkillId } from '../skills/SkillDefinitions';
+import { isSkillId, SKILL_DEFINITIONS, skillHealAmount, type SkillId } from '../skills/SkillDefinitions';
 import { passiveSkillModifiers } from '../passives/PassiveProgress';
 import { labels } from '../i18n/labels';
 import type { ActionDirection, Direction } from '../core/Direction';
@@ -54,8 +58,13 @@ import { MONSTER_CURSOR, MonsterCursor } from '../ui/world/MonsterCursor';
 import { NPC_CURSOR, NpcCursor } from '../ui/world/NpcCursor';
 import { SkillNameBox } from '../ui/world/SkillNameBox';
 import { PortalEntity } from '../world/PortalEntity';
-import { arrivalGuard, arrivalPoint, onPortalTile, PORTALS, PortalService, stepWarps, updateWarpGuard, warpAllowed, type PortalId, type WarpGuard } from '../world/Portals';
+import { arrivalGuard, arrivalPoint, onPortalTile, portalOnMap, PORTALS, PortalService, stepWarps, updateWarpGuard, warpAllowed, type PortalId, type WarpGuard, portalSheets } from '../world/Portals';
+import { changeClass, checkClassChange } from '../classes/ClassChange';
+import type { ClassId } from '../classes/ClassDefinitions';
+import { classChangeTalkOf, offeredAnswers, type ClassChangeTalk } from '../dialogue/ClassChangeTalks';
 import { GATE_ANSWERS, gateTalkMode, gateTalkOf, type GateTalk } from '../dialogue/GateTalks';
+import { shopOfNpc } from '../shop/ShopDefinitions';
+import { occupiedTiles, tileOf, TileOccupancy } from '../world/navigation/Occupancy';
 import type { InteractableNpc } from '../npcs/NpcInteraction';
 import { SKILL_CURSOR, SkillTargetCursor } from '../ui/world/SkillTargetCursor';
 import { GOLD_ICON } from '../ui/hud/GoldIcon';
@@ -77,7 +86,20 @@ import { isAttackClip } from '../combat/WeaponAttackClip';
 import { CastLock, castLockMs } from '../combat/CastLock';
 import { getCharacterSpriteId, walkSpriteIdOf } from '../characters/CharacterAssetIds';
 import { PlayerCombatAnimator } from '../characters/combat/PlayerCombatAnimator';
-import { loadPlayerCombatAssets } from '../characters/combat/PlayerCombatAssets';
+import { loadPlayerCombatAssets, loadVanguardCombatAssets } from '../characters/combat/PlayerCombatAssets';
+import { VanguardCombatAnimator } from '../characters/combat/VanguardCombatAnimator';
+import { isVanguardWeapon, type VanguardCombatSet, type VanguardWeaponSet } from '../characters/combat/VanguardCombatArt';
+import { VanguardVfxLayer } from '../combat/vfx/VanguardVfxLayer';
+import { BuffAuraLayer } from '../combat/vfx/BuffAuraLayer';
+import { BuffService } from '../combat/BuffService';
+import type { SkillCastProblem } from '../combat/CombatSystem';
+import { aimGround, dragAimTile, isDragAim, skillFootprintTiles } from '../combat/AoePreview';
+import { AoePreviewLayer } from '../combat/vfx/AoePreviewLayer';
+import { targetsIn, tileAt, tileCentre } from '../combat/SkillFootprint';
+import { characterMods } from '../skills/CharacterMods';
+import { skillAim, skillArea, skillCastRange, skillCooldownMs, skillSpCost, skillWeaponOk } from '../skills/SkillMath';
+import { heldWeaponType } from '../status/CharacterStatusService';
+import { formatStatValue } from '../status/DerivedStats';
 import type { PlayerCombatSet } from '../characters/combat/PlayerCombatArt';
 import { DungeonHud } from '../ui/hud/DungeonHud';
 import { LoadingScreen } from '../ui/LoadingScreen';
@@ -85,9 +107,11 @@ import { AtmosphereEffects } from '../world/AtmosphereEffects';
 import type { IsometricMap } from '../world/IsometricMap';
 import { DEFAULT_MAP_ID, startMapId } from '../world/loading/MapRegistry';
 import { isTouchMode } from '../platform/DeviceMode';
-import { DEBUG_AVAILABLE } from '../systems/performance/DebugAvailable';
-import type { MapObjectEditor } from '../world/editor/MapObjectEditor';
-import { chooseTouchTarget, TOUCH_TARGET_RANGE } from '../combat/TouchTargeting';
+import { isGameplayUiEnabled } from '../core/GameplayUi';
+import { chooseTouchTarget, TARGET_LOCK_RANGE } from '../combat/TouchTargeting';
+import { usesTargetLock } from '../settings/ControlScheme';
+import { getControlScheme } from '../settings/ControlSchemeSetting';
+import { castFlow, holdsToAim, resolveLockedCast, targetingType } from '../skills/SkillTargeting';
 import type { TargetInfo } from '../ui/touch/TargetHudLayout';
 import { placeSavedLocation, type SavedLocation } from '../save/SavedLocation';
 import { respawnTile } from '../world/SpawnPoints';
@@ -128,7 +152,8 @@ export class GameScene extends Phaser.Scene {
   map!: IsometricMap;
   player!: PlayerController;
   private atmosphere!: AtmosphereEffects;
-  private hud!: GameHud;
+  /** The name plate and bars under the player (none when the gameplay interface is off - see core/GameplayUi). */
+  private hud: GameHud | null = null;
   /** Attack / on-hit VFX, drawn on the target's body above every character (DEPTH.AttackVfx). */
   attackVfx!: AttackVfxLayer;
   skillVfx!: SkillVfxLayer;
@@ -138,15 +163,30 @@ export class GameScene extends Phaser.Scene {
   private readonly castLock = new CastLock();
   /** Mobile: what the joystick held when the cast began / holds now - walking goes on with it when the cast is over. */
   private steerAfterCast: Point | null = null;
+  /** A self skill (Heal) asked for during an attack swing: cast when the swing's last frame is over, before the next swing. */
+  private queuedSelfCast: SkillId | null = null;
   /** The player as a heal target (the aura ends if the player dies). */
   private readonly playerHealTarget: HealVfxTarget = { sprite: () => this.player?.view.sprite ?? null, alive: () => this.death?.life.isAlive() ?? false };
   /** Player combat clips (combat idle / dagger thrust / hit reaction), when the appearance has combat art. */
-  playerCombat: PlayerCombatAnimator | null = null;
+  playerCombat: PlayerCombatAnimator | VanguardCombatAnimator | null = null;
   private combatSet: PlayerCombatSet | null = null;
+  /** A Vanguard's combat art (its 14 clips), when the character wears the Vanguard outfit. */
+  private vanguardSet: VanguardCombatSet | null = null;
+  /** The Vanguard's skill effects and buff auras (separate layers). */
+  vanguardVfx!: VanguardVfxLayer;
+  auras!: BuffAuraLayer;
   /** Death / ghost / respawn flow and the dead-state action gate. */
   death!: PlayerDeathController;
   private culler!: VisibilityCuller;
   private cameraFollow!: StableCameraFollow;
+  /** The world camera's own zoom (100 %); the zoom level is a factor on it (render/CameraZoom). */
+  private baseZoom = 1;
+  /** The level shown now; it eases to the session's chosen level. */
+  private zoomLevel = 1;
+  /** Mobile: two fingers on the world zoom the camera. */
+  private readonly pinch = new PinchGesture();
+  /** The finger whose tap on the world gave an order (walk / attack / talk): a pinch that follows takes it back. */
+  private tapOrderPointer: number | null = null;
   monsters!: MonsterSpawner;
   combat!: CombatSystem;
   /** Stationary NPCs on this map. */
@@ -172,8 +212,17 @@ export class GameScene extends Phaser.Scene {
   skillCursor!: SkillTargetCursor;
   /** Target-select mode: this skill is cast on the monster the next left click hits. */
   private skillTargeting: SkillId | null = null;
+  /** The targeting preview on the ground: the aimed footprint and cast range, and the wind-up flash of a cast. */
+  private aoePreview!: AoePreviewLayer;
+  /**
+   * Mobile: a ground-targeted skill's button is being held. `drag` is the finger's offset from where the hold began
+   * as a share of the drag radius (null until it was dragged out of the dead zone: a plain tap).
+   */
+  private touchAim: { id: SkillId; drag: Point | null; overCancel: boolean } | null = null;
   /** Auto Play (attack only): decisions every few frames through the normal combat commands. */
   autoPlay!: AutoPlayController<MonsterEntity>;
+  /** Tiles living monsters and NPCs stand on: the player can neither walk through nor stand on them. */
+  private occupancy!: TileOccupancy;
   private autoRange!: AutoPlayRangeView;
   /** A right click cancelled target-select mode: the browser menu it would open is skipped once. */
   private suppressContextMenu = false;
@@ -193,14 +242,16 @@ export class GameScene extends Phaser.Scene {
   private arrival: Point | null = null;
   /** Right after arriving through a portal: no warping back at once (see WARP_GUARD). */
   private warpGuard: WarpGuard | null = null;
-  /** Mobile (touch mode): the joystick direction held now, and the monster selected by itself (TouchTargeting). */
+  /**
+   * Mobile (touch mode) and desktop in Keyboard Only: the direction held now (joystick / W A S D), and the monster
+   * locked by itself (TouchTargeting). Whether the lock runs is asked every frame (targetLockOn): the desktop control
+   * scheme can change while playing.
+   */
   private readonly touch = isTouchMode();
   private steerDir: Point | null = null;
   private touchSelection: MonsterEntity | null = null;
-  /** Mobile: the nearest NPC with something to say within talking range - the sword button talks to it instead. */
+  /** The nearest NPC with something to say within talking range - the sword button / Space talks to it instead. */
   private touchNpc: NpcEntity | null = null;
-  /** Developer map object editor (F4 / ?mapeditor; dev builds or ?debug only - never created otherwise). */
-  private objectEditor: MapObjectEditor | null = null;
 
   constructor() {
     super(SCENES.Game);
@@ -209,12 +260,14 @@ export class GameScene extends Phaser.Scene {
   create(data: GameSceneData = {}): void {
     this.loadedLocation = data.savedLocation ?? null;
     this.mapId = startMapId(data);
+    playSceneBgm(SCENES.Game, this.mapId); // the map's music (none: the track that was playing fades out)
     this.arrival = data.arrival ?? null;
     this.scene.settings.data = {}; // Phaser would hand the same data to the next start without any
     this.ready = false;
     this.failed = false;
     this.castLock.clear();
     this.steerAfterCast = null;
+    this.queuedSelfCast = null;
     this.skillReadyAt.clear();
     this.potionGuardUntil = 0;
     this.skillTargeting = null;
@@ -243,18 +296,43 @@ export class GameScene extends Phaser.Scene {
       if (ui && this.ready) ui.confirmLeave(() => this.returnToMenu());
       else this.returnToMenu();
     };
-    this.input.keyboard?.on('keydown-ESC', onEscape);
+    // (no gameplay interface: no windows to close and no leaving through Esc)
+    if (isGameplayUiEnabled()) this.input.keyboard?.on('keydown-ESC', onEscape);
     // Keys 1-8 belong to the hotbar (GameUIScene). No key fires a skill directly: skills are used through the
     // hotbar (useHotbarSlot); a target-required one then waits for its click (target-select mode).
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.onPointerDown, this);
     this.input.on(Phaser.Input.Events.POINTER_UP, this.onPointerUp, this);
+    // Camera zoom: the mouse wheel over the world (never over the HUD or an open window - they scroll / zoom
+    // themselves); on mobile two fingers on the world (see onPointerDown).
+    const onWheel = (pointer: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number): void => {
+      if (!this.ready || dy === 0 || this.isOverUi(pointer) || this.uiScene()?.worldBlocked) return;
+      setSessionCameraZoom(wheelZoom(sessionCameraZoom(), dy)); // wheel up = in, down = out
+    };
+    const onPinchMove = (pointer: Phaser.Input.Pointer): void => {
+      const level = this.pinch.move(pointer.id, pointer);
+      if (level !== null) setSessionCameraZoom(level);
+    };
+    const onPinchUp = (pointer: Phaser.Input.Pointer): void => this.pinch.up(pointer.id);
+    const dropPinch = (): void => this.pinch.clear();
+    this.input.on(Phaser.Input.Events.POINTER_WHEEL, onWheel);
+    this.input.on(Phaser.Input.Events.POINTER_MOVE, onPinchMove);
+    this.input.on(Phaser.Input.Events.POINTER_UP, onPinchUp);
+    this.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, onPinchUp);
+    this.game.events.on(Phaser.Core.Events.BLUR, dropPinch);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.input.off(Phaser.Input.Events.POINTER_WHEEL, onWheel);
+      this.input.off(Phaser.Input.Events.POINTER_MOVE, onPinchMove);
+      this.input.off(Phaser.Input.Events.POINTER_UP, onPinchUp);
+      this.input.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, onPinchUp);
+      this.game.events.off(Phaser.Core.Events.BLUR, dropPinch);
+      this.pinch.clear();
+    });
     this.input.on(Phaser.Input.Events.GAME_OUT, this.onPointerOut, this);
     // released outside the game: only the skill cursor needs to hear it (the attack cursor keeps its own rules)
     const onUpOutside = (): void => {
       if (this.skillCursor?.state === 'press') this.skillCursor.set(this.skillTargeting ? 'idle' : 'none');
     };
     this.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, onUpOutside);
-    if (DEBUG_AVAILABLE) this.installObjectEditor();
     const onContextMenu = (e: MouseEvent): void => {
       if (!this.suppressContextMenu) return;
       this.suppressContextMenu = false;
@@ -265,12 +343,16 @@ export class GameScene extends Phaser.Scene {
       this.game.canvas.removeEventListener('contextmenu', onContextMenu);
       this.input.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, onUpOutside);
       this.skillTargeting = null;
+      this.touchAim = null;
+      this.aoePreview?.destroy();
       this.skillCursor?.set('none');
       this.ready = false;
       this.input.keyboard?.off('keydown-ESC', onEscape);
       this.attackVfx?.dispose();
       this.skillVfx?.dispose();
       this.healVfx?.dispose();
+      this.vanguardVfx?.dispose();
+      this.auras?.dispose();
       this.input.off(Phaser.Input.Events.POINTER_DOWN, this.onPointerDown, this);
       this.input.off(Phaser.Input.Events.POINTER_UP, this.onPointerUp, this);
       this.input.off(Phaser.Input.Events.GAME_OUT, this.onPointerOut, this);
@@ -292,11 +374,16 @@ export class GameScene extends Phaser.Scene {
     if (!this.ready) return;
     // Combat decides first (target approach / attacks), then the player moves - only while alive.
     const alive = this.death.life.isAlive();
+    // where living monsters and NPCs stand now (a death frees its tile at once, a respawn takes it again)
+    this.updateOccupancy();
     // the cast lock runs on the game clock and ends by itself; death overrides it at once
+    if (!alive) this.queuedSelfCast = null; // death drops what waited for a swing
     if (!alive) this.endCastLock(false);
     else if (this.castLock.update(delta)) this.endCastLock(true);
     this.combat.update(delta);
-    if (this.touch) this.updateTouch(alive);
+    this.updateOccupancy(); // a monster killed just now frees its tile before the player moves
+    if (this.targetLockOn()) this.updateTouch(alive);
+    else this.releaseTargetLock();
     this.updateAutoPlay(alive);
     // (held in a cast: the character does not move, whatever still asks it to)
     if (alive && !this.isTalking() && !this.castLock.locked) this.player.update(delta);
@@ -315,6 +402,13 @@ export class GameScene extends Phaser.Scene {
     // Camera first, then draw the player and its name plate at camera-stable whole pixels. The camera
     // holds still while the player is not alive (the ghost stays on the death spot).
     const feet = this.player.getWorldPosition();
+    // the camera eases to the chosen zoom level; the follow below keeps the player in the middle and the view
+    // inside the map at every level
+    const zoomTo = sessionCameraZoom();
+    if (this.zoomLevel !== zoomTo) {
+      this.zoomLevel = approachZoom(this.zoomLevel, zoomTo, delta);
+      this.cameras.main.setZoom(this.baseZoom * this.zoomLevel);
+    }
     if (alive) this.cameraFollow.update(feet.x, feet.y, delta);
     this.player.view.setRenderPosition(this.cameraFollow.renderX(feet.x), this.cameraFollow.renderY(feet.y));
     this.monsters.update(delta, this.cameras.main, GameServices.get().performance, this.combat.monsterContext);
@@ -327,8 +421,16 @@ export class GameScene extends Phaser.Scene {
     this.attackVfx.update();
     this.skillVfx.update();
     this.healVfx.update(delta);
+    this.vanguardVfx.update();
+    this.auras.update();
     // target-select mode ends by itself when the player can no longer use it (window, conversation, death)
-    if (this.skillTargeting && (!alive || !this.canPerform('attack') || this.uiScene()?.worldBlocked)) this.cancelSkillTargeting();
+    // (...or the control scheme became Keyboard Only: the locked monster is the target there)
+    if (this.skillTargeting && (!alive || !this.canPerform('attack') || this.uiScene()?.worldBlocked || this.targetLockOn())) this.cancelSkillTargeting();
+    // (the same for a held skill button on mobile; death also takes a cast's wind-up flash away)
+    if (this.touchAim && (!alive || !this.canPerform('attack') || this.uiScene()?.worldBlocked)) this.touchAim = null;
+    if (!alive) this.aoePreview.clear();
+    this.updateSkillAim();
+    this.aoePreview.update(delta);
     // pointer outside the canvas keeps its last position: only a pointer over the game can hover
     if (this.skillCursor.state === 'none') {
       const free = alive && !this.isTalking() && this.input.manager.isOver;
@@ -343,10 +445,9 @@ export class GameScene extends Phaser.Scene {
       }
     }
     this.map.updateOcclusion(this.player.getFootprint(), this.player.getScreenRect(), delta);
-    this.objectEditor?.update();
     this.atmosphere.update(delta);
     this.culler.update();
-    this.hud.update(this.player.view, alive ? this.playerVitals() : null);
+    this.hud?.update(this.player.view, alive ? this.playerVitals() : null);
     const root = this.player.view.getRenderRoot();
     this.skillNameBox?.update(root.x, root.y);
   }
@@ -375,6 +476,7 @@ export class GameScene extends Phaser.Scene {
         PassiveTreeWindow.load(),
         loadItemIcons(),
         loadPlayerCombatAssets(this, spriteId, PLAYER_ART_OWNER).then((set) => (this.combatSet = set)),
+        loadVanguardCombatAssets(this, spriteId, PLAYER_ART_OWNER).then((set) => (this.vanguardSet = set)),
         services.assets
           .load({ key: MONSTER_CURSOR.key, type: 'image', url: MONSTER_CURSOR.url })
           .catch((e: Error) => console.warn(`[cursor] ${e.message} - normal cursor over monsters`)),
@@ -383,7 +485,8 @@ export class GameScene extends Phaser.Scene {
           .catch((e: Error) => console.warn(`[cursor] ${e.message} - normal cursor over NPCs`)),
         ...Object.values(PORTALS)
           .filter((p) => p.mapId === this.mapId)
-          .map((p) => services.assets.load({ key: p.art.key, type: 'spritesheet', url: p.art.url, frameWidth: p.art.size, frameHeight: p.art.size }).catch((e: Error) => console.warn(`[portal] ${e.message}`))),
+          .flatMap((p) => portalSheets(p.art))
+          .map((s) => services.assets.load({ key: s.key, type: 'spritesheet', url: s.url, frameWidth: s.width, frameHeight: s.height }).catch((e: Error) => console.warn(`[portal] ${e.message}`))),
         ...[GOLD_ICON.large, GOLD_ICON.small, GOLD_ICON.hud].map((icon) =>
           services.assets.load({ key: icon.key, type: 'image', url: icon.url }).catch((e: Error) => console.warn(`[gold] ${e.message}`)),
         ),
@@ -397,11 +500,14 @@ export class GameScene extends Phaser.Scene {
       this.loading.hide();
       this.cameras.main.fadeIn(500, 0, 0, 0);
       this.ready = true;
-      this.events.emit('object-editor-open'); // (?mapeditor - a developer flag; nobody listens otherwise)
-      this.beginTutorialQuest(character);
-      // Screen-space UI (HUD + Status window) lives in its own overlay scene so UI clicks never
-      // reach the world.
-      this.scene.launch(SCENES.GameUI, { characterId: character.id });
+      // Without the gameplay interface (a tool page - core/GameplayUi) the world runs alone: no quests begin and
+      // the UI scene is never started, so none of its windows, HUD or shortcuts exists.
+      if (isGameplayUiEnabled()) {
+        this.beginTutorialQuest(character);
+        // Screen-space UI (HUD + Status window) lives in its own overlay scene so UI clicks never
+        // reach the world.
+        this.scene.launch(SCENES.GameUI, { characterId: character.id });
+      }
     } catch (error) {
       if (!this.sys.isActive()) return;
       console.error('[GameScene] map load failed', error);
@@ -433,23 +539,41 @@ export class GameScene extends Phaser.Scene {
     const spawn = this.map.getSpawnPoint();
     const spawnWorld = this.map.tileToWorld(spawn.x, spawn.y);
     const view = new CharacterView(this, character.appearance, spawnWorld.x, spawnWorld.y);
-    // movement by left click only (no keyboard movement: W is the SP potion key)
-    this.player = new PlayerController(this.map, view, spawn);
+    // movement: click-to-move paths, and steer() - the mobile joystick / W A S D in Keyboard Only (keys are read by
+    // GameUIScene; the controller itself reads none)
+    this.occupancy = new TileOccupancy(this.map.layout.cols);
+    this.player = new PlayerController(this.map, view, spawn, this.occupancy);
 
     // Monsters: static visual entities, validated against the map and the player spawn.
     this.monsters = new MonsterSpawner(this, this.map);
+    // monsters keep off the player's ground tile as the player keeps off theirs (never two on one tile)
+    this.monsters.playerTile = () => (this.death?.life.isAlive() ? tileOf(this.player.getTilePosition()) : null);
     // NPCs: stationary, on their tile (only those whose art loaded)
     this.npcs = npcsOnMap(this.mapId)
       .filter((n) => this.textures.exists(npcSheetKey(n)))
       .map((n) => new NpcEntity(this, this.map, n));
+    // Sounds of others (audio/SfxRules): quieter with their distance from the player, silent far away; each monster
+    // and NPC is its own source, so one of them never doubles its own sound while two may sound together
+    const heardFrom = (p: Point): number => {
+      const me = this.player.getTilePosition();
+      return Math.hypot(p.x - me.x, p.y - me.y);
+    };
+    for (const n of this.npcs) n.onSound = (id) => this.ready && playSfx(id, { distance: heardFrom(n.position), source: n.definition.id });
     // The portal of this map (shown once opened - its state is saved)
-    const portal = Object.values(PORTALS).find((p) => p.mapId === this.mapId);
+    const portal = portalOnMap(this.mapId);
     this.portal = portal && this.textures.exists(portal.art.key) ? new PortalEntity(this, this.map, portal) : null;
     const npcTiles = this.npcs.map(({ definition: { tile } }) => ({ minX: tile.col, minY: tile.row, maxX: tile.col + 1, maxY: tile.row + 1 }));
 
     this.monsters.spawn((MONSTER_SPAWNS[this.mapId] ?? []).filter((p) => this.monstersWithArt.has(p.monster)), {
       avoid: { world: spawnWorld, minDistancePx: MONSTER_MIN_SPAWN_DISTANCE_PX },
       reserved: [this.player.getFootprint(), ...npcTiles],
+    });
+    // (the monsters exist now: their attack / hit / death sounds)
+    this.monsters.getMonsters().forEach((m, i) => {
+      m.onSound = (sound) => {
+        const id = monsterSfx(m.definition.id, sound);
+        if (id && this.ready) playSfx(id, { distance: heardFrom(m.position), source: `monster${i}` });
+      };
     });
 
     // A loaded save: back where the player stood, if one can stand there on this map
@@ -469,7 +593,13 @@ export class GameScene extends Phaser.Scene {
     this.combat = new CombatSystem(this, character, this.player, this.monsters);
     this.attackVfx = new AttackVfxLayer(this);
     this.combat.vfx = this.attackVfx;
-    this.playerCombat = this.combatSet ? new PlayerCombatAnimator(view, this.combatSet) : null;
+    // the weapon set a Vanguard holds now (read at every use: equipping counts at once)
+    const vanguardWeapon = (): VanguardWeaponSet | null => {
+      const w = heldWeaponType(this.character);
+      return isVanguardWeapon(w) ? w : null;
+    };
+    const vanguardAnimator = this.vanguardSet ? new VanguardCombatAnimator(view, this.vanguardSet, vanguardWeapon) : null;
+    this.playerCombat = this.combatSet ? new PlayerCombatAnimator(view, this.combatSet) : vanguardAnimator;
     // skill effects on the player: only while its attack clip plays (a walk or a death ends them); without combat art
     // (no clip to watch) an effect simply plays out
     this.skillVfx = new SkillVfxLayer(this, {
@@ -479,10 +609,41 @@ export class GameScene extends Phaser.Scene {
     this.combat.skillVfx = this.skillVfx;
     this.healVfx = new HealVfxLayer(this);
     if (this.playerCombat) this.player.actions = this.playerCombat;
-    this.npcInteraction = new NpcInteraction<NpcEntity>(this.player, (npc) => this.talkTo(npc));
+    // Vanguard: skill effects (separate sprites at the caster's scale) and the buff auras that follow the character
+    this.vanguardVfx = new VanguardVfxLayer(this, {
+      sprite: () => this.player.view.sprite,
+      alive: () => this.death.life.isAlive(),
+      tileToWorld: (x, y) => this.map.tileToWorld(x, y),
+      tilePosition: () => this.player.getTilePosition(),
+    });
+    this.combat.vanguardVfx = this.vanguardVfx;
+    // the player's own sounds: never attenuated
+    this.combat.sfx = (id, offsetMs) => void playSfx(id, { offsetMs });
+    // the targeting preview: a cast flashes the tiles it will hit until its impact frame
+    this.aoePreview = new AoePreviewLayer(this, (x, y) => this.map.tileToWorld(x, y));
+    this.combat.onSkillFootprint = (tiles, untilImpactMs) => this.aoePreview.flash(tiles, untilImpactMs);
+    this.combat.currentFacing = () => (vanguardAnimator && (vanguardAnimator.getActing() || vanguardAnimator.isInStance()) ? vanguardAnimator.getFacing() : CAST_FACING[this.player.getFacing()]);
+    // a leap may only cross and land where the player could stand (the map's own collision)
+    this.combat.canStandAt = (p) => this.map.isAreaFree({ minX: p.x - PLAYER_MOVEMENT.radius, minY: p.y - PLAYER_MOVEMENT.radius, maxX: p.x + PLAYER_MOVEMENT.radius, maxY: p.y + PLAYER_MOVEMENT.radius });
+    this.auras = new BuffAuraLayer(this, {
+      sprite: () => this.player.view.sprite,
+      gender: this.character.appearance.gender,
+      weapon: () => vanguardWeapon() ?? 'greatsword',
+      facing: () => (vanguardAnimator && (vanguardAnimator.getActing() || vanguardAnimator.isInStance()) ? vanguardAnimator.getFacing() : CAST_FACING[this.player.getFacing()]),
+      visible: () => this.death.life.isAlive(),
+    });
+    const syncAuras = (): void => this.auras.sync(BuffService.active(this.character).map((b) => b.id));
+    syncAuras(); // buffs still running from the map before
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, BuffService.onChange((c) => {
+      if (c === this.character) syncAuras();
+    }));
+    // (a conversation never cuts an attack swing: the request waits for its last frame)
+    this.npcInteraction = new NpcInteraction<NpcEntity>(this.player, (npc) => this.talkTo(npc), () => !this.combat.isSwinging());
     this.navigation = new QuestNavigation<InteractableNpc>(this.player);
     this.autoPlay = new AutoPlayController<MonsterEntity>(this.autoPlayPort());
     this.combat.onPlayerAttacked = (monster) => this.autoPlay.notifyAttacked(monster);
+    this.combat.onUnreachable = (monster) => this.autoPlay.notifyUnreachable(monster);
+    this.combat.onSwingEnd = () => this.castQueuedSelfSkill();
     // Auto Play switched off (START / STOP button or X): everything it started stops at once
     let autoWasOn = AutoPlayService.isOn(this.character);
     const offAuto = AutoPlayService.onChange((c) => {
@@ -510,6 +671,13 @@ export class GameScene extends Phaser.Scene {
     cam.setBounds(bounds.x, bounds.y, bounds.width, bounds.height);
     // Smooth follow (same 0.12 lerp, view 24 px above the feet) without pixel jitter - see StableCameraFollow.
     cam.setRoundPixels(true);
+    // the zoom level chosen earlier in the session (another map): applied before the first follow, so the camera
+    // bounds are right from the first frame
+    this.baseZoom = cam.zoom;
+    this.zoomLevel = sessionCameraZoom();
+    cam.setZoom(this.baseZoom * this.zoomLevel);
+    this.pinch.clear();
+    this.tapOrderPointer = null;
     this.cameraFollow = new StableCameraFollow(cam, { lerp: 0.12, offsetY: -24 });
     this.cameraFollow.update(startWorld.x, startWorld.y, 0);
     view.setRenderPosition(this.cameraFollow.renderX(startWorld.x), this.cameraFollow.renderY(startWorld.y));
@@ -545,8 +713,8 @@ export class GameScene extends Phaser.Scene {
     });
 
     // HUD
-    this.hud = new GameHud(this, character);
-    this.hud.update(this.player.view, this.playerVitals());
+    this.hud = isGameplayUiEnabled() ? new GameHud(this, character) : null;
+    this.hud?.update(this.player.view, this.playerVitals());
     this.skillNameBox = new SkillNameBox(this);
   }
 
@@ -555,13 +723,19 @@ export class GameScene extends Phaser.Scene {
    * something to say is approached and talked to; anywhere else on walkable ground the player walks there. Clicks on the HUD / open windows never reach the world.
    */
   private onPointerDown(pointer: Phaser.Input.Pointer): void {
-    // developer map object editor in Place mode: the click places / removes an object instead
-    if (this.ready && this.objectEditor?.handlePointerDown(pointer)) return;
     if (this.ready && this.skillTargeting) {
       this.onTargetingPointerDown(pointer);
       return;
     }
+    // mobile: a second finger on the world starts a pinch (camera zoom) - it orders nothing, and what the first
+    // finger's tap ordered is taken back. Fingers on the HUD / joystick / skill buttons are never part of it.
+    if (this.ready && this.touch && !this.isOverUi(pointer)) {
+      const touch = this.pinch.down(pointer.id, pointer, sessionCameraZoom());
+      if (touch === 'pinch') this.takeBackTapOrder();
+      if (touch !== 'single') return;
+    }
     if (!this.ready || !pointer.leftButtonDown() || !this.canPerform('move') || this.isOverUi(pointer)) return;
+    this.tapOrderPointer = pointer.id;
     this.npcInteraction.cancel(); // any new command replaces a pending approach
     this.navigation.cancel(); // ...and Navigate: the click's own path takes over
     this.autoPlay.notifyManual(); // a command by hand: Auto Play waits a moment instead of overriding it
@@ -594,13 +768,47 @@ export class GameScene extends Phaser.Scene {
     if (moving && standable) this.clickMarker.show(world.x, world.y);
   }
 
+  /**
+   * A pinch began: the walk / attack / talk the pinch's first finger ordered when it touched down is dropped - a
+   * zoom gesture never moves the character or starts a fight.
+   */
+  private takeBackTapOrder(): void {
+    const by = this.tapOrderPointer;
+    this.tapOrderPointer = null;
+    if (by === null || !this.pinch.has(by)) return;
+    this.npcInteraction.cancel();
+    this.navigation.cancel();
+    this.combat.clearTarget();
+    this.player.stopPath();
+  }
+
+  /** The camera's zoom level now and the level it is easing to (for checks). */
+  get cameraZoom(): { level: number; target: number; pinching: boolean } {
+    return { level: this.zoomLevel, target: sessionCameraZoom(), pinching: this.pinch.active };
+  }
+
   // -------------------------------------------------------------------------------------------
-  // Mobile (touch mode): joystick, automatic target selection, the sword button
+  // Mobile (touch mode) and desktop Keyboard Only: joystick / W A S D, the automatic target lock, the sword button /
+  // Space. One code path for both - only where the direction and the action come from differs (GameUIScene).
   // -------------------------------------------------------------------------------------------
 
+  /** The automatic monster target lock runs: mobile always, desktop in the Keyboard Only control scheme. */
+  private targetLockOn(): boolean {
+    return usesTargetLock(this.touch, getControlScheme());
+  }
+
+  /** Mouse + Keyboard (also right after switching to it): nothing is steered or locked by itself. */
+  private releaseTargetLock(): void {
+    if (this.steerDir) this.steer(null);
+    const old = this.touchSelection;
+    if (old && old !== this.combat.getTarget()) old.setTargeted(false);
+    this.touchSelection = null;
+    this.touchNpc = null;
+  }
+
   /**
-   * The virtual joystick (GameUIScene): walk that way while it is held - only while the player may move. The first
-   * push replaces a walk, a target and an NPC approach (like a click on the ground on desktop).
+   * The virtual joystick / the held W A S D keys (GameUIScene): walk that way while it is held - only while the player
+   * may move. The first push replaces a walk, a target and an NPC approach (like a click on the ground on desktop).
    */
   steer(direction: Point | null): void {
     if (!this.ready) return;
@@ -624,7 +832,7 @@ export class GameScene extends Phaser.Scene {
     if (this.steerDir) this.autoPlay.notifyManual();
     const me = this.player.getTilePosition();
     const candidates = this.monsters.getMonsters().map((m) => ({ ref: m, position: m.position, alive: m.isAlive() }));
-    const next = alive ? chooseTouchTarget(this.touchSelection, this.combat.getTarget(), candidates, me, TOUCH_TARGET_RANGE) : null;
+    const next = alive ? chooseTouchTarget(this.touchSelection, this.combat.getTarget(), candidates, me, TARGET_LOCK_RANGE) : null;
     const old = this.touchSelection;
     if (old && old !== next && old !== this.combat.getTarget()) old.setTargeted(false);
     this.touchSelection = next;
@@ -639,14 +847,14 @@ export class GameScene extends Phaser.Scene {
     return m && m.isAlive() ? { name: m.definition.displayName, hp: m.getHp(), maxHp: m.definition.combat.maxHp } : null;
   }
 
-  /** Mobile: what the action button does now - talk (an NPC to talk to is in range) or attack. Updated every frame. */
+  /** What the action button / Space does now - talk (an NPC to talk to is in range) or attack. Updated every frame. */
   touchActionMode(): 'talk' | 'attack' {
     return this.touchNpc ? 'talk' : 'attack';
   }
 
   /**
-   * The action button: with an NPC to talk to in range it opens the conversation (never an attack - the target is
-   * dropped, as a click on an NPC does on desktop); otherwise it attacks the selected monster.
+   * The action button (mobile) / Space (Keyboard Only): with an NPC to talk to in range it opens the conversation
+   * (never an attack - the target is dropped, as a click on an NPC does); otherwise it attacks the locked monster.
    */
   touchAction(): 'talk' | 'attack' | null {
     if (!this.ready || !this.death.life.isAlive() || this.isTalking()) return null;
@@ -661,7 +869,10 @@ export class GameScene extends Phaser.Scene {
     return this.touchAttack() ? 'attack' : null;
   }
 
-  /** The sword button: the selected monster is attacked by the normal rules (walk into range, swing until it dies). */
+  /**
+   * The sword button / Space: the locked monster is attacked by the normal rules (walk into weapon reach, swing until
+   * it dies) - the lock's 8-tile radius is never a reach.
+   */
   touchAttack(): boolean {
     if (!this.ready || !this.death.life.isAlive() || !this.canPerform('attack') || this.isTalking()) return false;
     const m = this.touchSelection;
@@ -809,9 +1020,10 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** NPCs that react to a click now: the quest NPC and the gate guards (the others: the click is a walk command). */
+  /** NPCs that react to a click now: the quest NPC, the gate guards, the class-change NPCs and shopkeepers (the others: the click is a walk command). */
   private isTalkable(npc: NpcEntity): boolean {
-    return npc === this.questNpc() || gateTalkOf(npc.definition.id) !== null;
+    const id = npc.definition.id;
+    return npc === this.questNpc() || gateTalkOf(id) !== null || classChangeTalkOf(id) !== null || shopOfNpc(id) !== null;
   }
 
   /** The talkable NPC under a world point (the front-most), or null. */
@@ -837,9 +1049,20 @@ export class GameScene extends Phaser.Scene {
     if (!ui || !dialogue || dialogue.isOpen || !this.isTalkable(npc)) return;
     const { character } = this;
     const name = npc.definition.name;
+    // a shopkeeper opens its shop at once (no conversation)
+    const shop = shopOfNpc(npc.definition.id);
+    if (shop) {
+      ui.openShop(shop.id, name);
+      return;
+    }
     const gate = gateTalkOf(npc.definition.id);
     if (gate) {
       this.gateTalk(ui, name, gate);
+      return;
+    }
+    const classChange = classChangeTalkOf(npc.definition.id);
+    if (classChange) {
+      this.classChangeTalk(ui, name, classChange);
       return;
     }
     if (npc.definition.id === TUTORIAL_QUEST_04.npcId) {
@@ -962,6 +1185,51 @@ export class GameScene extends Phaser.Scene {
         },
       },
     });
+  }
+
+  /**
+   * A class-change NPC: the greeting with its answers, then the reply of the chosen one. The class-change answer is
+   * only offered to a player who may change now (classes/ClassChange); when its reply ends the class is changed and
+   * the map is entered again on the same spot, so the new class's art, combat set and windows are the ones in use.
+   */
+  private classChangeTalk(ui: GameUIScene, name: string, talk: ClassChangeTalk): void {
+    const dialogue = ui.dialogue!;
+    const end = (): void => this.combat.setSuspended(false);
+    // (a full bag does not hide the answer: choosing it says why the change cannot happen yet)
+    const mayChange = (classId: ClassId): boolean => ['ok', 'bagFull'].includes(checkClassChange(this.character, classId));
+    const answers = offeredAnswers(talk, mayChange);
+    this.beginConversation(ui);
+    dialogue.open(name, DIALOGUES[talk.greeting], end, {
+      onInterrupted: end,
+      choices: {
+        step: talk.questionStep,
+        options: answers.map((a) => a.label),
+        onChoose: (index) => {
+          const answer = answers[index];
+          if (!answer) return end();
+          // the class's starter items must fit in the bag: said before the NPC agrees, nothing is changed or given
+          if (answer.changesTo && checkClassChange(this.character, answer.changesTo) === 'bagFull') {
+            ui.notifications?.showText(t('notifications.bagFull'));
+            return end();
+          }
+          dialogue.open(name, DIALOGUES[answer.reply], () => {
+            end();
+            if (answer.changesTo && changeClass(this.character, answer.changesTo)) this.reenterMap();
+          }, { onInterrupted: end });
+        },
+      },
+    });
+  }
+
+  /** Starts the scene again on this map, the player where it stands: everything built from the character is rebuilt. */
+  private reenterMap(): void {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.combat.clearTarget();
+    this.navigation.cancel();
+    this.npcInteraction.cancel();
+    this.player.halt();
+    this.scene.restart({ mapId: this.mapId, arrival: this.player.getTilePosition() } satisfies GameSceneData);
   }
 
   /** Through an open portal: to its destination at once (the camera jumps with the player); the arrow goes away. */
@@ -1236,7 +1504,7 @@ export class GameScene extends Phaser.Scene {
     return null;
   }
 
-  /** Q / W: the potion on that slot, by the normal USE rules (nothing at full HP). An empty slot does nothing. */
+  /** Q / E: the potion on that slot, by the normal USE rules (nothing at full HP). An empty slot does nothing. */
   usePotionSlot(key: PotionSlotKey): UseProblem | ScrollProblem | null {
     const itemId = HotbarService.potions(this.character)[key];
     return itemId ? this.useItem(itemId) : null;
@@ -1278,80 +1546,159 @@ export class GameScene extends Phaser.Scene {
    * animation and then waits 30 s. Why a skill did nothing is shown as a notice.
    */
   private useSkill(id: string): void {
-    const ui = this.scene.isActive(SCENES.GameUI) ? (this.scene.get(SCENES.GameUI) as GameUIScene) : null;
-    const notify = (key: TranslationKey, params?: Record<string, string | number>): void => ui?.notifications?.showText(t(key, params));
-    if (!this.ready || !this.death.life.isAlive() || this.combat.isDefeated()) return;
+    const notify = (key: TranslationKey, params?: Record<string, string | number>): void => this.notifySkill(key, params);
+    if (!this.skillUsable(id)) return;
+    const def = SKILL_DEFINITIONS[id];
+    const mods = characterMods(this.character);
+    const type = targetingType(def.targeting);
+    const flow = castFlow(type, this.targetLockOn() ? 'lock' : 'pointer');
+    if (flow === 'locked_monster' || flow === 'locked_tile') {
+      // mobile / Keyboard Only: no cursor to aim with - the skill is aimed from the locked monster by its own targeting
+      // rule and cast range (SkillTargeting). Refused (said so) before anything is paid: no SP, no cooldown.
+      const m = this.touchSelection;
+      // (the skill's range as it is now: a leap with Titan's Leap reaches 4 tiles)
+      const cast = resolveLockedCast(skillAim(def, mods), m ? { ref: m, position: m.position, alive: m.isAlive() } : null, this.player.getTilePosition());
+      if (!cast.ok) notify(cast.problem === 'outOfRange' ? 'notifications.outOfRange' : 'notifications.noTarget');
+      else if ((cast.aim === 'enemy' || cast.aim === 'ground') && this.canPerform('attack')) {
+        this.manualCast();
+        // enemy: that monster; ground: the monster's tile
+        if (def.kind === 'weapon') this.notifyCastProblem(this.castWeaponSkillOn(id, cast.aim === 'ground' ? { target: cast.target, tile: cast.tile } : { target: cast.target }));
+        else this.castAttackSkill(id, cast.target);
+      }
+      return;
+    }
+    if (flow === 'pick_monster' || flow === 'aim_ground') {
+      // Mouse + Keyboard: no cast yet - a single-target skill waits for its click on a monster, a ground-targeted one
+      // is aimed on the ground (updateSkillAim shows its footprint under the cursor); the click casts it
+      if (this.canPerform('attack')) this.beginSkillTargeting(id);
+      return;
+    }
+    if (type === 'instant_directional_aoe') {
+      // at once, never aimed: turned to the locked monster (Keyboard Only / mobile), else to the monster being fought,
+      // else in the facing the character has
+      if (def.kind === 'weapon' && this.canPerform('attack')) {
+        this.manualCast();
+        this.notifyCastProblem(this.castWeaponSkillOn(id, { face: this.targetLockOn() ? this.touchSelection : null }));
+      }
+      return;
+    }
+    // self-target (Heal, buffs, an area around the character): cast at once, never target-select mode
+    if (this.castSelfSkill(id) === 'hpFull') notify('notifications.hpFull');
+  }
+
+  private notifySkill(key: TranslationKey, params?: Record<string, string | number>): void {
+    this.uiScene()?.notifications?.showText(t(key, params));
+  }
+
+  /** Why a cast was refused (nothing was paid), said to the player. */
+  private notifyCastProblem(problem: SkillCastProblem | null): void {
+    if (problem === 'outOfRange') this.notifySkill('notifications.outOfRange');
+    else if (problem === 'blocked') this.notifySkill('notifications.pathBlocked');
+    else if (problem === 'noTarget') this.notifySkill('notifications.noTarget');
+  }
+
+  /** A cast by hand: it replaces a pending NPC approach and Navigate, and Auto Play waits a moment. */
+  private manualCast(): void {
+    this.npcInteraction.cancel();
+    this.navigation.cancel();
+    this.autoPlay.notifyManual();
+  }
+
+  /**
+   * May this skill be used now - learned, off cooldown, its weapon in hand, enough SP? When not, the reason is shown
+   * and nothing happens (nothing is paid, no aiming starts).
+   */
+  private skillUsable(id: string): id is SkillId {
+    const notify = (key: TranslationKey, params?: Record<string, string | number>): void => this.notifySkill(key, params);
+    if (!this.ready || !this.death.life.isAlive() || this.combat.isDefeated()) return false;
     if (!isSkillId(id) || !SkillService.isLearned(this.character, id)) {
       notify('notifications.skillLocked');
-      return;
+      return false;
     }
     const def = SKILL_DEFINITIONS[id];
     const now = this.time.now;
     const readyAt = this.skillReadyAt.get(id) ?? 0;
     if (now < readyAt) {
       notify('notifications.skillCooldown', { skill: labels.skillName(id), seconds: Math.ceil((readyAt - now) / 1000) });
-      return;
+      return false;
     }
-    if (this.combat.getPlayerSp() < def.spCost) {
-      notify('notifications.notEnoughSp', { skill: labels.skillName(id), cost: def.spCost });
-      return;
+    const mods = characterMods(this.character);
+    // a weapon skill works only with its weapon in hand
+    if (def.kind === 'weapon' && !skillWeaponOk(def, heldWeaponType(this.character))) {
+      notify('notifications.wrongWeapon', { skill: labels.skillName(id), weapon: t(`itemInfo.weaponTypes.${def.weapon}`) });
+      return false;
     }
-    if (needsTarget(def)) {
-      // mobile: no cursor to aim with - the skill goes off on the selected monster (none in range: said so)
-      if (this.touch) {
-        const m = this.touchSelection;
-        if (!m || !m.isAlive()) notify('notifications.noTarget');
-        else if (this.canPerform('attack')) {
-          this.npcInteraction.cancel();
-          this.navigation.cancel();
-          this.autoPlay.notifyManual();
-          this.castAttackSkill(id, m);
-        }
-        return;
-      }
-      // target-required: no cast yet - the skill cursor asks for the target, the click casts it
-      if (this.canPerform('attack')) this.beginSkillTargeting(id);
-      return;
+    const cost = skillSpCost(def, mods);
+    if (this.combat.getPlayerSp() < cost) {
+      notify('notifications.notEnoughSp', { skill: labels.skillName(id), cost: formatStatValue(cost) });
+      return false;
     }
-    // self-target (Heal): cast at once on the player, never target-select mode
-    if (this.castSelfSkill(id) === 'hpFull') notify('notifications.hpFull');
+    return true;
+  }
+
+  /** A weapon skill on its aim (a monster, a tile, or nothing for an area around the caster). null = on its way. */
+  private castWeaponSkillOn(id: SkillId, aim: { target?: MonsterEntity | null; tile?: Point | null; approach?: boolean; face?: MonsterEntity | null }): SkillCastProblem | null {
+    const def = SKILL_DEFINITIONS[id];
+    if (def.kind !== 'weapon' || !this.skillReady(id) || !this.canPerform('attack')) return 'busy';
+    // SP is paid and the cooldown starts when its swing really begins
+    return this.combat.castWeaponSkill(def, SkillService.level(this.character, id), aim, () => this.activateSkill(id));
   }
 
   /** Learned, off cooldown and enough SP. */
   private skillReady(id: SkillId): boolean {
-    return SkillService.isLearned(this.character, id) && this.time.now >= (this.skillReadyAt.get(id) ?? 0) && this.combat.getPlayerSp() >= SKILL_DEFINITIONS[id].spCost;
+    const def = SKILL_DEFINITIONS[id];
+    if (!SkillService.isLearned(this.character, id) || this.time.now < (this.skillReadyAt.get(id) ?? 0)) return false;
+    return skillWeaponOk(def, heldWeaponType(this.character)) && this.combat.getPlayerSp() >= skillSpCost(def, characterMods(this.character));
   }
 
   /** A skill's cooldown now (HUD sweep): remaining / total ms from its real ready time, or null when ready. */
   skillCooldown(id: string): { remainingMs: number; totalMs: number } | null {
     if (!isSkillId(id)) return null;
     const remainingMs = (this.skillReadyAt.get(id) ?? 0) - this.time.now;
-    const totalMs = SKILL_DEFINITIONS[id].cooldownMs;
+    const totalMs = skillCooldownMs(SKILL_DEFINITIONS[id], SkillService.level(this.character, id), characterMods(this.character));
     return remainingMs > 0 && totalMs > 0 ? { remainingMs: Math.min(remainingMs, totalMs), totalMs } : null;
   }
 
   /** It goes off now: pays the SP and starts the cooldown (false = it cannot: nothing paid). */
   private activateSkill(id: SkillId): boolean {
     const def = SKILL_DEFINITIONS[id];
-    if (!this.skillReady(id) || !this.combat.spendSp(def.spCost)) return false;
-    if (def.cooldownMs > 0) this.skillReadyAt.set(id, this.time.now + def.cooldownMs);
+    const mods = characterMods(this.character);
+    if (!this.skillReady(id) || !this.combat.spendSp(skillSpCost(def, mods))) return false;
+    const cooldownMs = skillCooldownMs(def, SkillService.level(this.character, id), mods);
+    if (cooldownMs > 0) this.skillReadyAt.set(id, this.time.now + cooldownMs);
     this.skillNameBox?.show(labels.skillName(id)); // the skill went off: its name over the head (current language)
     return true;
   }
 
   /** A self skill (Heal) on the player: hotkey and Auto Play. null = cast; otherwise why not (nothing changed). */
-  private castSelfSkill(id: SkillId): 'hpFull' | 'blocked' | null {
+  private castSelfSkill(id: SkillId): 'hpFull' | 'blocked' | 'queued' | null {
     const def = SKILL_DEFINITIONS[id];
+    // a buff has no clip: it goes off at once (never touching a swing); an area around the caster is a weapon skill
+    if (def.kind === 'buff') return this.skillReady(id) && this.canPerform('cast') && this.combat.castBuff(def, SkillService.level(this.character, id), () => this.activateSkill(id)) ? null : 'blocked';
+    if (def.kind === 'weapon') return def.shape === 'around' && this.castWeaponSkillOn(id, {}) === null ? null : 'blocked';
     if (def.kind !== 'heal' || !this.skillReady(id) || !this.canPerform('cast')) return 'blocked';
     const maxHp = this.combat.getPlayerMaxHp();
     if (this.combat.getPlayerHp() >= maxHp) return 'hpFull';
+    // an attack swing is playing: the cast never cuts it - it waits for the swing's last frame (nothing is paid yet)
+    if (this.combat.isSwinging()) {
+      this.queuedSelfCast = id;
+      return 'queued';
+    }
     if (!this.activateSkill(id)) return 'blocked'; // SP paid, cooldown started - only now
     this.beginCastLock();
     const casting = this.player.actions.play('cast', CAST_FACING[this.player.getFacing()]);
     const healed = this.combat.healPlayer(skillHealAmount(def, maxHp, passiveSkillModifiers(this.character.passives)));
+    playSfx(HEAL_SFX); // the shared heal sound of healing SKILLS (never potions or regeneration)
     // the heal resolved: the green aura around the healed character (here the caster), its peak on the cast frame
     if (healed > 0) this.healVfx.play(this.playerHealTarget, healVfxDelayMs(casting ? this.castFrameTiming() : null));
     return null;
+  }
+
+  /** The swing is over (CombatSystem.onSwingEnd, before the next swing): the self skill that waited is cast by the normal rules. */
+  private castQueuedSelfSkill(): void {
+    const id = this.queuedSelfCast;
+    this.queuedSelfCast = null;
+    if (id && this.death.life.isAlive()) this.castSelfSkill(id);
   }
 
   /**
@@ -1386,6 +1733,9 @@ export class GameScene extends Phaser.Scene {
   /** A target skill on a monster: the target click and Auto Play. It replaces the next swing on that monster. */
   private castAttackSkill(id: SkillId, monster: MonsterEntity): boolean {
     const def = SKILL_DEFINITIONS[id];
+    // a class weapon skill: on the monster (a leap: onto its tile) by its own rules
+    // (a band in front goes for the monster first here - Auto Combat; by hand it is cast at once, see useSkill)
+    if (def.kind === 'weapon') return this.castWeaponSkillOn(id, def.shape === 'leap' ? { target: monster, tile: { x: Math.floor(monster.position.x), y: Math.floor(monster.position.y) } } : { target: monster, approach: true }) === null;
     if (def.kind !== 'attack' || !this.skillReady(id) || !this.canPerform('attack')) return false;
     if (this.combat.getTarget() !== monster) this.combat.attack(monster);
     // queued for the next swing: SP is paid and the cooldown starts when that swing really goes off
@@ -1395,6 +1745,11 @@ export class GameScene extends Phaser.Scene {
   // -------------------------------------------------------------------------------------------
   // Auto Play (attack only): AutoPlayController decides, these are its hands - the same commands as manual play.
   // -------------------------------------------------------------------------------------------
+
+  /** The ground tiles of every living monster and every NPC (collision for the player: TileOccupancy). */
+  private updateOccupancy(): void {
+    this.occupancy.set(occupiedTiles(this.npcs.map((n) => tileOf(n.position)), this.monsters.getMonsters()));
+  }
 
   private autoPlayPort(): ConstructorParameters<typeof AutoPlayController<MonsterEntity>>[0] {
     const range = (): number => this.combat.playerStats().attackRange;
@@ -1411,7 +1766,16 @@ export class GameScene extends Phaser.Scene {
         this.npcInteraction.cancel();
         this.combat.attack(m);
       },
-      hasQueuedSkill: () => this.combat.getQueuedSkill() !== null,
+      hasQueuedSkill: () => this.combat.getQueuedSkill() !== null || this.combat.getQueuedCast() !== null,
+      buffActive: (id) => {
+        const def = SKILL_DEFINITIONS[id];
+        return def.kind === 'buff' && BuffService.has(this.character, def.buffId);
+      },
+      inSelfArea: (id, m) => {
+        const def = SKILL_DEFINITIONS[id];
+        // (the tiles the cast would hit - the same calculation as the cast itself)
+        return def.kind === 'weapon' && targetsIn(skillFootprintTiles(def.shape, skillArea(def, characterMods(this.character)), { caster: this.player.getTilePosition(), facing: 'SE' }), [m]).length > 0;
+      },
       inReach: (m) => {
         const me = this.player.getTilePosition();
         return Math.hypot(m.position.x - me.x, m.position.y - me.y) <= range() + 1;
@@ -1420,13 +1784,17 @@ export class GameScene extends Phaser.Scene {
       learned: (id) => SkillService.isLearned(this.character, id),
       skillReady: (id) => this.skillReady(id),
       castAttackSkill: (id, m) => this.castAttackSkill(id, m),
-      castSelfSkill: (id) => this.castSelfSkill(id) === null,
+      // (asked for during a swing: it is cast when the swing is over - that counts as this tick's recovery)
+      castSelfSkill: (id) => {
+        const result = this.castSelfSkill(id);
+        return result === null || result === 'queued';
+      },
       // ONLY the potion on Q - an empty slot or none left skips it (the bag is never searched for another one)
       drinkPotion: () => {
         const id = HotbarService.potions(this.character).hp;
         return id !== null && itemCount(this.character.inventory, id) > 0 && this.useItem(id) === null;
       },
-      // ONLY the potion on W (the SP Recovery Potion) - an empty slot or none left skips it
+      // ONLY the potion on E (the SP Recovery Potion) - an empty slot or none left skips it
       sp: () => ({ sp: this.combat.getPlayerSp(), max: this.combat.getPlayerMaxSp() }),
       recoverSp: () => {
         const id = HotbarService.potions(this.character).sp;
@@ -1438,15 +1806,16 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
-   * Auto Play was just switched off: the target is cleared with its pending swing and queued skill (nothing lands,
-   * nothing is paid), the walk path is dropped and the character stands idle. Nothing retargets until it is
-   * started again; manual clicks work at once. Settings are untouched. (At death the death flow handles all of it.)
+   * Auto Play was just switched off: the target is cleared with its queued skill (nothing is paid), the walk path is
+   * dropped and the character stands idle - a swing already playing ends on its last frame first (the attack
+   * animation lock; its hit still lands). Nothing retargets until it is started again; manual clicks work at once.
+   * Settings are untouched. (At death the death flow handles all of it.)
    */
   private stopAutoPlayActions(): void {
     this.autoPlay.stop();
     if (!this.ready || !this.death.life.isAlive() || this.combat.isDefeated()) return;
     this.combat.clearTarget();
-    this.player.actions.reset?.();
+    if (!this.combat.isSwinging()) this.player.actions.reset?.();
     this.player.halt();
   }
 
@@ -1513,6 +1882,109 @@ export class GameScene extends Phaser.Scene {
   private cancelSkillTargeting(): void {
     this.skillTargeting = null;
     this.skillCursor.set('none');
+    this.aoePreview?.clearAim();
+  }
+
+  /** A ground-targeted skill and what it reaches and covers now (all modifiers in), or null. */
+  private groundSkill(id: SkillId): { def: Extract<(typeof SKILL_DEFINITIONS)[SkillId], { kind: 'weapon' }>; range: number; area: { across: number; deep: number } } | null {
+    const def = SKILL_DEFINITIONS[id];
+    if (def.kind !== 'weapon' || targetingType(def.targeting) !== 'ground_targeted') return null;
+    const mods = characterMods(this.character);
+    return { def, range: skillCastRange(def, mods) ?? 0, area: skillArea(def, mods) };
+  }
+
+  /**
+   * Per frame: the aiming preview of a ground-targeted skill - its cast range around the character and the tiles it
+   * would hit on the aimed tile (the cast's own footprint and its own range / collision check).
+   *   Mouse + Keyboard  the tile under the cursor (a monster under it: that monster's tile)
+   *   mobile            the tile the held button was dragged to (not dragged yet: the locked monster's tile)
+   * Nothing is shown for any other skill.
+   */
+  private updateSkillAim(): void {
+    const id = this.touchAim?.id ?? this.skillTargeting;
+    const skill = id ? this.groundSkill(id) : null;
+    if (!skill) {
+      this.aoePreview.clearAim();
+      return;
+    }
+    const me = this.player.getTilePosition();
+    const tile = this.aimedTile(skill.range);
+    const range = { centre: me, radius: skill.range };
+    if (!tile) {
+      this.aoePreview.showAim([], false, range);
+      return;
+    }
+    const aim = aimGround(me, tile, skill.range, this.combat.canStandAt);
+    const tiles = skillFootprintTiles(skill.def.shape, skill.area, { caster: me, facing: 'SE', landing: tileCentre(aim.tile) });
+    this.aoePreview.showAim(tiles, aim.valid && !this.touchAim?.overCancel, range);
+  }
+
+  /** The tile being aimed at now (see updateSkillAim), or null: nothing to aim at. */
+  private aimedTile(range: number): Point | null {
+    const me = this.player.getTilePosition();
+    if (this.touchAim) {
+      if (this.touchAim.drag) return dragAimTile(me, this.touchAim.drag, range);
+      const m = this.touchSelection;
+      return m && m.isAlive() ? tileAt(m.position) : null;
+    }
+    const pointer = this.input.activePointer;
+    if (!this.input.manager.isOver || this.isOverUi(pointer)) return null;
+    const world = pointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
+    const monster = this.pickMonster(world.x, world.y);
+    return tileAt(monster ? monster.position : this.map.worldToTile(world.x, world.y));
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Mobile skill aiming (GameUIScene's touch controls): holding a ground-targeted skill's button aims it, dragging
+  // chooses the destination, letting go casts there - or nothing when let go over the cancel area. Any other skill
+  // is a plain tap (useHotbarSlot).
+  // -------------------------------------------------------------------------------------------
+
+  /**
+   * A hotkey button went down. 'aiming': its skill is ground-targeted and usable - it is being aimed now; 'refused':
+   * it is ground-targeted but cannot be used now (said why); 'tap': anything else - use the slot as a tap.
+   */
+  beginTouchAim(slot: number): 'aiming' | 'refused' | 'tap' {
+    const entry = HotbarService.state(this.character)[slot] ?? null;
+    if (!entry || entry.type !== 'skill' || !isSkillId(entry.skillId)) return 'tap';
+    if (!holdsToAim(targetingType(SKILL_DEFINITIONS[entry.skillId].targeting))) return 'tap';
+    if (!this.skillUsable(entry.skillId) || !this.canPerform('attack') || this.isTalking()) return 'refused';
+    this.touchAim = { id: entry.skillId, drag: null, overCancel: false };
+    return 'aiming';
+  }
+
+  /** The held finger moved: its offset as a share of the drag radius (screen space) and whether it is over the cancel area. */
+  moveTouchAim(drag: Point, overCancel: boolean): void {
+    const aim = this.touchAim;
+    if (!aim) return;
+    // once dragged out, the destination stays the finger's (dragging back to the middle aims at the character's tile)
+    if (aim.drag || isDragAim(drag)) aim.drag = { x: drag.x, y: drag.y };
+    aim.overCancel = overCancel;
+  }
+
+  /** Is a skill button being held to aim (for the touch controls and checks)? */
+  get isTouchAiming(): boolean {
+    return this.touchAim !== null;
+  }
+
+  /**
+   * The finger was lifted. Cancelled (over the cancel area, or the hold was interrupted): nothing happens, nothing is
+   * paid. Not dragged: a tap - the locked monster's tile, as on Keyboard Only. Dragged: cast on the aimed tile, by the
+   * cast's own range and collision check.
+   */
+  endTouchAim(cancelled: boolean): void {
+    const aim = this.touchAim;
+    this.touchAim = null;
+    this.aoePreview?.clearAim();
+    if (!aim || cancelled || aim.overCancel || !this.ready) return;
+    if (!aim.drag) {
+      this.useSkill(aim.id);
+      return;
+    }
+    const skill = this.groundSkill(aim.id);
+    if (!skill || !this.skillUsable(aim.id) || !this.canPerform('attack')) return;
+    this.manualCast();
+    this.notifyCastProblem(this.castWeaponSkillOn(aim.id, { tile: dragAimTile(this.player.getTilePosition(), aim.drag, skill.range) }));
   }
 
   private onTargetingPointerDown(pointer: Phaser.Input.Pointer): void {
@@ -1526,6 +1998,21 @@ export class GameScene extends Phaser.Scene {
     this.skillCursor.set('press');
     const world = pointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
     const monster = this.pickMonster(world.x, world.y);
+    const def = SKILL_DEFINITIONS[id];
+    if (def.kind === 'weapon' && def.shape === 'leap') {
+      // a ground skill: the clicked monster's tile, or the clicked tile itself - refused (said so) when out of range or blocked
+      const tile = monster ? { x: Math.floor(monster.position.x), y: Math.floor(monster.position.y) } : (() => { const p = this.map.worldToTile(world.x, world.y); return { x: Math.floor(p.x), y: Math.floor(p.y) }; })();
+      this.npcInteraction.cancel();
+      this.autoPlay.notifyManual();
+      const problem = this.castWeaponSkillOn(id, { target: monster, tile });
+      if (problem) {
+        const key = problem === 'outOfRange' ? 'notifications.outOfRange' : problem === 'blocked' ? 'notifications.pathBlocked' : null;
+        if (key) this.uiScene()?.notifications?.showText(t(key));
+        return;
+      }
+      this.skillTargeting = null;
+      return;
+    }
     // a click beside every monster casts nothing: the mode stays until a monster is clicked or it is cancelled
     if (!monster) return;
     this.npcInteraction.cancel();
@@ -1592,47 +2079,6 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Normally set by character creation; falls back to a default for direct scene testing. */
-  /**
-   * Developer tool: the map object editor (world/editor/MapObjectEditor) - F4 toggles it, ?mapeditor opens it with the
-   * map. Loaded on demand, so a normal session never fetches it.
-   */
-  private installObjectEditor(): void {
-    const close = (): void => {
-      this.objectEditor?.destroy();
-      this.objectEditor = null;
-    };
-    const toggle = (): void => {
-      if (this.objectEditor) return close();
-      if (!this.ready) return;
-      void import('../world/editor/MapObjectEditor').then(({ MapObjectEditor }) => {
-        if (!this.ready || this.objectEditor) return;
-        this.objectEditor = new MapObjectEditor({
-          scene: this,
-          map: this.map,
-          mapId: this.mapId,
-          playerFootprint: () => this.player.getFootprint(),
-          playerDepth: () => this.player.view.sprite.depth,
-        });
-      });
-    };
-    const key = this.input.keyboard?.addKey(Phaser.Input.Keyboard.KeyCodes.F4);
-    // one toggle per physical press: Phaser replays the frame's queued key events on every new one
-    let handled: KeyboardEvent | null = null;
-    key?.on('down', (_key: Phaser.Input.Keyboard.Key, event: KeyboardEvent) => {
-      if (event === handled) return;
-      handled = event;
-      toggle();
-    });
-    this.events.on('object-editor-close', close);
-    if (new URLSearchParams(location.search).has('mapeditor')) this.events.once('object-editor-open', toggle);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      close();
-      this.events.off('object-editor-close', close);
-      this.events.off('object-editor-open');
-      if (key) this.input.keyboard?.removeKey(key, true);
-    });
-  }
-
   private resolveCharacter(): CharacterData {
     const active = CharacterStore.getActive();
     if (active) return active;

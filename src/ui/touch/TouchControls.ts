@@ -12,7 +12,7 @@ import { SkillService } from '../../skills/SkillService';
 import { cooldownSeconds, elapsedFraction, handAngle, remainingWedge, sweepStep } from '../hud/CooldownSweep';
 import { entryIcon } from '../hotbar/hotbarIcons';
 import { typo } from '../UITheme';
-import { buttonIconScale, joystickState, screenToGround, slotOfButton, TOUCH, touchLayout, type Circle, type TouchLayout } from './TouchLayout';
+import { aimDrag, buttonIconScale, inCircle, joystickState, screenToGround, slotOfButton, TOUCH, touchLayout, type Circle, type TouchLayout } from './TouchLayout';
 import { pointerIn, uiView } from '../layout/UiLayers';
 
 export interface TouchControlCallbacks {
@@ -22,8 +22,18 @@ export interface TouchControlCallbacks {
   onAttack(): void;
   /** A hotkey button: hotbar slot 0-7 (the same as keys 1-8). */
   onSlot(slot: number): void;
-  /** HP (Q) / SP (W) potion button. */
+  /** HP (Q) / SP (E) potion button. */
   onPotion(key: PotionSlotKey): void;
+  /**
+   * A hotkey button went down: is its skill aimed by holding (a ground-targeted skill)? 'aiming': it is being aimed
+   * now - the finger is followed until it lifts; 'refused': it cannot be used now (nothing more happens); 'tap': use
+   * the slot as a plain tap (onSlot).
+   */
+  onAimStart?(slot: number): 'aiming' | 'refused' | 'tap';
+  /** The aiming finger moved: its offset as a share of the drag radius (screen space), and whether it is over the cancel area. */
+  onAimMove?(drag: Point, overCancel: boolean): void;
+  /** The aiming finger lifted (`cancelled`: over the cancel area, or the hold was interrupted). */
+  onAimEnd?(cancelled: boolean): void;
 }
 
 /** The dark-fantasy HUD metals (the minimap / hotbar frames' silver, the AUTO badge's gold for highlights). */
@@ -67,6 +77,11 @@ export class TouchControls {
   private readonly layout: TouchLayout;
   private readonly knob: Phaser.GameObjects.Graphics;
   private stickPointer: number | null = null;
+  /** A skill button held to aim: its own finger (the joystick keeps its own), the button it started on. */
+  private aim: { pointer: number; button: Circle; overCancel: boolean } | null = null;
+  private readonly aimGraphics: Phaser.GameObjects.Graphics;
+  private readonly cancelGraphics: Phaser.GameObjects.Graphics;
+  private readonly cancelLabel: Phaser.GameObjects.Text;
   private steering: Point | null = null;
   private page: 0 | 1 = 0;
   private readonly slots: ButtonView[];
@@ -118,9 +133,11 @@ export class TouchControls {
     });
     const onMove = (p: Phaser.Input.Pointer): void => {
       if (p.id === this.stickPointer) this.moveStick(p);
+      if (p.id === this.aim?.pointer) this.moveAim(p);
     };
     const onUp = (p: Phaser.Input.Pointer): void => {
       if (p.id === this.stickPointer) this.release();
+      if (p.id === this.aim?.pointer) this.endAim(false, p);
     };
     scene.input.on(Phaser.Input.Events.POINTER_MOVE, onMove);
     scene.input.on(Phaser.Input.Events.POINTER_UP, onUp);
@@ -145,10 +162,17 @@ export class TouchControls {
     });
 
     this.hands = scene.add.graphics().setDepth(depth + 2);
+    // skill aiming: the drag ring and knob on the held button, and the cancel area (both only while aiming)
+    this.aimGraphics = scene.add.graphics().setDepth(depth + 5).setVisible(false);
+    this.cancelGraphics = scene.add.graphics().setDepth(depth + 5).setVisible(false);
+    this.cancelLabel = scene.add.text(L.cancel.x, L.cancel.y, '\u2715', typo('body', PALETTE.white)).setOrigin(0.5, 0.5).setStroke(PALETTE.black, 3).setDepth(depth + 6).setVisible(false);
     this.slots = L.slots.map((c, i) =>
-      this.button(c, '', () => {
+      this.button(c, '', (p) => {
         const slot = slotOfButton(this.page, i);
-        callbacks.onSlot(slot);
+        // a ground-targeted skill is aimed by holding its button; everything else is a tap
+        const start = this.aim ? 'tap' : (callbacks.onAimStart?.(slot) ?? 'tap');
+        if (start === 'aiming') this.beginAim(p, c);
+        else if (start === 'tap') callbacks.onSlot(slot);
       }),
     );
     this.slotZones = this.slots.map((b) => b.zone);
@@ -207,6 +231,72 @@ export class TouchControls {
   /** Hotkey page shown: 0 = slots 1-4, 1 = slots 5-8. */
   get currentPage(): 0 | 1 {
     return this.page;
+  }
+
+  /** A skill button is being held to aim (for checks). */
+  get isAiming(): boolean {
+    return this.aim !== null;
+  }
+
+  /** The cancel-cast area (shown while aiming). */
+  get cancelArea(): Circle {
+    return this.layout.cancel;
+  }
+
+  /** The aiming finger is over the cancel area (for checks). */
+  get isOverCancel(): boolean {
+    return this.aim?.overCancel ?? false;
+  }
+
+  /** The aim is dropped without a cast (the game paused or left, a window opened, death). */
+  cancelAim(): void {
+    if (this.aim) this.endAim(true, null);
+  }
+
+  private beginAim(p: Phaser.Input.Pointer, button: Circle): void {
+    this.aim = { pointer: p.id, button, overCancel: false };
+    this.cancelGraphics.setVisible(true);
+    this.cancelLabel.setVisible(true);
+    this.aimGraphics.setVisible(true);
+    this.moveAim(p);
+  }
+
+  private moveAim(p: Phaser.Input.Pointer): void {
+    const aim = this.aim;
+    if (!aim) return;
+    // the finger in HUD coordinates, like the buttons themselves
+    const at = pointerIn(this.scene, this.stickZone, p);
+    const d = aimDrag(at.x - aim.button.x, at.y - aim.button.y);
+    aim.overCancel = inCircle(this.layout.cancel, at.x, at.y);
+    this.drawAim(d.knob);
+    this.callbacks.onAimMove?.(d.drag, aim.overCancel);
+  }
+
+  private endAim(interrupted: boolean, p: Phaser.Input.Pointer | null): void {
+    const aim = this.aim;
+    if (!aim) return;
+    if (p) this.moveAim(p); // where the finger really lifted
+    const cancelled = interrupted || aim.overCancel;
+    this.aim = null;
+    this.aimGraphics.clear().setVisible(false);
+    this.cancelGraphics.clear().setVisible(false);
+    this.cancelLabel.setVisible(false);
+    this.callbacks.onAimEnd?.(cancelled);
+  }
+
+  /** The drag ring around the held button with the aim knob, and the cancel area (red when the finger is on it). */
+  private drawAim(knob: Point): void {
+    const aim = this.aim;
+    if (!aim) return;
+    const { x, y } = aim.button;
+    const g = this.aimGraphics.clear();
+    g.lineStyle(1, C.rim, 0.55).strokeCircle(x, y, TOUCH.aim.radius);
+    g.fillStyle(C.plate, 0.6).fillCircle(x + knob.x, y + knob.y, 12);
+    g.lineStyle(2, aim.overCancel ? C.dim : C.gold, 1).strokeCircle(x + knob.x, y + knob.y, 12);
+    const K = this.layout.cancel;
+    const c = this.cancelGraphics.clear();
+    c.fillStyle(aim.overCancel ? 0x7a1f1f : C.plate, aim.overCancel ? 0.9 : 0.7).fillCircle(K.x, K.y, K.r);
+    c.lineStyle(2, aim.overCancel ? 0xe06a5a : C.rim, 1).strokeCircle(K.x, K.y, K.r);
   }
 
   /** Lets go of the joystick (finger lifted, device turned, the game paused or left). */
@@ -304,7 +394,7 @@ export class TouchControls {
   }
 
   /** A round button: ring, icon (+ its grayscale cooldown copy), seconds left, quantity, its slot label. */
-  private button(c: Circle, label: string, onPress: () => void): ButtonView {
+  private button(c: Circle, label: string, onPress: (p: Phaser.Input.Pointer) => void): ButtonView {
     const d = this.depth;
     const scene = this.scene;
     const ring = scene.add.graphics().setDepth(d + 1);
@@ -321,9 +411,9 @@ export class TouchControls {
     const count = scene.add.text(c.x + c.r - 4, c.y + c.r - 2, '', typo('small', PALETTE.white)).setOrigin(1, 1).setStroke(PALETTE.black, 3).setDepth(d + 3);
     const tag = scene.add.text(c.x - c.r + 5, c.y - c.r + 2, label, typo('small', PALETTE.gray)).setOrigin(0, 0).setStroke(PALETTE.black, 2).setDepth(d + 3);
     const view: ButtonView = { circle: c, ring, icon, gray, mask, cooldown, count, label: tag, zone: null as unknown as Phaser.GameObjects.Zone, sweepKey: '', usable: false };
-    view.zone = this.circleZone(c, () => {
+    view.zone = this.circleZone(c, (p) => {
       this.flash(ring);
-      onPress();
+      onPress(p);
     });
     return view;
   }
@@ -353,13 +443,13 @@ export class TouchControls {
   }
 
   /** A circular touch area; it fires on touch-down (no waiting for the lift). */
-  private circleZone(c: Circle, onPress: () => void): Phaser.GameObjects.Zone {
+  private circleZone(c: Circle, onPress: (p: Phaser.Input.Pointer) => void): Phaser.GameObjects.Zone {
     const zone = this.scene.add.zone(c.x, c.y, c.r * 2, c.r * 2).setDepth(this.depth + 4);
     zone.setInteractive(new Phaser.Geom.Circle(c.r, c.r, c.r), Phaser.Geom.Circle.Contains);
     zone.on('pointerdown', (p: Phaser.Input.Pointer, _x: number, _y: number, event: Phaser.Types.Input.EventData) => {
       if (p.button !== 0) return;
       event.stopPropagation();
-      onPress();
+      onPress(p);
     });
     return zone;
   }

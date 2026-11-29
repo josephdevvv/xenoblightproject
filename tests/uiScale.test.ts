@@ -142,7 +142,7 @@ test('UI scale setting: saved with the language, survives a reload, a language c
   const store = memory();
   assert.equal(loadSettings(store).uiScale, null, 'nothing saved yet: the platform default');
   saveSettings({ language: 'en', uiScale: 135 }, store);
-  assert.deepEqual(loadSettings(store), { language: 'en', uiScale: 135 });
+  assert.deepEqual(loadSettings(store), { language: 'en', uiScale: 135, controlScheme: null });
   saveSettings({ language: 'en', uiScale: 100 }, store);
   assert.equal(loadSettings(store).uiScale, 100, 'a chosen 100 stays 100 (also on mobile)');
   saveSettings({ language: 'en', uiScale: null }, store);
@@ -191,7 +191,9 @@ test('UI scale wiring: in-game Settings only; two zoomed UI cameras + a screen c
   assert.match(layers, /const resolution = \(o\.getData\(TEXT_RESOLUTION_KEY\) as number \| undefined\) \?\? zoom;\s*if \(o\.style\.resolution !== resolution\) o\.setResolution\(resolution\);/, 'text stays sharp when scaled (its layer\'s zoom, or its own scale)');
   assert.match(layers, /scene\.events\.on\(Phaser\.Scenes\.Events\.PRE_RENDER, assign\);/, 'assigned before every frame is drawn');
   // the world scene is never touched: no zoom, no UI layers
-  assert.doesNotMatch(read('src/scenes/GameScene.ts'), /installUiLayers|setZoom\(/);
+  // (the world camera has its own zoom - the player's camera zoom, render/CameraZoom - never the UI scale)
+  assert.doesNotMatch(read('src/scenes/GameScene.ts'), /installUiLayers|layerZoom|UiScale/);
+  assert.deepEqual(read('src/scenes/GameScene.ts').match(/setZoom\([^)]*\)/g), ['setZoom(this.baseZoom * this.zoomLevel)', 'setZoom(this.baseZoom * this.zoomLevel)']);
   for (const f of ['src/ui/inventory/InventoryWindow.ts', 'src/ui/StatusWindow.ts', 'src/ui/skills/SkillWindow.ts', 'src/ui/passiveTree/PassiveTreeWindow.ts', 'src/ui/autoplay/AutoPlayWindow.ts', 'src/ui/dialogue/DialogueWindow.ts', 'src/ui/ChoiceDialog.ts', 'src/ui/SettingsWindow.ts', 'src/ui/hotbar/HotbarAssignWindow.ts']) {
     assert.match(read(f), /uiView\(scene, 'windows'\)/, `${f}: laid out in the window layer's room`);
   }

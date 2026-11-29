@@ -1,0 +1,884 @@
+{
+  "class": "Vanguard",
+  "version": 3,
+  "source": "Xenoblight_Vanguard_Combined_V3.pdf",
+  "format": "RGBA PNG",
+  "icon_size": [
+    32,
+    32
+  ],
+  "palette": [
+    "#1C1C1F",
+    "#242427",
+    "#343437",
+    "#444448",
+    "#4A4A51",
+    "#505055",
+    "#525257",
+    "#57575E",
+    "#5D5D62",
+    "#64646B",
+    "#69696E",
+    "#6B6B71",
+    "#6D6D74",
+    "#77777D",
+    "#77777F",
+    "#842B32",
+    "#85858E",
+    "#929296",
+    "#96969D",
+    "#A1A1A7",
+    "#A4A4AB",
+    "#A6A6AC",
+    "#B74146",
+    "#BABABD",
+    "#BFBFC4",
+    "#C5C5C9",
+    "#D0D0D3",
+    "#D35358",
+    "#DEDEE0",
+    "#E0E0E2",
+    "#E0E0E4",
+    "#F4F4F5",
+    "#FFFFFF"
+  ],
+  "atlas": "vanguard_v3_passive_atlas_256x256.png",
+  "grid": [
+    8,
+    8
+  ],
+  "nodes": [
+    {
+      "id": "vanguard",
+      "name": "Vanguard",
+      "branch": "shared",
+      "pdf_page": 2,
+      "file": "icons/shared/vanguard.png",
+      "atlas_rect": [
+        0,
+        0,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "greatsword_mastery",
+      "name": "Greatsword Mastery",
+      "branch": "shared",
+      "pdf_page": 2,
+      "file": "icons/shared/greatsword_mastery.png",
+      "atlas_rect": [
+        32,
+        0,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "sword_shield_mastery",
+      "name": "Sword & Shield Mastery",
+      "branch": "shared",
+      "pdf_page": 2,
+      "file": "icons/shared/sword_shield_mastery.png",
+      "atlas_rect": [
+        64,
+        0,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "weapon_training",
+      "name": "Weapon Training",
+      "branch": "martial_mastery",
+      "pdf_page": 6,
+      "file": "icons/martial_mastery/weapon_training.png",
+      "atlas_rect": [
+        96,
+        0,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "martial_proficiency",
+      "name": "Martial Proficiency",
+      "branch": "martial_mastery",
+      "pdf_page": 6,
+      "file": "icons/martial_mastery/martial_proficiency.png",
+      "atlas_rect": [
+        128,
+        0,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "battle_rhythm",
+      "name": "Battle Rhythm",
+      "branch": "martial_mastery",
+      "pdf_page": 6,
+      "file": "icons/martial_mastery/battle_rhythm.png",
+      "atlas_rect": [
+        160,
+        0,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "precision",
+      "name": "Precision",
+      "branch": "martial_mastery",
+      "pdf_page": 6,
+      "file": "icons/martial_mastery/precision.png",
+      "atlas_rect": [
+        192,
+        0,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "relentless_assault",
+      "name": "Relentless Assault",
+      "branch": "martial_mastery",
+      "pdf_page": 6,
+      "file": "icons/martial_mastery/relentless_assault.png",
+      "atlas_rect": [
+        224,
+        0,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "martial_expert",
+      "name": "Martial Expert",
+      "branch": "martial_mastery",
+      "pdf_page": 6,
+      "file": "icons/martial_mastery/martial_expert.png",
+      "atlas_rect": [
+        0,
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "weapon_grandmaster",
+      "name": "Weapon Grandmaster",
+      "branch": "martial_mastery",
+      "pdf_page": 6,
+      "file": "icons/martial_mastery/weapon_grandmaster.png",
+      "atlas_rect": [
+        32,
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "focused_cleave",
+      "name": "Focused Cleave",
+      "branch": "cleaving_strike",
+      "pdf_page": 4,
+      "file": "icons/cleaving_strike/focused_cleave.png",
+      "atlas_rect": [
+        64,
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "heavy_cleave",
+      "name": "Heavy Cleave",
+      "branch": "cleaving_strike",
+      "pdf_page": 4,
+      "file": "icons/cleaving_strike/heavy_cleave.png",
+      "atlas_rect": [
+        96,
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "efficient_strike",
+      "name": "Efficient Strike",
+      "branch": "cleaving_strike",
+      "pdf_page": 4,
+      "file": "icons/cleaving_strike/efficient_strike.png",
+      "atlas_rect": [
+        128,
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "armor_breaker",
+      "name": "Armor Breaker",
+      "branch": "cleaving_strike",
+      "pdf_page": 4,
+      "file": "icons/cleaving_strike/armor_breaker.png",
+      "atlas_rect": [
+        160,
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "execution_mastery",
+      "name": "Execution Mastery",
+      "branch": "cleaving_strike",
+      "pdf_page": 4,
+      "file": "icons/cleaving_strike/execution_mastery.png",
+      "atlas_rect": [
+        192,
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "brutal_strike",
+      "name": "Brutal Strike",
+      "branch": "cleaving_strike",
+      "pdf_page": 4,
+      "file": "icons/cleaving_strike/brutal_strike.png",
+      "atlas_rect": [
+        224,
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "executioner",
+      "name": "Executioner",
+      "branch": "cleaving_strike",
+      "pdf_page": 4,
+      "file": "icons/cleaving_strike/executioner.png",
+      "atlas_rect": [
+        0,
+        64,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "crescent_mastery",
+      "name": "Crescent Mastery",
+      "branch": "crescent_slash",
+      "pdf_page": 4,
+      "file": "icons/crescent_slash/crescent_mastery.png",
+      "atlas_rect": [
+        32,
+        64,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "heavy_sweep",
+      "name": "Heavy Sweep",
+      "branch": "crescent_slash",
+      "pdf_page": 4,
+      "file": "icons/crescent_slash/heavy_sweep.png",
+      "atlas_rect": [
+        64,
+        64,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "efficient_sweep",
+      "name": "Efficient Sweep",
+      "branch": "crescent_slash",
+      "pdf_page": 4,
+      "file": "icons/crescent_slash/efficient_sweep.png",
+      "atlas_rect": [
+        96,
+        64,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "crowd_slayer",
+      "name": "Crowd Slayer",
+      "branch": "crescent_slash",
+      "pdf_page": 4,
+      "file": "icons/crescent_slash/crowd_slayer.png",
+      "atlas_rect": [
+        128,
+        64,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "crescent_expert",
+      "name": "Crescent Expert",
+      "branch": "crescent_slash",
+      "pdf_page": 4,
+      "file": "icons/crescent_slash/crescent_expert.png",
+      "atlas_rect": [
+        160,
+        64,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "sweeping_force",
+      "name": "Sweeping Force",
+      "branch": "crescent_slash",
+      "pdf_page": 4,
+      "file": "icons/crescent_slash/sweeping_force.png",
+      "atlas_rect": [
+        192,
+        64,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "grand_crescent",
+      "name": "Grand Crescent",
+      "branch": "crescent_slash",
+      "pdf_page": 4,
+      "file": "icons/crescent_slash/grand_crescent.png",
+      "atlas_rect": [
+        224,
+        64,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "crushing_impact",
+      "name": "Crushing Impact",
+      "branch": "earthshatter",
+      "pdf_page": 4,
+      "file": "icons/earthshatter/crushing_impact.png",
+      "atlas_rect": [
+        0,
+        96,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "heavy_impact",
+      "name": "Heavy Impact",
+      "branch": "earthshatter",
+      "pdf_page": 4,
+      "file": "icons/earthshatter/heavy_impact.png",
+      "atlas_rect": [
+        32,
+        96,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "efficient_leap",
+      "name": "Efficient Leap",
+      "branch": "earthshatter",
+      "pdf_page": 4,
+      "file": "icons/earthshatter/efficient_leap.png",
+      "atlas_rect": [
+        64,
+        96,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "seismic_force",
+      "name": "Seismic Force",
+      "branch": "earthshatter",
+      "pdf_page": 4,
+      "file": "icons/earthshatter/seismic_force.png",
+      "atlas_rect": [
+        96,
+        96,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "ground_breaker",
+      "name": "Ground Breaker",
+      "branch": "earthshatter",
+      "pdf_page": 4,
+      "file": "icons/earthshatter/ground_breaker.png",
+      "atlas_rect": [
+        128,
+        96,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "earthshatter_mastery",
+      "name": "Earthshatter Mastery",
+      "branch": "earthshatter",
+      "pdf_page": 4,
+      "file": "icons/earthshatter/earthshatter_mastery.png",
+      "atlas_rect": [
+        160,
+        96,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "titans_leap",
+      "name": "Titan's Leap",
+      "branch": "earthshatter",
+      "pdf_page": 4,
+      "file": "icons/earthshatter/titans_leap.png",
+      "atlas_rect": [
+        192,
+        96,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "cataclysm",
+      "name": "Cataclysm",
+      "branch": "earthshatter",
+      "pdf_page": 4,
+      "file": "icons/earthshatter/cataclysm.png",
+      "atlas_rect": [
+        224,
+        96,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "shield_impact",
+      "name": "Shield Impact",
+      "branch": "shield_bash",
+      "pdf_page": 5,
+      "file": "icons/shield_bash/shield_impact.png",
+      "atlas_rect": [
+        0,
+        128,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "heavy_bash",
+      "name": "Heavy Bash",
+      "branch": "shield_bash",
+      "pdf_page": 5,
+      "file": "icons/shield_bash/heavy_bash.png",
+      "atlas_rect": [
+        32,
+        128,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "efficient_bash",
+      "name": "Efficient Bash",
+      "branch": "shield_bash",
+      "pdf_page": 5,
+      "file": "icons/shield_bash/efficient_bash.png",
+      "atlas_rect": [
+        64,
+        128,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "armor_crush",
+      "name": "Armor Crush",
+      "branch": "shield_bash",
+      "pdf_page": 5,
+      "file": "icons/shield_bash/armor_crush.png",
+      "atlas_rect": [
+        96,
+        128,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "crushing_shield",
+      "name": "Crushing Shield",
+      "branch": "shield_bash",
+      "pdf_page": 5,
+      "file": "icons/shield_bash/crushing_shield.png",
+      "atlas_rect": [
+        128,
+        128,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "shield_expert",
+      "name": "Shield Expert",
+      "branch": "shield_bash",
+      "pdf_page": 5,
+      "file": "icons/shield_bash/shield_expert.png",
+      "atlas_rect": [
+        160,
+        128,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "juggernaut",
+      "name": "Juggernaut",
+      "branch": "shield_bash",
+      "pdf_page": 5,
+      "file": "icons/shield_bash/juggernaut.png",
+      "atlas_rect": [
+        192,
+        128,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "tempest_training",
+      "name": "Tempest Training",
+      "branch": "sword_tempest",
+      "pdf_page": 5,
+      "file": "icons/sword_tempest/tempest_training.png",
+      "atlas_rect": [
+        224,
+        128,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "sweeping_blade",
+      "name": "Sweeping Blade",
+      "branch": "sword_tempest",
+      "pdf_page": 5,
+      "file": "icons/sword_tempest/sweeping_blade.png",
+      "atlas_rect": [
+        0,
+        160,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "efficient_tempest",
+      "name": "Efficient Tempest",
+      "branch": "sword_tempest",
+      "pdf_page": 5,
+      "file": "icons/sword_tempest/efficient_tempest.png",
+      "atlas_rect": [
+        32,
+        160,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "crowd_assault",
+      "name": "Crowd Assault",
+      "branch": "sword_tempest",
+      "pdf_page": 5,
+      "file": "icons/sword_tempest/crowd_assault.png",
+      "atlas_rect": [
+        64,
+        160,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "tempest_mastery",
+      "name": "Tempest Mastery",
+      "branch": "sword_tempest",
+      "pdf_page": 5,
+      "file": "icons/sword_tempest/tempest_mastery.png",
+      "atlas_rect": [
+        96,
+        160,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "rapid_sweep",
+      "name": "Rapid Sweep",
+      "branch": "sword_tempest",
+      "pdf_page": 5,
+      "file": "icons/sword_tempest/rapid_sweep.png",
+      "atlas_rect": [
+        128,
+        160,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "grand_tempest",
+      "name": "Grand Tempest",
+      "branch": "sword_tempest",
+      "pdf_page": 5,
+      "file": "icons/sword_tempest/grand_tempest.png",
+      "atlas_rect": [
+        160,
+        160,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "shockwave_training",
+      "name": "Shockwave Training",
+      "branch": "shield_shockwave",
+      "pdf_page": 5,
+      "file": "icons/shield_shockwave/shockwave_training.png",
+      "atlas_rect": [
+        192,
+        160,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "heavy_shockwave",
+      "name": "Heavy Shockwave",
+      "branch": "shield_shockwave",
+      "pdf_page": 5,
+      "file": "icons/shield_shockwave/heavy_shockwave.png",
+      "atlas_rect": [
+        224,
+        160,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "efficient_shockwave",
+      "name": "Efficient Shockwave",
+      "branch": "shield_shockwave",
+      "pdf_page": 5,
+      "file": "icons/shield_shockwave/efficient_shockwave.png",
+      "atlas_rect": [
+        0,
+        192,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "surrounded",
+      "name": "Surrounded",
+      "branch": "shield_shockwave",
+      "pdf_page": 5,
+      "file": "icons/shield_shockwave/surrounded.png",
+      "atlas_rect": [
+        32,
+        192,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "shockwave_mastery",
+      "name": "Shockwave Mastery",
+      "branch": "shield_shockwave",
+      "pdf_page": 5,
+      "file": "icons/shield_shockwave/shockwave_mastery.png",
+      "atlas_rect": [
+        64,
+        192,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "crushing_force",
+      "name": "Crushing Force",
+      "branch": "shield_shockwave",
+      "pdf_page": 5,
+      "file": "icons/shield_shockwave/crushing_force.png",
+      "atlas_rect": [
+        96,
+        192,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "grand_shockwave",
+      "name": "Grand Shockwave",
+      "branch": "shield_shockwave",
+      "pdf_page": 5,
+      "file": "icons/shield_shockwave/grand_shockwave.png",
+      "atlas_rect": [
+        128,
+        192,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "retaliation",
+      "name": "Retaliation",
+      "branch": "retaliation",
+      "pdf_page": 7,
+      "file": "icons/retaliation/retaliation.png",
+      "atlas_rect": [
+        160,
+        192,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "fortified_shield",
+      "name": "Fortified Shield",
+      "branch": "retaliation",
+      "pdf_page": 7,
+      "file": "icons/retaliation/fortified_shield.png",
+      "atlas_rect": [
+        192,
+        192,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "punishing_counter",
+      "name": "Punishing Counter",
+      "branch": "retaliation",
+      "pdf_page": 7,
+      "file": "icons/retaliation/punishing_counter.png",
+      "atlas_rect": [
+        224,
+        192,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "counter_instinct",
+      "name": "Counter Instinct",
+      "branch": "retaliation",
+      "pdf_page": 7,
+      "file": "icons/retaliation/counter_instinct.png",
+      "atlas_rect": [
+        0,
+        224,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "iron_fortress",
+      "name": "Iron Fortress",
+      "branch": "retaliation",
+      "pdf_page": 7,
+      "file": "icons/retaliation/iron_fortress.png",
+      "atlas_rect": [
+        32,
+        224,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "vengeance",
+      "name": "Vengeance",
+      "branch": "retaliation",
+      "pdf_page": 7,
+      "file": "icons/retaliation/vengeance.png",
+      "atlas_rect": [
+        64,
+        224,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "unbreakable_guardian",
+      "name": "Unbreakable Guardian",
+      "branch": "retaliation",
+      "pdf_page": 7,
+      "file": "icons/retaliation/unbreakable_guardian.png",
+      "atlas_rect": [
+        96,
+        224,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "lasting_fury",
+      "name": "Lasting Fury",
+      "branch": "shared_buffs",
+      "pdf_page": 6,
+      "file": "icons/shared_buffs/lasting_fury.png",
+      "atlas_rect": [
+        128,
+        224,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "enhanced_fury",
+      "name": "Enhanced Fury",
+      "branch": "shared_buffs",
+      "pdf_page": 6,
+      "file": "icons/shared_buffs/enhanced_fury.png",
+      "atlas_rect": [
+        160,
+        224,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "lasting_defense",
+      "name": "Lasting Defense",
+      "branch": "shared_buffs",
+      "pdf_page": 6,
+      "file": "icons/shared_buffs/lasting_defense.png",
+      "atlas_rect": [
+        192,
+        224,
+        32,
+        32
+      ]
+    },
+    {
+      "id": "enhanced_defense",
+      "name": "Enhanced Defense",
+      "branch": "shared_buffs",
+      "pdf_page": 6,
+      "file": "icons/shared_buffs/enhanced_defense.png",
+      "atlas_rect": [
+        224,
+        224,
+        32,
+        32
+      ]
+    }
+  ]
+}

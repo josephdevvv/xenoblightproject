@@ -73,8 +73,9 @@ test('red stab wiring: scheduled with the swing on the combat clock, spawned abo
   const swing = combat.slice(combat.indexOf('private playerAttack('), combat.indexOf('private resolvePendingHits('));
   assert.match(swing, /const art = skillVfxOf\(attack\.id\);\s*if \(art\) this\.pendingVfx\.push\(\{ at: this\.elapsed \+ skillVfxDelayMs\(art, impactMs, speed\), request: \{ art, facing, gender: this\.character\.appearance\.gender, speed \} \}\);/);
   assert.match(combat, /this\.startPendingVfx\(\);\s*this\.resolvePendingHits\(\);/, 'same clock as the hits');
-  // an interrupted swing, death and respawn drop what is waiting and what is playing
-  assert.match(combat, /this\.pendingHits = \[\];\s*this\.pendingVfx = \[\];\s*this\.player\.actions\.reset\?\.\(\);/);
+  // death and respawn drop what is waiting and what is playing (a swing is never interrupted otherwise - AttackLock)
+  assert.match(combat, /private dropSwing\(\): void \{\s*this\.pendingHits = \[\];\s*this\.pendingVfx = \[\];/);
+  assert.match(combat, /this\.dropSwing\(\);[^\n]*\n\s*this\.skillVfx\?\.clear\(\);/);
   assert.equal((combat.match(/this\.skillVfx\?\.clear\(\);/g) ?? []).length, 2, 'defeat and respawn');
   const layer = read('src/combat/vfx/SkillVfxLayer.ts');
   assert.match(layer, /setDepth\(DEPTH\.AttackVfx\)/, 'above every character');

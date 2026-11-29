@@ -1,5 +1,6 @@
 import art from './passiveTreeArt.generated.json';
-import type { PassiveBranch, PassiveIconId } from '../../passives/PassiveTree';
+import type { PassiveBranch, PassiveIconId, PassiveNodeDefinition, PassiveNodeIcon } from '../../passives/PassiveTree';
+import { VANGUARD_ICON_SHEET } from '../../passives/VanguardTree';
 
 /**
  * Passive Tree window layout. Chrome art: art-source/ui/passive_tree_minimal (1780x883 reference),
@@ -29,6 +30,23 @@ export function passiveIconFrame(icon: PassiveIconId): number {
   const f = art.icons.frames.find((fr) => fr.id === icon);
   if (!f) throw new Error(`passive icon ${icon} missing from the icon sheet`);
   return f.frame;
+}
+
+/** The Vanguard's 64-icon atlas (32 px frames), loaded with the Drifter sheet. */
+export const VANGUARD_ICON_TEXTURE = 'passiveTree.icons.vanguard';
+export const PASSIVE_VANGUARD_ICON_SHEET = VANGUARD_ICON_SHEET;
+
+/**
+ * The Vanguard's 8 active-skill icons (32 x 32, one row, the Skill window's order), made from the supplied 64 px icons
+ * by tools/make-vanguard-skill-icons.mjs. Loaded with the passive icon sheets.
+ */
+export const VANGUARD_SKILL_ICON_TEXTURE = 'skills.icons.vanguard';
+export const VANGUARD_SKILL_ICON_SHEET = { url: 'assets/ui/skills/vanguard_active_skills_32.png', frameSize: 32 } as const;
+
+/** Texture and frame of a node / skill icon, whichever sheet it is on. */
+export function passiveNodeIcon(icon: PassiveNodeIcon): { texture: string; frame: number } {
+  if (typeof icon === 'string') return { texture: PASSIVE_ICON_TEXTURE, frame: passiveIconFrame(icon) };
+  return { texture: icon.sheet === 'vanguard_skills' ? VANGUARD_SKILL_ICON_TEXTURE : VANGUARD_ICON_TEXTURE, frame: icon.frame };
 }
 
 export type Rect = readonly [x: number, y: number, w: number, h: number];
@@ -91,7 +109,59 @@ export function nodeCenter(branch: PassiveBranch, step: number): { x: number; y:
       return { x: CENTER.x + SIDE_STEP * step, y: CENTER.y };
     case 'down':
       return { x: CENTER.x, y: CENTER.y + DOWN_FIRST + DOWN_STEP * (step - 1) };
+    case 'grid':
+      return { ...CENTER };
   }
+}
+
+/**
+ * Grid trees (the Vanguard's 64 nodes on 19 x 7 cells): every node 33 px (a 32 px icon), the root included, with
+ * room between them - 60 px from node to node sideways (27 px clear), 54 px between rows (21 px clear), so the
+ * branch rows, which use every other row, stand 108 px apart. The tree is NOT squeezed into the tree panel: at 1x
+ * it is about 1113 x 357 px in a 682 x 271 panel and is moved / scaled by the window's view (PassiveTreeView).
+ * The root's cell is drawn on the panel's middle at the neutral view; cell (0, 0) is top-left.
+ */
+export const TREE_GRID = { pitchX: 60, pitchY: 54, size: 33, cut: 9, rootCol: 9, rootRow: 3, rootX: 444, rootY: 199 } as const;
+
+export function gridCenter(cell: { col: number; row: number }): { x: number; y: number } {
+  return { x: TREE_GRID.rootX + (cell.col - TREE_GRID.rootCol) * TREE_GRID.pitchX, y: TREE_GRID.rootY + (cell.row - TREE_GRID.rootRow) * TREE_GRID.pitchY };
+}
+
+/** The zoom buttons (+ / -): fixed in the tree panel's top-left corner, never moved by the view. */
+export const TREE_ZOOM_BUTTONS = { size: 19, gap: 5, inset: 7 } as const;
+
+export function zoomButtonRects(): { zoomIn: Rect; zoomOut: Rect } {
+  const [px, py] = TREE_UI.treePanel;
+  const { size, gap, inset } = TREE_ZOOM_BUTTONS;
+  return { zoomIn: [px + inset, py + inset, size, size], zoomOut: [px + inset + size + gap, py + inset, size, size] };
+}
+
+/** Where a node sits and how large its frame is - by its grid cell when it has one, else along its branch. */
+export function nodePlacement(def: Pick<PassiveNodeDefinition, 'branch' | 'step' | 'grid'>): { x: number; y: number; size: number; cut: number } {
+  if (def.grid) return { ...gridCenter(def.grid), size: TREE_GRID.size, cut: TREE_GRID.cut };
+  const frame = def.branch === 'center' ? NODE_FRAME.center : NODE_FRAME.branch;
+  return { ...nodeCenter(def.branch, def.step), size: frame.size, cut: frame.cut };
+}
+
+/**
+ * The 1-px connector from a parent node to a child, as rectangles [x, y, w, h]: straight when they share a row or a
+ * column; otherwise down / up the parent's column first, then along the child's row (so several branches leave one
+ * trunk). Ends stop at the node frames.
+ */
+export function connectorRects(parent: { x: number; y: number; size: number }, child: { x: number; y: number; size: number }): Array<[number, number, number, number]> {
+  const ph = (parent.size - 1) / 2;
+  const ch = (child.size - 1) / 2;
+  const horizontal = (y: number, from: number, to: number): [number, number, number, number] => [Math.min(from, to), y, Math.abs(to - from) + 1, 1];
+  const vertical = (x: number, from: number, to: number): [number, number, number, number] => [x, Math.min(from, to), 1, Math.abs(to - from) + 1];
+  if (parent.y === child.y) {
+    return parent.x < child.x ? [horizontal(child.y, parent.x + ph + 1, child.x - ch - 1)] : [horizontal(child.y, child.x + ch + 1, parent.x - ph - 1)];
+  }
+  if (parent.x === child.x) {
+    return parent.y < child.y ? [vertical(child.x, parent.y + ph + 1, child.y - ch - 1)] : [vertical(child.x, child.y + ch + 1, parent.y - ph - 1)];
+  }
+  const trunkFrom = parent.y < child.y ? parent.y + ph + 1 : parent.y - ph - 1;
+  const rowTo = parent.x < child.x ? child.x - ch - 1 : child.x + ch + 1;
+  return [vertical(parent.x, trunkFrom, child.y), horizontal(child.y, parent.x, rowTo)];
 }
 
 /**

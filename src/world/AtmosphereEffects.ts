@@ -26,6 +26,8 @@ export class AtmosphereEffects {
   private readonly drifters: Drifter[] = [];
   /** Smoke emitters with their source point (for visibility management). */
   readonly smokeEmitters: { emitter: Phaser.GameObjects.Particles.ParticleEmitter; x: number; y: number }[] = [];
+  /** Keeps the vignette on the whole view (the camera's zoom would shrink / grow it with the world). */
+  private fitVignette: (() => void) | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -94,16 +96,25 @@ export class AtmosphereEffects {
   addVignette(depth: number = DEPTH.Vignette): this {
     const scene = this.scene;
     const image = scene.add.image(0, 0, TextureKeys.fx.vignette).setScrollFactor(0).setDepth(depth);
+    // (it is fixed to the screen, but the camera zooms about its centre: drawn 1 / zoom as large, it always covers
+    // exactly the view - at 75 % as at 125 %)
+    let fitted = '';
     const place = (): void => {
-      image.setPosition(scene.scale.width / 2, scene.scale.height / 2).setDisplaySize(scene.scale.width, scene.scale.height);
+      const zoom = scene.cameras.main.zoom || 1;
+      const key = `${scene.scale.width}x${scene.scale.height}@${zoom}`;
+      if (key === fitted) return;
+      fitted = key;
+      image.setPosition(scene.scale.width / 2, scene.scale.height / 2).setDisplaySize(scene.scale.width / zoom, scene.scale.height / zoom);
     };
     place();
+    this.fitVignette = place;
     scene.scale.on(Phaser.Scale.Events.RESIZE, place);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.scale.off(Phaser.Scale.Events.RESIZE, place));
     return this;
   }
 
   update(deltaMs: number): void {
+    this.fitVignette?.();
     const dt = deltaMs / 1000;
     const b = this.bounds;
     for (const d of this.drifters) {

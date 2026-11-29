@@ -1,6 +1,8 @@
 import { DRIFTER_RED_STAB, skillVfxAnimKey } from './SkillVfxArt';
 import { HEAL_GREEN, HEAL_VFX_LAYERS } from '../../combat/vfx/HealVfxArt';
 import type Phaser from 'phaser';
+import { VANGUARD_CLIP_IDS, VANGUARD_CLIPS, vanguardAnimKey, vanguardCastsOf, vanguardCombatSetFor, vanguardSheetKey, type VanguardCombatSet } from './VanguardCombatArt';
+import { VANGUARD_VFX_SHEETS } from './VanguardVfxArt';
 import { GameServices } from '../../systems/GameServices';
 import {
   combatSetFor,
@@ -145,6 +147,76 @@ function ensureAnimation(scene: Phaser.Scene, sheet: Sheet, animation: Sheet['an
     scene.anims.remove(animation.key);
   }
   scene.anims.create(animation.build(scene.anims));
+}
+
+/**
+ * A Vanguard's combat sheets (rows SE SW NE NW) with their per-facing animations, timing from the approved export:
+ * the 14 stance / idle / attack / hit sheets, and the shared cast clip of each weapon set its gender has (never
+ * looped, the same 8 x 100 ms and frame order as approved).
+ */
+function vanguardSheets(set: VanguardCombatSet): Sheet[] {
+  return [...VANGUARD_CLIP_IDS.map((clip) => VANGUARD_CLIPS[clip]), ...vanguardCastsOf(set)].map((art) => {
+    const clip = art.id;
+    const key = vanguardSheetKey(set, clip);
+    return {
+      key,
+      url: set.basePath + art.file,
+      frameWidth: art.frameWidth,
+      frameHeight: art.frameHeight,
+      animations: art.rows.map((facing, row) => ({
+        key: vanguardAnimKey(set, clip, facing),
+        build: (anims: Phaser.Animations.AnimationManager) => ({
+          key: vanguardAnimKey(set, clip, facing),
+          frames: anims.generateFrameNumbers(key, { start: row * art.frames, end: row * art.frames + art.frames - 1 }),
+          frameRate: 1000 / art.frameMs,
+          repeat: art.loop ? -1 : 0,
+        }),
+      })),
+    };
+  });
+}
+
+/** The Vanguard's skill VFX and buff auras (separate layers, never part of the character sheets). */
+function vanguardVfxSheets(): Sheet[] {
+  return VANGUARD_VFX_SHEETS.map((s) => ({
+    key: s.key,
+    url: s.url,
+    frameWidth: s.frameWidth,
+    frameHeight: s.frameHeight,
+    animations: s.animations.map((a) => ({
+      key: a.key,
+      build: (anims: Phaser.Animations.AnimationManager) => ({ key: a.key, frames: anims.generateFrameNumbers(s.key, { start: a.start, end: a.end }), frameRate: 1000 / a.frameMs, repeat: a.loop ? -1 : 0 }),
+    })),
+  }));
+}
+
+/**
+ * A Vanguard's combat art for a map: its 14 sheets and the Vanguard VFX, held for `owner` by the same lifecycle rules
+ * as the Drifter's. Returns the set when every sheet is ready, or null (not a Vanguard sprite, or art failed).
+ */
+export async function loadVanguardCombatAssets(scene: Phaser.Scene, spriteId: string, owner: string): Promise<VanguardCombatSet | null> {
+  const set = vanguardCombatSetFor(spriteId);
+  if (!set) return null;
+  const services = await GameServices.ready();
+  const sheets = [...vanguardSheets(set), ...vanguardVfxSheets()];
+  const anims = scene.anims;
+  for (const s of sheets) services.cache.retain(s.key, owner);
+  const missing = sheets.filter((s) => !scene.textures.exists(s.key));
+  if (missing.length) {
+    const result = await services.assets.loadAll(missing.map((s) => ({ key: s.key, type: 'spritesheet' as const, url: s.url, frameWidth: s.frameWidth, frameHeight: s.frameHeight })));
+    if (result.failed.length) console.warn(`[combat] Vanguard art failed: ${result.failed.map((f) => f.key).join(', ')}`);
+  }
+  for (const s of sheets) {
+    if (!scene.textures.exists(s.key)) {
+      services.cache.release(s.key, owner);
+      continue;
+    }
+    services.cache.track(s.key, () => {
+      for (const a of s.animations) anims.remove(a.key);
+    });
+    for (const a of s.animations) ensureAnimation(scene, s, a);
+  }
+  return VANGUARD_CLIP_IDS.every((clip) => scene.textures.exists(vanguardSheetKey(set, clip))) ? set : null;
 }
 
 /**

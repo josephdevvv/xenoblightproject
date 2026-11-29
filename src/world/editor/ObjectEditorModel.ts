@@ -113,3 +113,38 @@ export function draftFromImage(id: string, path: string, width: number, height: 
 
 /** A file name as an asset id: lower_snake_case, starting with a letter (the import tool's rule). */
 export const assetIdFromFileName = assetIdFromFile;
+
+// ---------------------------------------------------------------------------------------------
+// Asset preview (the square picture beside the asset list)
+// ---------------------------------------------------------------------------------------------
+
+/** Clear space kept around the picture inside the preview square, px. */
+export const PREVIEW_PADDING = 8;
+
+/**
+ * Where a w x h picture is drawn in a `size` x `size` square: whole, centred, its aspect ratio kept. A picture smaller
+ * than the square is enlarged by a whole number of times (every pixel stays a clean square); a larger one is fitted.
+ */
+export function previewFit(w: number, h: number, size: number, padding = PREVIEW_PADDING): { x: number; y: number; width: number; height: number; scale: number } {
+  const room = size - padding * 2;
+  let scale = Math.min(room / w, room / h);
+  if (scale >= 1) scale = Math.floor(scale);
+  const width = Math.max(1, Math.round(w * scale));
+  const height = Math.max(1, Math.round(h * scale));
+  return { x: Math.floor((size - width) / 2), y: Math.floor((size - height) / 2), width, height, scale };
+}
+
+/**
+ * The part of an asset's image that is its picture, source px - null when that is the whole image. An image may be a
+ * sheet: the picture plus pieces of it kept beside it (layers placed with `at`, e.g. the front walls of a walk-in
+ * ruin); the picture is then what the layers cut from where they are drawn cover together.
+ */
+export function previewPicture(def: EnvironmentAssetDef): { x: number; y: number; w: number; h: number } | null {
+  const layers = def.layers ?? [];
+  if (!layers.some((l) => l.at)) return null;
+  const own = layers.filter((l) => l.crop && !l.at).map((l) => l.crop!);
+  if (!own.length) return null;
+  const x0 = Math.min(...own.map((c) => c.x));
+  const y0 = Math.min(...own.map((c) => c.y));
+  return { x: x0, y: y0, w: Math.max(...own.map((c) => c.x + c.w)) - x0, h: Math.max(...own.map((c) => c.y + c.h)) - y0 };
+}

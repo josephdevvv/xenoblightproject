@@ -5,13 +5,9 @@ import type { IsometricMap } from '../../world/IsometricMap';
 import type { GroundType } from '../../world/MapLayout';
 import { boxesOverlap } from '../../world/structures/StructureGeometry';
 import type { ScreenRect } from './HudLayout';
+import { MINIMAP_ZOOM } from './MinimapZoom';
 
-/**
- * Horizontal minimap pixels per half tile (one unit of x - y). 2.5 => a tile is 5 x 2.5 px and the
- * frame shows roughly 19 tiles across: about 1.3 screens of the world around the player - close enough
- * to read the streets and buildings nearby, wide enough to see where the next road leads.
- */
-export const MINIMAP_ZOOM = 2.5;
+export { MINIMAP_BASE_ZOOM, MINIMAP_ZOOM } from './MinimapZoom';
 
 const GROUND_COLORS: Record<GroundType, string> = {
   ground: '#26262b',

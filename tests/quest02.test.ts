@@ -343,7 +343,7 @@ test('inventory window data: icon, name, type and effects of the registered item
     assert.equal(changes, 2);
     off();
   });
-  assert.deepEqual([...ITEM_CATALOG.keys()], [DAGGER, ARMOR, 'consumable_red_healing_potion', 'consumable_sp_recovery_potion', 'scroll_power_thrust', 'scroll_heal'], 'no additional items');
+  assert.deepEqual([...ITEM_CATALOG.keys()], [DAGGER, 'vanguard_wood_sword_shield', 'vanguard_iron_greatsword', 'vanguard_armor', ARMOR, 'consumable_red_healing_potion', 'consumable_sp_recovery_potion', 'scroll_power_thrust', 'scroll_heal', 'tome_cleaving_strike', 'tome_crescent_slash', 'tome_earthshatter', 'tome_shield_bash', 'tome_sword_tempest', 'tome_shield_shockwave', 'tome_war_cry', 'tome_iron_will'], 'no additional items');
 });
 
 test('equipment tutorial: the step always follows what is open, selected and worn', () => {

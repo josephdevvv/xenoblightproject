@@ -1,0 +1,16 @@
+{
+ "id": "ashen_decor_b",
+ "category": "decoration",
+ "footprint": {
+  "w": 1,
+  "h": 1
+ },
+ "anchor": {
+  "x": 25,
+  "y": 27
+ },
+ "collision": "none",
+ "depth": {
+  "fade": false
+ }
+}

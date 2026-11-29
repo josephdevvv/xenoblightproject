@@ -47,15 +47,37 @@ const DESCRIPTION_LINES = 2;
 const BUTTON = { width: 150, height: 22 } as const;
 const CLOSE = { width: 96, height: 22 } as const;
 
+const COLUMN_GAP = 6;
+/** More than this many skills: two columns. */
+export const SKILL_SINGLE_COLUMN_MAX = 4;
+
+export function skillListColumns(rowCount: number): number {
+  return rowCount > SKILL_SINGLE_COLUMN_MAX ? 2 : 1;
+}
+
+/** Scale that makes a window of this height fit the view (1 when it fits already). */
+export function fitScale(windowHeight: number, viewHeight: number): number {
+  return windowHeight > viewHeight && windowHeight > 0 ? viewHeight / windowHeight : 1;
+}
+
 export function skillWindowLayout(screenWidth: number, screenHeight: number, rowCount: number): SkillWindowLayout {
   const w = SKILL_WINDOW_WIDTH;
   const inner = w - FRAME * 2;
   const title: Rect = [FRAME, FRAME, inner, HEADER];
   const listY = FRAME + HEADER + GAP;
-  const n = Math.max(1, rowCount);
+  // a long list (the Vanguard's 8 skills) is laid out in two columns, so the window keeps a height that fits
+  const columns = skillListColumns(rowCount);
+  const n = Math.max(1, Math.ceil(rowCount / columns));
   const listH = CAPTION + n * SKILL_ROW_HEIGHT + (n - 1) * ROW_GAP + 10;
   const list: Rect = [FRAME, listY, inner, listH];
-  const rows = Array.from({ length: rowCount }, (_, i): Rect => [FRAME + PAD - 2, listY + CAPTION + i * (SKILL_ROW_HEIGHT + ROW_GAP), inner - (PAD - 2) * 2, SKILL_ROW_HEIGHT]);
+  const listInner = inner - (PAD - 2) * 2;
+  const columnWidth = Math.floor((listInner - (columns - 1) * COLUMN_GAP) / columns);
+  const rows = Array.from({ length: rowCount }, (_, i): Rect => [
+    FRAME + PAD - 2 + Math.floor(i / n) * (columnWidth + COLUMN_GAP),
+    listY + CAPTION + (i % n) * (SKILL_ROW_HEIGHT + ROW_GAP),
+    columnWidth,
+    SKILL_ROW_HEIGHT,
+  ]);
 
   const detailY = listY + listH + GAP;
   const icon: Rect = [FRAME + PAD, detailY + CAPTION, ICON, ICON];

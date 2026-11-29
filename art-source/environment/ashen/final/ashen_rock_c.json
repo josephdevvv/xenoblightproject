@@ -1,0 +1,12 @@
+{
+ "id": "ashen_rock_c",
+ "category": "rock",
+ "footprint": {
+  "w": 1,
+  "h": 1
+ },
+ "anchor": {
+  "x": 30,
+  "y": 46
+ }
+}

@@ -1,0 +1,35 @@
+{
+ "id": "ashen_wall_low_c",
+ "category": "wall",
+ "footprint": {
+  "w": 1,
+  "h": 4
+ },
+ "anchor": {
+  "x": 62,
+  "y": 83
+ },
+ "groundAnchor": {
+  "x": 0,
+  "y": 2
+ },
+ "collision": {
+  "boxes": [
+   {
+    "x": -0.13,
+    "y": 0,
+    "w": 0.26,
+    "h": 4
+   }
+  ]
+ },
+ "depth": {
+  "box": {
+   "x": -0.13,
+   "y": 0,
+   "w": 0.26,
+   "h": 4
+  },
+  "fade": false
+ }
+}

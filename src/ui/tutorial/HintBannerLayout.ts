@@ -30,6 +30,7 @@ export const BANNER_TIMING = {
  *   quest      a gold page with "!" (quest accepted)
  *   done       a gold check mark (quest completed)
  *   joystick   a ring with a gold knob (mobile move hint)
+ *   keys       the W A S D key caps (move hint in the Keyboard Only control scheme)
  */
 export const BANNER_ICONS = {
   mouse: [
@@ -82,6 +83,16 @@ export const BANNER_ICONS = {
     '.#..lll..#.',
     '.##.....##.',
     '...#####...',
+  ],
+  /** Desktop, Keyboard Only: the W A S D keys (one above three). */
+  keys: [
+    '....###....',
+    '....#l#....',
+    '....###....',
+    '...........',
+    '###.###.###',
+    '#l#.#l#.#l#',
+    '###.###.###',
   ],
   done: [
     '..........l',

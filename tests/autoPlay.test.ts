@@ -384,7 +384,7 @@ test('stop: while off nothing is commanded; the attacker it remembered is forgot
   assert.equal(w.log[before], 'attack a', 'restarted: the nearest selected type, not the old attacker');
 });
 
-test('stop wiring: switching Auto Play off clears target, swing, skill and path and stands idle (GameScene)', () => {
+test('stop wiring: switching Auto Play off clears target, skill and path and stands idle; a swing already playing ends first (GameScene)', () => {
   const game = fs.readFileSync(path.join(process.cwd(), 'src/scenes/GameScene.ts'), 'utf8');
   assert.match(game, /if \(autoWasOn && !on\) this\.stopAutoPlayActions\(\);/);
   const stop = game.slice(game.indexOf('private stopAutoPlayActions(): void {'));
@@ -393,7 +393,10 @@ test('stop wiring: switching Auto Play off clears target, swing, skill and path 
   assert.ok(!body.includes('AutoPlayService.update'), 'settings untouched');
   const combat = fs.readFileSync(path.join(process.cwd(), 'src/combat/CombatSystem.ts'), 'utf8');
   const clear = combat.slice(combat.indexOf('  clearTarget(): void {'));
-  assert.match(clear.slice(0, 500), /this\.queuedSkill = null;[\s\S]*this\.pendingHits = \[\];/, 'the queued skill and the pending swing go with the target');
+  const clearBody = clear.slice(0, clear.indexOf('\n  }\n'));
+  assert.match(clearBody, /this\.queuedSkill = null;\s*this\.queuedActivate = null;/, 'the queued skill goes with the target');
+  assert.doesNotMatch(clearBody, /pendingHits|actions\.reset/, 'the swing already playing is not cut (attack animation lock)');
+  assert.ok(body.includes('if (!this.combat.isSwinging()) this.player.actions.reset?.()'), 'no clip reset in a swing');
 });
 
 test('Auto Combat: the Mutant Boar is in the selection - new characters hunt it, older saves get it once, an untick sticks', () => {

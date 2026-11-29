@@ -1,7 +1,7 @@
 import type { CharacterData } from '../data/CharacterData';
 import { CharacterStatusService } from '../status/CharacterStatusService';
 import type { EquipmentSlotId } from './InventorySlots';
-import { consumeOne, createInventory, equipFromBag, grantOnce, unequipToBag, type EquipError, type GrantError, type InventoryState, type UnequipError } from './InventoryState';
+import { addItem, consumeOne, createInventory, equipFromBag, grantOnce, unequipToBag, type AddError, type EquipError, type GrantError, type InventoryState, type UnequipError } from './InventoryState';
 
 export type ItemGrant = { grantId: string; itemId: string; quantity: number };
 
@@ -27,6 +27,15 @@ export const InventoryService = {
    */
   grantOnce(character: CharacterData, { grantId, itemId, quantity }: ItemGrant): GrantError | null {
     const result = grantOnce(this.state(character), grantId, itemId, quantity);
+    if (!result.ok) return result.error;
+    commit(character, result.state);
+    for (const l of gainedListeners) l(character, itemId, quantity);
+    return null;
+  },
+
+  /** Puts items into the bag (a purchase): all of them or nothing. null = added. */
+  add(character: CharacterData, itemId: string, quantity: number): AddError | null {
+    const result = addItem(this.state(character), itemId, quantity);
     if (!result.ok) return result.error;
     commit(character, result.state);
     for (const l of gainedListeners) l(character, itemId, quantity);

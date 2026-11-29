@@ -2,7 +2,7 @@ import { isApprovedCharacterSprite } from '../assets/CharacterSpriteManifest';
 import { getCharacterSpriteId } from '../characters/CharacterAssetIds';
 import { validateCharacterName, type CharacterData } from '../data/CharacterData';
 import { parseCharacterProfile, type CharacterProfile } from '../data/CharacterProfileStore';
-import { STARTER_CLASS_ID } from '../data/StarterCharacters';
+import { isClassId } from '../classes/ClassDefinitions';
 import { createHotbar, sanitizeHotbar, type HotbarState } from '../hotbar/Hotbar';
 import { createPotionSlots, migratePotionSlots, sanitizePotionSlots, type PotionSlots } from '../hotbar/PotionSlots';
 import { createSkills, sanitizeSkills, type SkillsState } from '../skills/LearnedSkills';
@@ -45,7 +45,7 @@ export interface GameSave {
   inventory: InventoryState;
   /** Hotbar slots 1-8 (an empty hotbar for files from before it existed). */
   hotbar: HotbarState;
-  /** Q / W potion slots (files from before them: a potion found on 1-8 is moved there). */
+  /** Q / E potion slots (files from before them: a potion found on 1-8 is moved there). */
   potionSlots: PotionSlots;
   /** Learned skills (none for files from before skills could be learned). */
   skills: SkillsState;
@@ -138,7 +138,7 @@ function parse(text: string): ParseResult {
   const name = validateCharacterName(profile.profile.name);
   if (!name.valid) return { ok: false, error: 'corrupted' };
   // Only what this build can show and play (never a made-up sprite or class).
-  if (profile.profile.classId !== STARTER_CLASS_ID || !isApprovedCharacterSprite(getCharacterSpriteId(profile.profile.appearance))) return { ok: false, error: 'unsupportedCharacter' };
+  if (!isClassId(profile.profile.classId) || !isApprovedCharacterSprite(getCharacterSpriteId(profile.profile.appearance))) return { ok: false, error: 'unsupportedCharacter' };
 
   const repaired: string[] = [];
   const parsedStatus = parseSavedStatus(status as Json);
@@ -153,7 +153,7 @@ function parse(text: string): ParseResult {
   let hotbarState = parsedHotbar.state;
   let potionSlots: PotionSlots;
   if (document.potionSlots === undefined) {
-    // a file from before Q / W: its potion moves off the numbered hotbar onto its own slot
+    // a file from before Q / E: its potion moves off the numbered hotbar onto its own slot
     const migrated = migratePotionSlots(hotbarState);
     potionSlots = migrated.slots;
     hotbarState = migrated.hotbar;

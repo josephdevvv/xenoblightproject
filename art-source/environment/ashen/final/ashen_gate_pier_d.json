@@ -1,0 +1,12 @@
+{
+ "id": "ashen_gate_pier_d",
+ "category": "wall",
+ "footprint": {
+  "w": 1,
+  "h": 1
+ },
+ "anchor": {
+  "x": 41,
+  "y": 107
+ }
+}

@@ -1,4 +1,5 @@
 import { SPRITE_FORGE_CHARACTER_VARIANTS } from '../assets/SpriteForgeCharacters';
+import { VANGUARD_VARIANTS } from '../assets/VanguardCharacters';
 import { walkSpriteIdOf } from './CharacterAssetIds';
 
 /**
@@ -40,6 +41,15 @@ export const CHARACTER_BODY_DISPLAY_HEIGHT = (54 / 55) * 49;
 const MASTER_BY_TEXTURE = new Map<string, string>();
 for (const variant of SPRITE_FORGE_CHARACTER_VARIANTS) {
   const master = `${variant.appearance.gender.toUpperCase()}_MASTER`;
+  for (const id of [variant.spriteId, ...variant.aliasSpriteIds]) {
+    MASTER_BY_TEXTURE.set(id, master);
+    MASTER_BY_TEXTURE.set(walkSpriteIdOf(id), master);
+  }
+}
+
+// the Vanguard outfit is drawn on the same body masters (armour never changes the body size)
+for (const variant of VANGUARD_VARIANTS) {
+  const master = `${variant.gender.toUpperCase()}_MASTER`;
   for (const id of [variant.spriteId, ...variant.aliasSpriteIds]) {
     MASTER_BY_TEXTURE.set(id, master);
     MASTER_BY_TEXTURE.set(walkSpriteIdOf(id), master);

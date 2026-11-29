@@ -17,7 +17,11 @@ import { trackedQuest } from '../quests/QuestTracker';
 import { characterInventorySource } from '../inventory/CharacterInventorySource';
 import { InventoryService } from '../inventory/InventoryService';
 import { bagIndexOf } from '../inventory/InventoryState';
-import { isHotkeyPress } from '../ui/input/typing';
+import { isGameKey, isHotkeyPress } from '../ui/input/typing';
+import { ACTION_KEY, MoveKeys } from '../input/KeyboardControls';
+import { needsControlChoice, usesKeyboardMovement } from '../settings/ControlScheme';
+import { chosenControlScheme, getControlScheme, onControlSchemeChange, setControlScheme } from '../settings/ControlSchemeSetting';
+import { ControlSchemeWindow } from '../ui/ControlSchemeWindow';
 import { ItemNotifications } from '../ui/notifications/ItemNotifications';
 import { unspentPoints } from '../ui/hud/UnspentPoints';
 import { CharacterStatusService } from '../status/CharacterStatusService';
@@ -35,6 +39,7 @@ import { DIALOGUES } from '../dialogue/Dialogues';
 import { NPC_DEFINITIONS } from '../npcs/NpcDefinition';
 import type { ScrollProblem, UseProblem } from '../items/ConsumableUse';
 import { SkillWindow } from '../ui/skills/SkillWindow';
+import { skillsOfClass } from '../skills/SkillDefinitions';
 import { AutoPlayWindow } from '../ui/autoplay/AutoPlayWindow';
 import { AutoPlayService } from '../autoplay/AutoPlayService';
 import { AUTO_INFO_STEPS, autoTutorialStep, potionHotkeyFinished, potionHotkeyStep, TUTORIAL_QUEST_07, type AutoInfoStep, type PotionHotkeyView } from '../quests/TutorialQuest07';
@@ -44,6 +49,7 @@ import { scrollGuideOf, scrollTutorialStep, TUTORIAL_QUEST_06, type ScrollTutori
 import { labels } from '../i18n/labels';
 import { itemDefinition } from '../items/ItemCatalog';
 import { BannerStack } from '../ui/tutorial/BannerStack';
+import { CenterAnnouncement } from '../ui/notifications/CenterAnnouncement';
 import { FeatureService, type FeatureId } from '../features/FeatureUnlocks';
 import { QuestAcceptWatcher } from '../quests/QuestNotices';
 import { PortalService } from '../world/Portals';
@@ -58,11 +64,16 @@ import { uiZooms, type UiZooms } from '../ui/layout/UiScale';
 import { getUiScale, onUiScaleChange, setUiScale } from '../settings/UiScaleSetting';
 import type { DialogueSnapshot } from '../ui/dialogue/DialogueWindow';
 import type { PotionTutorialStep as PotionStep } from '../quests/TutorialQuest04';
+import { ShopWindow } from '../ui/shop/ShopWindow';
+import type { ShopId } from '../shop/ShopDefinitions';
 
-/** Mobile: the potion buttons' names in notices (desktop: the keys Q / W). */
+/** Mobile: the potion buttons' names in notices (desktop: the keys Q / E). */
 const TOUCH_POTION_LABEL = { hp: 'HP', sp: 'SP' } as const;
 /** Mobile touch controls: above the HUD (0-4), below the banners' windows (10+); the target HUD with them. */
 const TOUCH_DEPTH = 3;
+
+/** The first-time control selection: above the windows, the leave dialog and dialogue; below item notices and death. */
+const CONTROL_WINDOW_DEPTH = 32;
 
 /** How long the potion training points at the Q slot after the potion was put there, before Roland goes on. */
 const POTION_FLASH_MS = 1100;
@@ -89,6 +100,8 @@ interface UiRestore {
   scrollGuide: keyof typeof TUTORIAL_QUEST_06.guideDialogueIds | null;
   autoGuide: AutoInfoStep | null;
   guideSuspended: boolean;
+  /** The NPC shop that was open (it is opened again on its Buy tab). */
+  shop?: { id: ShopId; npcName: string } | null;
 }
 
 /**
@@ -111,6 +124,8 @@ export class GameUIScene extends Phaser.Scene {
   /** "Left-click to move and talk to NPCs" - from the first entry until Mateus's first conversation, once. */
   /** Upper-centre banners: the left-click hint (persistent) and 3-s notices (locked feature, quest accepted / done). */
   private banners: BannerStack | null = null;
+  /** The centre-screen announcement (class level cap reached). */
+  private announcement: CenterAnnouncement | null = null;
   private itemNotifications: ItemNotifications | null = null;
   /** "Assign Hotkey" (two rows of four slots). */
   private assignWindow: HotbarAssignWindow | null = null;
@@ -120,6 +135,8 @@ export class GameUIScene extends Phaser.Scene {
   private guideSuspended = false;
   /** The Skill window (K). */
   private skillWindow: SkillWindow | null = null;
+  /** An NPC's shop (opened by talking to a shopkeeper). */
+  private shopWindow: ShopWindow | null = null;
   /** Auto Combat tutorial: Roland's information lines clicked through so far (memory only: a reload starts them again). */
   private autoInfoIndex = 0;
   /** The Auto Combat tutorial line shown last. */
@@ -138,6 +155,11 @@ export class GameUIScene extends Phaser.Scene {
   private relayoutPending = false;
   private touchControls: TouchControls | null = null;
   private targetHud: TargetHud | null = null;
+  /** Desktop, first entry: "Mouse + Keyboard" or "Keyboard Only" (asked once; Settings changes it later). */
+  private controlWindow: ControlSchemeWindow | null = null;
+  /** Desktop, Keyboard Only: the W A S D keys held now, and whether they steer the character this frame. */
+  private readonly moveKeys = new MoveKeys();
+  private keySteering = false;
 
   constructor() {
     super(SCENES.GameUI);
@@ -158,12 +180,16 @@ export class GameUIScene extends Phaser.Scene {
     this.potionStep = null;
     this.guideSuspended = false;
     this.skillWindow = null;
+    this.shopWindow = null;
     this.autoWindow = null;
     this.potionFlash = null;
     this.autoInfoIndex = data.restore?.autoInfoIndex ?? 0;
     this.autoGuide = null;
     this.scrollGuide = null;
     this.touchControls = null;
+    this.controlWindow = null;
+    this.moveKeys.clear();
+    this.keySteering = false;
     this.relayoutPending = false;
     // the UI layers: the HUD and the windows zoomed by the UI scale (as far as each fits this view), the spotlight in
     // screen pixels - set up first, every layout below reads its layer's room (uiView)
@@ -179,10 +205,13 @@ export class GameUIScene extends Phaser.Scene {
     this.scale.on(Phaser.Scale.Events.RESIZE, relayout);
     const offScale = onUiScaleChange(relayout);
     const offSafe = onSafeInsetsChange(relayout);
+    // another control scheme: the key labels, the hints and their icons are rebuilt for it (no restart of the game)
+    const offScheme = onControlSchemeChange(relayout);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, relayout);
       offScale();
       offSafe();
+      offScheme();
     });
     this.targetHud = null;
     const character = this.resolveCharacter(data.characterId);
@@ -215,6 +244,7 @@ export class GameUIScene extends Phaser.Scene {
       0,
     );
     if (this.touch) this.createTouchControls(character);
+    else this.createKeyboardControls();
     this.statusWindow = new StatusWindow(this, character, 10, currentHp, currentSp);
     // T toggles the Status window, as its HUD button does: not while typing, with Settings open on top, or
     // while a tutorial spotlight shuts other controls out - except the Status tutorial's own spotlight.
@@ -247,7 +277,7 @@ export class GameUIScene extends Phaser.Scene {
       // the scroll tutorial goes on at the HUD's Skill button: the Inventory steps aside once the skill is learned
       if (problem === null && itemDefinition(itemId)?.category === 'skill_scroll' && QuestService.quest06(character).state === 'SCROLL_TUTORIAL') this.inventoryWindow?.close();
     };
-    // ASSIGN HOTKEY: an HP potion goes straight to Q, an SP potion to W (no slot choice, nothing used up); any
+    // ASSIGN HOTKEY: an HP potion goes straight to Q, an SP potion to E (no slot choice, nothing used up); any
     // other consumable still chooses one of the slots 1-8
     this.inventoryWindow.onAssign = (itemId) => {
       if (!potionKind(itemId)) {
@@ -268,7 +298,7 @@ export class GameUIScene extends Phaser.Scene {
       }
     };
     // Skills: the list, details, and ASSIGN HOTKEY for a learned skill (the same assignment window as items).
-    const skills = new SkillWindow(this, 13, character);
+    const skills = new SkillWindow(this, 13, character, skillsOfClass(character.classId));
     this.skillWindow = skills;
     skills.onAssign = (skillId) => assign.open({ type: 'skill', skillId }, labels.skillName(skillId), () => HotbarService.state(character));
     assign.onChoose = (slot, entry) => {
@@ -286,6 +316,13 @@ export class GameUIScene extends Phaser.Scene {
         this.gameScene()?.continueAvianBriefing();
       }
     };
+    // NPC shops: one window for every shop (GameScene opens it when a shopkeeper is talked to)
+    const shop = new ShopWindow(this, 15, character, this.touch);
+    this.shopWindow = shop;
+    shop.onProblem = (problem) => {
+      if (problem === 'notEnoughGold') this.itemNotifications?.showText(t('notifications.notEnoughGold'));
+      else if (problem === 'bagFull') this.itemNotifications?.showText(t('notifications.bagFull'));
+    };
     const offLearned = SkillService.onLearned((c, skillId) => {
       if (c === character) this.itemNotifications?.showText(t('notifications.skillLearned', { skill: labels.skillName(skillId) }));
     });
@@ -294,9 +331,9 @@ export class GameUIScene extends Phaser.Scene {
       if (c === character && assign.isOpen) assign.refresh();
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, offHotbar);
-    // Top-row keys 1-8 use the hotbar slots (KeyboardEvent.code Digit1-Digit8 - never the numpad), Q / W the potion
+    // Top-row keys 1-8 use the hotbar slots (KeyboardEvent.code Digit1-Digit8 - never the numpad), Q / E the potion
     // slots; held keys do not repeat, and nothing happens while typing, in a conversation, a tutorial spotlight or a
-    // window. (WASD no longer moves the character: W belongs to the SP potion.)
+    // window. (W A S D walk in the Keyboard Only control scheme - createKeyboardControls; the SP potion is on E.)
     const onKey = (e: KeyboardEvent): void => {
       const potion = potionSlotOfKey(e.code);
       if (potion) {
@@ -373,6 +410,8 @@ export class GameUIScene extends Phaser.Scene {
       onSaveGame: () => downloadText(SAVE_FILE_NAME, serializeSave(character, this.gameScene()?.captureSavedLocation() ?? null)),
       // in-game only (never on the main menu / character creation): 100-150 %, applied at once, saved
       uiScale: { value: () => getUiScale(), set: (percent) => setUiScale(percent), limit: () => this.zooms.windowsLimit },
+      // desktop only: Mouse + Keyboard / Keyboard Only, applied at once
+      controls: this.touch ? undefined : { value: () => getControlScheme(), set: (scheme) => setControlScheme(scheme) },
     });
     const leave = new ChoiceDialog(this, 28);
     this.leaveDialog = leave;
@@ -406,6 +445,17 @@ export class GameUIScene extends Phaser.Scene {
     // First-entry hint: just above the HUD, below every window; visual only (clicks reach the world).
     this.banners = new BannerStack(this, 5);
     const banners = this.banners;
+    // Class level cap: a prominent notice in the middle of the screen, once, at the moment the cap is reached by EXP
+    // (a loaded save that is already there announces nothing). Visual only - movement and combat go on.
+    const announcement = new CenterAnnouncement(this, 30);
+    this.announcement = announcement;
+    const offLevelCap = CharacterStatusService.onLevelCapReached((c) => {
+      if (c === character) announcement.show('notices.levelCap', { class: labels.className(c.classId), level: CharacterStatusService.levelCap(c) });
+    });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      offLevelCap();
+      announcement.clear();
+    });
     // quest notices: "Quest accepted / completed: <name>" (a loaded save announces nothing it already had)
     const accepted = new QuestAcceptWatcher(character);
     const questName = (id: string): string => t(`quests.${id}.name` as TranslationKey);
@@ -448,13 +498,80 @@ export class GameUIScene extends Phaser.Scene {
       this.leaveDialog = null;
       this.spotlightOverlay = null;
       this.banners = null;
+      this.announcement = null;
       this.itemNotifications = null;
       this.skillWindow = null;
+      this.shopWindow = null;
       this.autoWindow = null;
       this.touchControls = null;
       this.targetHud = null;
+      this.controlWindow?.forget();
+      this.controlWindow = null;
     });
     if (data.restore) this.restoreUi(data.restore);
+    // desktop, never chosen: the control selection comes first (above everything but the death screen)
+    if (needsControlChoice(this.touch, chosenControlScheme())) this.askControlScheme();
+  }
+
+  /**
+   * The first-time control selection (desktop only): modal, and the player cannot be fought while it is open. The
+   * choice is saved at once and never asked again; Settings changes it later.
+   */
+  private askControlScheme(): void {
+    const window = new ControlSchemeWindow(this, CONTROL_WINDOW_DEPTH, (scheme) => {
+      // (a conversation or a tutorial guide line that holds combat itself lets it go again)
+      if (!this.guideSuspended && !this.dialogueWindow?.isModal) this.gameScene()?.combat?.setSuspended(false);
+      setControlScheme(scheme);
+    });
+    this.controlWindow = window;
+    this.gameScene()?.combat?.setSuspended(true);
+    window.show();
+  }
+
+  /**
+   * Desktop, Keyboard Only: W A S D walk (held; the direction goes to GameScene.steer every frame - the joystick's own
+   * path) and Space is the action key (GameScene.touchAction: attack the locked monster, or talk to an NPC in reach).
+   * Nothing is read while typing, with Ctrl / Alt / Meta, in Mouse + Keyboard, or with a window, a conversation or a
+   * tutorial spotlight in front of the world. The keys let go when the game loses the keyboard.
+   */
+  private createKeyboardControls(): void {
+    const keys = this.moveKeys;
+    let actionEvent: KeyboardEvent | null = null;
+    const onDown = (e: KeyboardEvent): void => {
+      if (!usesKeyboardMovement(this.touch, getControlScheme()) || !isGameKey(e, document.activeElement as HTMLElement | null)) return;
+      if (keys.press(e.code) || e.code !== ACTION_KEY) return;
+      // (Phaser hands a frame's key events out again when another key arrives in the same frame: one press, one action)
+      if (e === actionEvent) return;
+      actionEvent = e;
+      e.preventDefault(); // Space never scrolls the page
+      if (!e.repeat && this.canUseHotbar()) this.gameScene()?.touchAction();
+    };
+    const onUp = (e: KeyboardEvent): void => keys.release(e.code);
+    const release = (): void => keys.clear();
+    this.input.keyboard?.on('keydown', onDown);
+    this.input.keyboard?.on('keyup', onUp);
+    this.game.events.on(Phaser.Core.Events.PAUSE, release);
+    this.game.events.on(Phaser.Core.Events.BLUR, release);
+    this.game.events.on(Phaser.Core.Events.HIDDEN, release);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.input.keyboard?.off('keydown', onDown);
+      this.input.keyboard?.off('keyup', onUp);
+      this.game.events.off(Phaser.Core.Events.PAUSE, release);
+      this.game.events.off(Phaser.Core.Events.BLUR, release);
+      this.game.events.off(Phaser.Core.Events.HIDDEN, release);
+      keys.clear();
+      if (this.keySteering) this.gameScene()?.steer(null);
+      this.keySteering = false;
+    });
+  }
+
+  /** Per frame (desktop): the held W A S D keys steer the character; they let go when the world is not in front. */
+  private updateKeyboardSteer(): void {
+    if (this.touch) return;
+    const want = usesKeyboardMovement(this.touch, getControlScheme()) && this.canUseHotbar() ? this.moveKeys.direction() : null;
+    if (!want && !this.keySteering) return;
+    this.keySteering = want !== null;
+    this.gameScene()?.steer(want);
   }
 
   /** After a rebuild: the windows, the conversation and the tutorial guide state as they were. */
@@ -472,6 +589,7 @@ export class GameUIScene extends Phaser.Scene {
       settings: () => this.settingsWindow?.show(),
     };
     for (const w of r.windows) open[w]();
+    if (r.shop) this.openShop(r.shop.id, r.shop.npcName);
     if (r.dialogue) this.dialogueWindow?.restore(r.dialogue);
   }
 
@@ -491,13 +609,20 @@ export class GameUIScene extends Phaser.Scene {
         },
         onSlot: (slot) => this.canUseHotbar() && this.useHotbarSlot(slot),
         onPotion: (key) => this.canUseHotbar() && this.usePotionSlot(key),
+        // a ground-targeted skill: hold to aim, drag, release to cast (GameScene owns the aim and its preview)
+        onAimStart: (slot) => (this.canUseHotbar() ? (this.gameScene()?.beginTouchAim(slot) ?? 'tap') : 'refused'),
+        onAimMove: (drag, overCancel) => this.gameScene()?.moveTouchAim(drag, overCancel),
+        onAimEnd: (cancelled) => this.gameScene()?.endTouchAim(cancelled),
       },
       TOUCH_DEPTH,
     );
     this.touchControls = controls;
     this.targetHud = new TargetHud(this, TOUCH_DEPTH);
     // the finger may be lifted while the game is paused (device turned) or in the background: let go of the joystick
-    const release = (): void => controls.release();
+    const release = (): void => {
+      controls.release();
+      controls.cancelAim();
+    };
     this.game.events.on(Phaser.Core.Events.PAUSE, release);
     this.game.events.on(Phaser.Core.Events.BLUR, release);
     this.game.events.on(Phaser.Core.Events.HIDDEN, release);
@@ -533,6 +658,7 @@ export class GameUIScene extends Phaser.Scene {
       scrollGuide: this.scrollGuide,
       autoGuide: this.autoGuide,
       guideSuspended: this.guideSuspended,
+      shop: this.shopWindow?.shopId ? { id: this.shopWindow.shopId, npcName: this.shopWindow.npcLabel } : null,
     };
     this.scene.restart({ characterId: this.character?.id, restore } satisfies GameUISceneData);
     return true;
@@ -543,8 +669,10 @@ export class GameUIScene extends Phaser.Scene {
   private updateHints(): void {
     const c = this.character;
     if (!c || !this.banners) return;
-    // mobile: the same hint in touch words (joystick to move, tap NPCs) with the joystick icon
-    this.banners.setPersistent('hint.clickToMove', 'hints.clickToMove', this.touch ? 'joystick' : 'mouse', showClickToMoveHint(QuestService.quest01(c).state, HintService.isDone(c, 'click_to_move')));
+    // mobile: the same hint in touch words (joystick to move, tap NPCs) with the joystick icon; desktop in Keyboard
+    // Only: in key words (W A S D, Space) with the key caps
+    const moveIcon = usesKeyboardMovement(this.touch, getControlScheme()) ? 'keys' : this.touch ? 'joystick' : 'mouse';
+    this.banners.setPersistent('hint.clickToMove', 'hints.clickToMove', moveIcon, showClickToMoveHint(QuestService.quest01(c).state, HintService.isDone(c, 'click_to_move')));
     this.banners.update();
   }
 
@@ -558,6 +686,7 @@ export class GameUIScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     if (this.relayoutWhenSafe()) return;
+    this.updateKeyboardSteer();
     this.updatePotionTraining();
     this.updateScrollTraining();
     this.updateLevelTutorials();
@@ -565,11 +694,14 @@ export class GameUIScene extends Phaser.Scene {
     this.deathOverlay?.update(delta);
     this.spotlightOverlay?.update(delta, this.spotlightTarget());
     this.itemNotifications?.update(delta);
+    this.announcement?.update(delta);
     this.statusWindow?.update();
     const game = this.gameScene();
     if (!this.hud || !game?.player) return;
     this.hud.updateCooldowns((id) => game.skillCooldown(id));
     this.touchControls?.update((id) => game.skillCooldown(id));
+    // the aim was dropped by the game (death, a window, a conversation): the held button lets go too
+    if (this.touchControls?.isAiming && !game.isTouchAiming) this.touchControls.cancelAim();
     // the action button shows what a tap does now: a speech bubble near an NPC to talk to, else the sword
     this.touchControls?.setActionMode(game.touchActionMode());
     this.targetHud?.set(this.isPlayerAlive() ? game.touchTarget() : null);
@@ -637,12 +769,18 @@ export class GameUIScene extends Phaser.Scene {
 
   /** Closes any open window (discarding pending changes). Returns true if something was closed. */
   closeWindows(): boolean {
+    // the first-time control selection closes only through a choice (Esc does nothing else meanwhile)
+    if (this.controlWindow?.isOpen) return true;
     if (this.assignWindow?.isOpen) {
       this.assignWindow.close();
       return true;
     }
     if (this.skillWindow?.isOpen) {
       this.skillWindow.close();
+      return true;
+    }
+    if (this.shopWindow?.isOpen) {
+      this.shopWindow.close();
       return true;
     }
     if (this.autoWindow?.isOpen) {
@@ -674,7 +812,7 @@ export class GameUIScene extends Phaser.Scene {
 
   /** Windows open only while the player may act: not in a conversation, not dying / dead, not asked to leave. */
   private canOpenWindows(): boolean {
-    return !this.leaveDialog?.isOpen && (this.gameScene()?.canPerform('openWindow') ?? true);
+    return !this.leaveDialog?.isOpen && !this.controlWindow?.isOpen && (this.gameScene()?.canPerform('openWindow') ?? true);
   }
 
   /** Leaving ends the session and unsaved progress is lost: asked first. */
@@ -729,6 +867,7 @@ export class GameUIScene extends Phaser.Scene {
 
   /** The control the current tutorial step points at (see spotlightTarget). */
   private stepTarget(): SpotlightTarget | null {
+    if (this.controlWindow?.isOpen) return null; // the first-time control selection is in front
     if (this.settingsWindow?.isOpen || this.leaveDialog?.isOpen || !this.isPlayerAlive()) return null;
     // the potion training points at controls while its own guide lines are open
     const potion = this.potionSpotlight();
@@ -943,7 +1082,7 @@ export class GameUIScene extends Phaser.Scene {
   }
 
   // -------------------------------------------------------------------------------------------
-  // Reach Level 10 tutorials (Tutorial Quest 07, after Roland's talk): 1) the SP potion onto W - Inventory button >
+  // Reach Level 10 tutorials (Tutorial Quest 07, after Roland's talk): 1) the SP potion onto E - Inventory button >
   // the potion > ASSIGN HOTKEY > CLOSE; 2) Auto Combat - its button > five settings panels, a Roland line each (click
   // it to go on) > START, which starts Auto Play and closes the window. Each is recorded once it is done.
   // -------------------------------------------------------------------------------------------
@@ -1054,7 +1193,7 @@ export class GameUIScene extends Phaser.Scene {
 
   /** The hotbar works only while the player may act and nothing else is in front of the world. */
   private canUseHotbar(): boolean {
-    const windows = [this.statusWindow, this.inventoryWindow, this.passiveWindow, this.settingsWindow, this.assignWindow, this.skillWindow, this.autoWindow];
+    const windows = [this.statusWindow, this.inventoryWindow, this.passiveWindow, this.settingsWindow, this.assignWindow, this.skillWindow, this.autoWindow, this.shopWindow];
     return this.canOpenWindows() && !this.spotlightOverlay?.isActive && !windows.some((w) => w?.isOpen);
   }
 
@@ -1063,7 +1202,7 @@ export class GameUIScene extends Phaser.Scene {
     return !this.canUseHotbar();
   }
 
-  /** Q / W: the potion on that slot (an empty slot does nothing). */
+  /** Q / E: the potion on that slot (an empty slot does nothing). */
   private usePotionSlot(key: PotionSlotKey): void {
     this.reportUse(this.gameScene()?.usePotionSlot(key) ?? null);
   }
@@ -1113,6 +1252,7 @@ export class GameUIScene extends Phaser.Scene {
     const w = this.statusWindow;
     if (!w) return;
     if (!w.isOpen) {
+      this.shopWindow?.close();
       if (this.inventoryWindow?.isOpen) this.inventoryWindow.close();
       if (this.passiveWindow?.isOpen) this.passiveWindow.close();
       this.skillWindow?.close();
@@ -1130,6 +1270,7 @@ export class GameUIScene extends Phaser.Scene {
     const w = this.inventoryWindow;
     if (!w) return;
     if (!w.isOpen) {
+      this.shopWindow?.close();
       if (this.statusWindow?.isOpen) this.statusWindow.close();
       if (this.passiveWindow?.isOpen) this.passiveWindow.close();
       this.skillWindow?.close();
@@ -1143,6 +1284,7 @@ export class GameUIScene extends Phaser.Scene {
     const w = this.autoWindow;
     if (!w) return;
     if (!w.isOpen) {
+      this.shopWindow?.close();
       if (this.statusWindow?.isOpen) this.statusWindow.close();
       if (this.inventoryWindow?.isOpen) this.inventoryWindow.close();
       if (this.passiveWindow?.isOpen) this.passiveWindow.close();
@@ -1161,6 +1303,7 @@ export class GameUIScene extends Phaser.Scene {
     const w = this.skillWindow;
     if (!w) return;
     if (!w.isOpen) {
+      this.shopWindow?.close();
       if (this.statusWindow?.isOpen) this.statusWindow.close();
       if (this.inventoryWindow?.isOpen) this.inventoryWindow.close();
       if (this.passiveWindow?.isOpen) this.passiveWindow.close();
@@ -1177,6 +1320,7 @@ export class GameUIScene extends Phaser.Scene {
     if (!w.isOpen && this.inventoryWindow?.isOpen) this.inventoryWindow.close();
     if (!w.isOpen) this.skillWindow?.close();
     if (!w.isOpen) this.autoWindow?.close();
+    if (!w.isOpen) this.shopWindow?.close();
     w.toggle();
   }
 
@@ -1185,6 +1329,22 @@ export class GameUIScene extends Phaser.Scene {
     const points = unspentPoints(character);
     this.hud?.setStatusPoints(points.status);
     this.hud?.setPassivePoints(points.passive);
+  }
+
+  get isShopOpen(): boolean {
+    return this.shopWindow?.isOpen ?? false;
+  }
+
+  /** Opens an NPC's shop (one modal window at a time: the others close first). */
+  openShop(shopId: ShopId, npcName: string): void {
+    const w = this.shopWindow;
+    if (!w || !this.canOpenWindows()) return;
+    this.statusWindow?.close();
+    this.inventoryWindow?.close();
+    this.passiveWindow?.close();
+    this.skillWindow?.close();
+    this.autoWindow?.close();
+    w.show(shopId, npcName);
   }
 
   get isSettingsOpen(): boolean {

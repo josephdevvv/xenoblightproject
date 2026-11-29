@@ -333,7 +333,7 @@ test('Power Strike raises Power Thrust\'s damage (+5 % per rank) - never a basic
   assert.deepEqual([skillsAffectedBy('singleTargetSkillDamagePercent'), skillsAffectedBy('healPercent')], [['drifter_lv1'], ['drifter_heal']]);
   // wiring: the hit and the heal read the character's passives
   const combat = read('src/combat/CombatSystem.ts');
-  assert.match(combat, /const damage = attackDamage\(h\.attack, result\.damage, passiveSkillModifiers\(this\.character\.passives\)\);\s*if \(!target\.takeDamage\(damage\)\) return;/);
+  assert.match(combat, /const rolled = attackDamage\(h\.attack, result\.damage, passiveSkillModifiers\(this\.character\.passives\)\);\s*const damage = basicDamage \? [^\n]* : rolled;\s*if \(!target\.takeDamage\(damage\)\) return;/);
   assert.match(combat, /this\.numbers\.show\(w\.x, top, String\(damage\)/, 'the number shown is the damage dealt');
   assert.match(read('src/scenes/GameScene.ts'), /skillHealAmount\(def, maxHp, passiveSkillModifiers\(this\.character\.passives\)\)/);
 });

@@ -1,5 +1,7 @@
+import golden from '../../public/assets/world/portal/golden/portal_animation.json';
 import type { CharacterData } from '../data/CharacterData';
 import type { Point } from '../core/types';
+import { placed, savedPortalPlacement } from './maps/EntityPlacements';
 
 /**
  * Portals - data + pure rules + the one place that changes their state, unit-tested. A portal is hidden until
@@ -18,8 +20,12 @@ export interface PortalDefinition {
   mapId: string;
   /** The tile it stands on (its foot is the tile centre). Not blocking: the player walks up to it. */
   tile: { col: number; row: number };
-  /** A looping animation: `frames` square cells of `size` px side by side in one sheet. */
-  art: { key: string; url: string; size: number; frames: number; frameRate: number };
+  /** Which way the gate faces (its art): see portalFacingAcross. */
+  facing: PortalFacing;
+  /** Drawn mirrored (Flip X): set when it was placed that way in the map editor (maps/EntityPlacements). */
+  mirror?: boolean;
+  /** Its art for that facing: the looping animation (`frames` cells of `width` x `height` px in one sheet) and the summon clip. */
+  art: PortalArt;
   /** Where it leads: a tile, on `mapId` (another map) or on its own map when absent. */
   destination: { mapId?: string; col: number; row: number };
   /** Always open (a plain way between maps): shown without an arrow, nothing to unlock, nothing saved. */
@@ -27,16 +33,73 @@ export interface PortalDefinition {
 }
 
 /**
- * The portal art (PixelLab): a 12-frame seamless loop of the 64 x 64 portal - the blue light pillar swirling in its
- * gray stone ring - as one 768 x 64 sheet. Both portals use it.
+ * The Golden Warp Portal (supplied pack Xenoblight_Golden_Warp_Portal_SE_SW_64x128, copied unchanged into
+ * public/assets/world/portal/golden/): a tall golden gate, cells 64 wide x 128 high, in two facings - SE and SW (SW
+ * is the exact mirror of SE). Each has two clips, read from the pack's own animation metadata (cell size, frame
+ * counts, per-frame durations, ground anchor - never assumed here):
+ *   loop     12 frames x 90 ms, seamless - the open gate
+ *   opening  14 frames (75 / 65 ... / 90 ms), played once when the gate appears, then the loop (`summon` here)
+ *
+ * Ground anchor: the pixel of the cell that stands on the ground point (SE 30, 118 / SW 33, 118).
  */
-export const PORTAL_ART = {
-  key: 'world.portal.loop',
-  url: 'assets/world/portal/portal_loop_64x12.png',
-  size: 64,
-  frames: 12,
-  frameRate: 10,
-} as const;
+export type PortalFacing = 'SE' | 'SW';
+
+export interface PortalClip {
+  /** Texture key. */
+  key: string;
+  url: string;
+  frames: number;
+  /** ms per frame, in order. */
+  frameDurationsMs: readonly number[];
+  loop: boolean;
+}
+
+export interface PortalArt extends PortalClip {
+  facing: PortalFacing;
+  /** Cell size (px): every frame of both clips. */
+  width: number;
+  height: number;
+  /** Frames per second of the loop (its frames all last the same). */
+  frameRate: number;
+  /** The cell pixel on the ground point. */
+  anchor: { x: number; y: number };
+  /** Played once when the gate appears (the pack's "opening"). */
+  summon: PortalClip;
+}
+
+const GOLDEN_BASE = 'assets/world/portal/golden/';
+
+function goldenPortalArt(facing: PortalFacing, direction: keyof typeof golden.directions): PortalArt {
+  const tag = facing.toLowerCase();
+  const meta = golden.directions[direction];
+  const clip = (name: 'loop' | 'opening'): PortalClip => {
+    const c = meta.actions[name];
+    return { key: `world.portal.golden.${tag}.${name}`, url: `${GOLDEN_BASE}golden_portal_${tag}_${name}_${c.frame_count}f.png`, frames: c.frame_count, frameDurationsMs: c.durations_ms, loop: c.loop };
+  };
+  const loop = clip('loop');
+  return { ...loop, facing, width: golden.frame_size[0]!, height: golden.frame_size[1]!, frameRate: 1000 / loop.frameDurationsMs[0]!, anchor: { x: meta.anchor_px[0]!, y: meta.anchor_px[1]! }, summon: clip('opening') };
+}
+
+/** Both facings, registered for every portal placement (present and future). */
+export const PORTAL_ART: Readonly<Record<PortalFacing, PortalArt>> = {
+  SE: goldenPortalArt('SE', 'south_east'),
+  SW: goldenPortalArt('SW', 'south_west'),
+};
+
+/**
+ * The facing for a gate that stands across a way running along one tile axis: its face is then seen from that way.
+ *   a way along the ROWS (the column stays the same; +row = down-left on screen)  -> SE
+ *   a way along the COLUMNS (the row stays the same; +col = down-right on screen) -> SW
+ * Only the front was drawn, so a gate approached from the far side (from up-right / up-left) uses the same art.
+ */
+export function portalFacingAcross(way: 'rows' | 'columns'): PortalFacing {
+  return way === 'rows' ? 'SE' : 'SW';
+}
+
+/** Every texture a portal needs (its loop and its summon clip). */
+export function portalSheets(art: PortalArt): { key: string; url: string; width: number; height: number }[] {
+  return [art, art.summon].map((c) => ({ key: c.key, url: c.url, width: art.width, height: art.height }));
+}
 
 export const PORTALS = {
   /** Dawnkeep's gate: opened by Sonny ("Roland sent me"); leads just inside Dawnkeep's main gate. */
@@ -44,7 +107,9 @@ export const PORTALS = {
     id: 'dawnkeep_gate',
     mapId: 'ashen_crossroads',
     tile: { col: 14, row: 3 },
-    art: PORTAL_ART,
+    // at the top of the north road (column 14, walked up along the rows): the gate stands across it
+    facing: portalFacingAcross('rows'),
+    art: PORTAL_ART[portalFacingAcross('rows')],
     destination: { mapId: 'dawnkeep', col: 47, row: 86 },
   },
   /** The way back: right outside Dawnkeep's gate, to the road just below the Ashen gate portal. */
@@ -52,7 +117,9 @@ export const PORTALS = {
     id: 'dawnkeep_exit',
     mapId: 'dawnkeep',
     tile: { col: 47, row: 91 },
-    art: PORTAL_ART,
+    // outside the main gate, on the gate road (column 47, along the rows)
+    facing: portalFacingAcross('rows'),
+    art: PORTAL_ART[portalFacingAcross('rows')],
     destination: { mapId: 'ashen_crossroads', col: 14, row: 5 },
     alwaysOpen: true,
   },
@@ -61,6 +128,15 @@ export const PORTALS = {
 const ALWAYS_OPEN = new Set<string>(Object.values(PORTALS as Record<string, PortalDefinition>).filter((p) => p.alwaysOpen).map((p) => p.id));
 
 export type PortalId = keyof typeof PORTALS;
+
+/**
+ * The portal of a map, standing where it is placed: on the tile of its definition, or where the map editor put it
+ * (tile and mirror only - maps/EntityPlacements; its id, art and destination are the definition's).
+ */
+export function portalOnMap(mapId: string): PortalDefinition | undefined {
+  const portal = (Object.values(PORTALS) as PortalDefinition[]).find((p) => p.mapId === mapId);
+  return portal && placed(portal, savedPortalPlacement(mapId, portal.id));
+}
 
 /** Tile centre of a tile (where things stand). */
 /**

@@ -2,10 +2,12 @@ import Phaser from 'phaser';
 import type { TileBox } from '../world/structures/StructureLayer';
 import { actionDirectionFromGroundVector, directionFromGroundVector, type ActionDirection, type Direction } from '../core/Direction';
 import type { Point } from '../core/types';
-import type { PlayerAttackClip } from '../combat/WeaponAttackClip';
+import type { PlayerActionClip } from '../combat/WeaponAttackClip';
 import type { CharacterView } from '../characters/CharacterView';
 import type { IsometricMap } from '../world/IsometricMap';
 import { Pathfinder } from '../world/navigation/Pathfinder';
+import { TileOccupancy, WalkerCollision } from '../world/navigation/Occupancy';
+import { PathFollower } from './PathFollower';
 import { PlayerMovement } from './PlayerMovement';
 
 export const PLAYER_MOVEMENT = {
@@ -28,17 +30,14 @@ export interface PlayerActionAnimations {
   /**
    * Returns true when it played an animation for the action. `timeScale`: playback speed (attacks follow ASPD).
    * `attackClip`: which attack animation a swing plays (Unarmed Punch with an empty weapon slot) - the same clip the
-   * combat system timed the hit on.
+   * combat system timed the hit on; for a cast, the shared cast clip of the weapon in hand.
    */
-  play(action: PlayerAction, facing: ActionDirection, timeScale?: number, attackClip?: PlayerAttackClip): boolean;
+  play(action: PlayerAction, facing: ActionDirection, timeScale?: number, attackClip?: PlayerActionClip): boolean;
   /** Stops every action clip (interrupted attack, death, respawn). */
   reset?(): void;
 }
 
 const NO_ACTION_ANIMATIONS: PlayerActionAnimations = { play: () => false };
-
-/** A blocked path (no progress for this long) is abandoned. */
-const STUCK_MS = 400;
 
 /**
  * Central player controller: input -> movement (tile space) -> view (world space) -> animator.
@@ -51,20 +50,27 @@ export class PlayerController {
   private readonly pathfinder: Pathfinder;
   private facing: Direction = 'S';
   private state: MovementState = 'idle';
-  /** Click-to-move waypoints (tile space); empty when not following a path. */
-  private path: Point[] = [];
-  private stuckMs = 0;
+  /** Click-to-move: the path and its re-planning around monsters / NPCs that step into the way. */
+  private readonly follower: PathFollower;
+  /** The map's collision plus the tiles living monsters and NPCs stand on (movement and pathfinding alike). */
+  readonly collision: WalkerCollision;
   /** Mobile joystick: a ground unit direction while held (it wins over a path while it lasts). */
   private steering: Point | null = null;
+  /** Held in place by an attack swing (CombatSystem): a path or the joystick is kept and followed when it lets go. */
+  private held = false;
   actions: PlayerActionAnimations = NO_ACTION_ANIMATIONS;
 
   constructor(
     private readonly map: IsometricMap,
     readonly view: CharacterView,
     spawn: Point,
+    /** Tiles of living monsters and NPCs (the scene sets them every frame); none = only the map collides. */
+    occupancy: TileOccupancy = new TileOccupancy(map.layout.cols),
   ) {
-    this.movement = new PlayerMovement(spawn, map, PLAYER_MOVEMENT);
-    this.pathfinder = new Pathfinder(map.layout, { radius: PLAYER_MOVEMENT.radius });
+    this.collision = new WalkerCollision(map.layout, occupancy, () => this.getFootprint());
+    this.movement = new PlayerMovement(spawn, this.collision, PLAYER_MOVEMENT);
+    this.pathfinder = new Pathfinder(this.collision, { radius: PLAYER_MOVEMENT.radius });
+    this.follower = new PathFollower(this.movement, this.pathfinder, this.collision, PLAYER_MOVEMENT.speed);
     this.syncView();
   }
 
@@ -73,7 +79,13 @@ export class PlayerController {
    * steers directly (with the same collision and speed) and wins over a path while it is held.
    */
   update(deltaMs: number): void {
-    const moved = this.steering ? this.steerStep(deltaMs) : this.path.length > 0 && this.followPath(deltaMs);
+    // held (an attack swing is playing): no step and no turn - what was asked for waits, nothing is dropped
+    if (this.held) {
+      this.state = 'idle';
+      this.syncView();
+      return;
+    }
+    const moved = this.steering ? this.steerStep(deltaMs) : this.followPath(deltaMs);
     this.state = moved ? 'walk' : 'idle';
 
     this.syncView();
@@ -81,14 +93,12 @@ export class PlayerController {
 
   /** Walks to a point (tile space) along a found path. Returns false when there is no way there. */
   moveTo(goal: Point): boolean {
-    const path = this.pathfinder.findPath(this.movement.position, goal);
-    if (!path || path.length === 0) {
-      this.stopPath();
-      return false;
-    }
-    this.path = path;
-    this.stuckMs = 0;
-    return true;
+    return this.follower.moveTo(goal);
+  }
+
+  /** Could the player stand on this tile's centre now (map collision, monsters and NPCs)? */
+  canStandOn(col: number, row: number): boolean {
+    return this.pathfinder.standable(col, row);
   }
 
   /** Mobile joystick: walk in a ground (tile-space) unit direction until it is let go (null). */
@@ -100,6 +110,20 @@ export class PlayerController {
     return this.steering !== null;
   }
 
+  /**
+   * The attack animation lock: while held the character stands where it is (idle at once, so the swing's clip is
+   * never handed back to the walk cycle); a path or joystick direction given meanwhile is kept and followed as soon
+   * as the hold ends.
+   */
+  hold(on: boolean): void {
+    this.held = on;
+    if (on) this.state = 'idle';
+  }
+
+  isHeld(): boolean {
+    return this.held;
+  }
+
   private steerStep(deltaMs: number): boolean {
     const dir = this.steering!;
     const d = directionFromGroundVector(dir.x, dir.y);
@@ -108,12 +132,11 @@ export class PlayerController {
   }
 
   stopPath(): void {
-    this.path = [];
-    this.stuckMs = 0;
+    this.follower.stop();
   }
 
   hasPath(): boolean {
-    return this.path.length > 0;
+    return this.follower.hasPath();
   }
 
   /** Turns the (standing) character towards a tile-space point. */
@@ -136,6 +159,16 @@ export class PlayerController {
     this.syncView();
   }
 
+  /**
+   * Moves the player to a point without touching its path or the joystick (a skill's leap, step by step): the
+   * caller has checked the way; collision is not applied here.
+   */
+  place(p: Point): void {
+    this.movement.position.x = p.x;
+    this.movement.position.y = p.y;
+    this.syncView();
+  }
+
   /** Puts the player on a point at once (respawn). */
   teleport(p: Point): void {
     this.stopPath();
@@ -147,33 +180,10 @@ export class PlayerController {
   }
 
   private followPath(deltaMs: number): boolean {
-    const dt = deltaMs / 1000;
-    const pos = this.movement.position;
-    let next = this.path[0];
-    let dx = next.x - pos.x;
-    let dy = next.y - pos.y;
-    let dist = Math.hypot(dx, dy);
-    while (dist < 0.02 && this.path.length) {
-      this.path.shift();
-      if (!this.path.length) return false;
-      next = this.path[0];
-      dx = next.x - pos.x;
-      dy = next.y - pos.y;
-      dist = Math.hypot(dx, dy);
-    }
-    const stepLength = PLAYER_MOVEMENT.speed * dt;
-    // last bit: a shorter step lands exactly on the waypoint instead of overshooting it
-    const scale = dist < stepLength ? dist / stepLength : 1;
-    const moved = this.movement.step({ x: dx / dist, y: dy / dist }, dt, scale);
-    const d = directionFromGroundVector(dx, dy);
+    const { moved, direction } = this.follower.update(deltaMs);
+    const d = direction ? directionFromGroundVector(direction.x, direction.y) : null;
     if (d) this.facing = d;
-    if (!moved) {
-      this.stuckMs += deltaMs;
-      if (this.stuckMs > STUCK_MS) this.stopPath();
-      return false;
-    }
-    this.stuckMs = 0;
-    return true;
+    return moved;
   }
 
   /** Position in continuous tile space. */

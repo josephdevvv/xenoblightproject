@@ -1,0 +1,15 @@
+{
+ "id": "ashen_monument",
+ "category": "landmark",
+ "footprint": {
+  "w": 3,
+  "h": 3
+ },
+ "anchor": {
+  "x": 112,
+  "y": 168
+ },
+ "depth": {
+  "fade": false
+ }
+}

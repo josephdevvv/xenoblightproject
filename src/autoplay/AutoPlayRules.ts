@@ -74,9 +74,15 @@ export function chooseTarget<T>(q: TargetQuery<T>): AutoCandidate<T> | null {
  * healing is a recovery option), learned; ordered by `skillOrder`, the rest in hotbar order. Switched-off skills are
  * still listed here (the window shows them); the controller leaves them out.
  */
+/** Skills Auto Combat uses by itself from the hotbar: attack skills (the Drifter's, a class's weapon skills) and buffs. Heals are the recovery option's. */
+export function isAutoSkill(id: SkillId): boolean {
+  const kind = SKILL_DEFINITIONS[id].kind;
+  return kind === 'attack' || kind === 'weapon' || kind === 'buff';
+}
+
 export function autoSkillList(hotbar: HotbarState, learned: (id: SkillId) => boolean, settings: AutoPlaySettings): SkillId[] {
   const onBar: SkillId[] = [];
-  for (const e of hotbar) if (e?.type === 'skill' && isSkillId(e.skillId) && SKILL_DEFINITIONS[e.skillId].kind === 'attack' && !onBar.includes(e.skillId)) onBar.push(e.skillId);
+  for (const e of hotbar) if (e?.type === 'skill' && isSkillId(e.skillId) && isAutoSkill(e.skillId) && !onBar.includes(e.skillId)) onBar.push(e.skillId);
   const rank = (id: SkillId): number => {
     const i = settings.skillOrder.indexOf(id);
     return i < 0 ? settings.skillOrder.length + onBar.indexOf(id) : i;

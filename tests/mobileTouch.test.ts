@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import { canvasRendering, detectTouchMode } from '../src/platform/DeviceMode';
 import { inCircle, joystickState, screenToGround, slotOfButton, TOUCH, touchLayout, type Circle } from '../src/ui/touch/TouchLayout';
-import { chooseTouchTarget, TOUCH_TARGET_RANGE } from '../src/combat/TouchTargeting';
+import { chooseTouchTarget, TARGET_LOCK_RANGE } from '../src/combat/TouchTargeting';
 import { hpFillWidth, targetHudLayout } from '../src/ui/touch/TargetHudLayout';
 import { touchAutoButtonRect } from '../src/ui/hud/HotbarLayout';
 import { BANNER_ICONS } from '../src/ui/tutorial/HintBannerLayout';
@@ -76,7 +76,7 @@ test('touch layout: joystick bottom-left, sword + four hotkeys + tab bottom-righ
   }
   // the centre stays free: nothing of the controls within the middle third of the screen width above the bottom quarter
   for (const [name, c] of all) assert.ok(!(c.x + c.r > GAME_WIDTH / 3 && c.x - c.r < (GAME_WIDTH * 2) / 3 && c.y - c.r < GAME_HEIGHT * 0.75), `${name} keeps the centre free`);
-  // potions: as in the reference, a little smaller than the hotkeys; the same row, HP (red, Q) left of SP (blue, W), above the EXP bar
+  // potions: as in the reference, a little smaller than the hotkeys; the same row, HP (red, Q) left of SP (blue, E), above the EXP bar
   const { hp, sp } = L.potions;
   assert.ok(hp.r < L.slots[0].r && hp.r >= 24, 'finger-sized');
   assert.equal(sp.r, hp.r);
@@ -110,7 +110,7 @@ test('joystick: a dead zone, the knob clamped to the base, the screen direction 
     assert.ok(Math.abs(Math.hypot(screenToGround(d).x, screenToGround(d).y) - 1) < 1e-9, 'unit length (full speed)');
 });
 
-test('mobile targeting: nearest living monster within 3 tiles; kept while valid; dropped when dead or out of range; a fight wins', () => {
+test('target lock (mobile and Keyboard Only): nearest living monster within 8 tiles; kept while valid; dropped when dead or out of range; a fight wins', () => {
   type M = { id: string };
   const a: M = { id: 'a' };
   const b: M = { id: 'b' };
@@ -121,13 +121,16 @@ test('mobile targeting: nearest living monster within 3 tiles; kept while valid;
     { ref: b, position: { x: 0, y: pb }, alive: true },
     { ref: c, position: { x: 9, y: 9 }, alive: true },
   ];
-  assert.equal(TOUCH_TARGET_RANGE, 3);
+  assert.equal(TARGET_LOCK_RANGE, 8);
   assert.equal(chooseTouchTarget<M>(null, null, list(2.5, 1.5), me), b, 'the nearest');
   assert.equal(chooseTouchTarget<M>(a, null, list(2.5, 1.5), me), a, 'the current one stays while valid (no flicker)');
-  assert.equal(chooseTouchTarget<M>(a, null, list(3.2, 1.5), me), b, 'out of range: dropped, the nearest taken');
+  assert.equal(chooseTouchTarget<M>(a, null, list(7.9, 1.5), me), a, 'kept anywhere inside the 8 tiles, a nearer one or not');
+  assert.equal(chooseTouchTarget<M>(null, null, list(7.9, 8.5), me), a, 'acquired up to 8 tiles away');
+  assert.equal(chooseTouchTarget<M>(a, null, list(8.2, 1.5), me), b, 'out of range: dropped, the nearest taken');
   assert.equal(chooseTouchTarget<M>(a, null, list(1, 2, false), me), b, 'dead: dropped');
-  assert.equal(chooseTouchTarget<M>(null, null, list(4, 5), me), null, 'none within 3 tiles');
-  assert.equal(chooseTouchTarget<M>(b, c, list(1, 1), me), c, 'the monster being fought, even beyond 3 tiles');
+  assert.equal(chooseTouchTarget<M>(a, null, list(1, 2).slice(1), me), b, 'gone from the map: dropped');
+  assert.equal(chooseTouchTarget<M>(null, null, list(8.5, 9), me), null, 'none within 8 tiles');
+  assert.equal(chooseTouchTarget<M>(b, c, list(1, 1), me), c, 'the monster being fought, even beyond 8 tiles');
   assert.equal(chooseTouchTarget<M>(null, a, list(1, 1, false), me), b, 'a dead fight target is not kept');
 });
 
@@ -202,11 +205,12 @@ test('mobile wiring: decided once, landscape before the game exists, several fin
   assert.match(ui, /\(this\.touchControls \?\? this\.hud\)\?\.potionZones\[flash\]/, 'the potion spotlight finds the HP button on mobile');
   assert.match(ui, /this\.game\.events\.on\(Phaser\.Core\.Events\.PAUSE, release\)/, 'the joystick lets go when the game pauses');
   const game = read('src/scenes/GameScene.ts');
-  assert.match(game, /if \(this\.touch\) this\.updateTouch\(alive\);/);
-  assert.match(game, /if \(this\.touch\) \{\n\s+const m = this\.touchSelection;\n\s+if \(!m \|\| !m\.isAlive\(\)\) notify\('notifications\.noTarget'\);/, 'a target skill goes off on the selected monster');
+  assert.match(game, /if \(this\.targetLockOn\(\)\) this\.updateTouch\(alive\);/);
+  assert.match(game, /return usesTargetLock\(this\.touch, getControlScheme\(\)\);/, 'the lock always runs on mobile');
+  assert.match(game, /const flow = castFlow\(type, this\.targetLockOn\(\) \? 'lock' : 'pointer'\);\n\s+if \(flow === 'locked_monster' \|\| flow === 'locked_tile'\) \{\n(?:\s+\/\/[^\n]*\n)*\s+const m = this\.touchSelection;\n\s+(?:\/\/[^\n]*\n\s+)?const cast = resolveLockedCast\(skillAim\(def, mods\), m \? \{ ref: m, position: m\.position, alive: m\.isAlive\(\) \} : null, this\.player\.getTilePosition\(\)\);\n\s+if \(!cast\.ok\) notify\(cast\.problem === 'outOfRange' \? 'notifications\.outOfRange' : 'notifications\.noTarget'\);/, 'a target skill goes off on the selected monster');
   assert.match(game, /this\.combat\.attack\(m\);\n\s+return true;/, 'the sword uses the normal attack');
   const player = read('src/player/PlayerController.ts');
-  assert.match(player, /const moved = this\.steering \? this\.steerStep\(deltaMs\) : this\.path\.length > 0 && this\.followPath\(deltaMs\);/);
+  assert.match(player, /const moved = this\.steering \? this\.steerStep\(deltaMs\) : this\.followPath\(deltaMs\);/);
   // the touch controls use the hotbar's own icons, quantities and cooldown sweep (no new potion art)
   const controls = read('src/ui/touch/TouchControls.ts');
   assert.match(controls, /entryIcon\(e\)/);
@@ -267,7 +271,7 @@ test('mobile resizing wiring: created at the screen\'s shape, resized on viewpor
   assert.match(ui, /this\.scene\.restart\(\{ characterId: this\.character\?\.id, restore \}/);
   assert.match(read('src/scenes/CharacterCreationScene.ts'), /keepCentered\(this, \{ width: GAME_WIDTH, height: GAME_HEIGHT \}, \{ fitSafe: true \}\);/);
   assert.match(read('src/scenes/MainMenuScene.ts'), /keepCentered\(this, \{ width: this\.scale\.width, height: this\.scale\.height \}\);/);
-  assert.match(read('src/world/AtmosphereEffects.ts'), /setDisplaySize\(scene\.scale\.width, scene\.scale\.height\)/, 'the vignette covers any view');
+  assert.match(read('src/world/AtmosphereEffects.ts'), /setDisplaySize\(scene\.scale\.width \/ zoom, scene\.scale\.height \/ zoom\)/, 'the vignette covers any view (at any camera zoom)');
   assert.doesNotMatch(read('src/ui/LoadingScreen.ts'), /GAME_WIDTH|GAME_HEIGHT/);
   assert.doesNotMatch(read('src/scenes/BootScene.ts'), /GAME_WIDTH|GAME_HEIGHT/);
 });

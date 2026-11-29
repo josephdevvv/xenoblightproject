@@ -7,10 +7,12 @@ import { isSkillId, type SkillId } from '../skills/SkillDefinitions';
  * bonuses: InventoryState / InventoryService. Names and descriptions are translated
  * texts under `items.<id>` in src/i18n (labels.itemName / labels.itemDescription).
  */
-export const ITEM_CATEGORIES = ['equipment', 'consumable', 'skill_scroll'] as const;
+/** skill_tome: a class skill's tome (sold by class masters); what using one does is not decided yet - it only exists. */
+export const ITEM_CATEGORIES = ['equipment', 'consumable', 'skill_scroll', 'skill_tome'] as const;
 export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
 
-export const WEAPON_TYPES = ['dagger'] as const;
+/** dagger: the Drifter's. greatsword / sword_shield: the Vanguard's two weapon sets. */
+export const WEAPON_TYPES = ['dagger', 'greatsword', 'sword_shield'] as const;
 export type WeaponType = (typeof WEAPON_TYPES)[number];
 
 /** Attack bonuses of a piece of equipment: plain amounts to ADD while it is worn (never multipliers). */
@@ -54,6 +56,8 @@ export interface ItemDefinition {
   use?: Readonly<ItemUseEffect>;
   /** Skill scrolls only: the skill one use teaches (for good; the scroll is used up). */
   teaches?: SkillId;
+  /** Skill tomes only: the skill the tome belongs to (it does not teach it yet - learning comes separately). */
+  tomeOf?: SkillId;
 }
 
 /** Problems of one definition, empty when it is valid. */
@@ -70,7 +74,7 @@ function validUse(use: Readonly<ItemUseEffect> | undefined): boolean {
 /** Most of one stackable item in one bag slot (consumables); anything else is one per slot. */
 export const MAX_STACK = 99;
 
-/** How many of an item fit in one bag slot: 99 when stackable (consumables), else 1 (equipment, skill scrolls). */
+/** How many of an item fit in one bag slot: 99 when stackable (consumables), else 1 (equipment, skill scrolls, tomes). */
 export function stackLimit(def: Pick<ItemDefinition, 'stackable'>): number {
   return def.stackable ? MAX_STACK : 1;
 }
@@ -87,6 +91,8 @@ export function itemProblems(d: ItemDefinition): string[] {
   for (const [key, value] of Object.entries({ ...d.bonuses, ...d.additionalStats })) if (!Number.isFinite(value)) out.push(`${key}: ${value}`);
   if (d.category === 'equipment' && d.stackable) out.push('equipment does not stack');
   if (d.category === 'skill_scroll' && d.stackable) out.push('skill scrolls do not stack');
+  if (d.category === 'skill_tome' ? !isSkillId(d.tomeOf) : d.tomeOf !== undefined) out.push(`tomeOf: ${d.tomeOf}`);
+  if (d.category === 'skill_tome' && d.stackable) out.push('skill tomes do not stack');
   if (!d.icon.url || d.icon.width < 1 || d.icon.height < 1) out.push('icon');
   return out;
 }

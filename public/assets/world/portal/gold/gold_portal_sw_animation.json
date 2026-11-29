@@ -1,0 +1,53 @@
+{
+  "asset": "gold_warp_portal",
+  "direction": "south_west",
+  "cell": [
+    64,
+    64
+  ],
+  "anchor_px": [
+    32,
+    58
+  ],
+  "pixel_lab_renderer": "pixelart_workbench",
+  "on_summon_end": "loop",
+  "clips": {
+    "summon": {
+      "count": 12,
+      "duration_ms": [
+        90,
+        75,
+        75,
+        75,
+        75,
+        75,
+        105,
+        70,
+        70,
+        70,
+        85,
+        105
+      ],
+      "loop": false,
+      "sheet": "summon/gold_portal_sw_summon_12f.png",
+      "frame_folder": "summon/frames"
+    },
+    "loop": {
+      "count": 8,
+      "duration_ms": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": true,
+      "sheet": "loop/gold_portal_sw_loop_8f.png",
+      "frame_folder": "loop/frames"
+    }
+  },
+  "mirrored_from": "south_east"
+}

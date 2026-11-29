@@ -1,0 +1,12 @@
+{
+ "id": "ashen_rubble_mound_d",
+ "category": "prop",
+ "footprint": {
+  "w": 2,
+  "h": 2
+ },
+ "anchor": {
+  "x": 66,
+  "y": 77
+ }
+}

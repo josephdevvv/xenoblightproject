@@ -67,7 +67,7 @@ test('SP potion use: 30 % of max SP rounded like Heal, capped at max; refused at
   assert.equal(useProblem(HP, { ...ctx, hp: 50, sp: 23 }), null, 'full SP does not matter for an HP potion');
 });
 
-test('SP potion: USE + ASSIGN HOTKEY in the item panel; goes on W (never Q), replaces, nothing used up; saved', () => {
+test('SP potion: USE + ASSIGN HOTKEY in the item panel; goes on E (never Q), replaces, nothing used up; saved', () => {
   withoutStorage(() => {
     const c = newCharacter('Alpha');
     assert.equal(InventoryService.grantOnce(c, { grantId: 't:sp', itemId: SP, quantity: 3 }), null);

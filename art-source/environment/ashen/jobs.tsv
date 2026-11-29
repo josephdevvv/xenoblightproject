@@ -1,0 +1,42 @@
+name	job_id	tool	canvas	cost	note
+house_stone_a	2a4d896e-570b-437c-8ae2-784b0b802436	create_image_pro	256x240	10	enterable stone house 4x3, door in the front-right wall
+house_small_a	ef2e7f78-25d5-40c9-9085-f2549e466f29	create_image_pro	224x224	10	enterable cottage 3x3, door front-left, gap front-right
+wall_low	efbb9231-b329-4644-a61a-eba715412c2c	create_image_pro	128x112	10	low ruined wall, 3 tiles along x (4 candidates)
+rubble	7c471c52-fdd9-48dd-9d5a-1fdadcd0d973	create_image_pro	64x64	10	rubble pile 1x1 (16 candidates)
+house_timber_a	e71923be-2ccd-4d69-ab34-5b5ab27e973b	create_image_pro	288x272	15	enterable half-timbered house 4x4, door in the front-left wall
+hall_stone_a	5cf42e17-a530-4b2a-8cb0-9b35c4d23551	create_image_pro	320x288	15	enterable stone hall 5x4, door front-left, gap front-right
+collapsed_house_a	a6a09f52-8d10-4520-99ea-4c583bd7e642	create_image_pro	224x208	10	sealed collapsed stone house 3x3
+collapsed_hall_a	57c2db46-9d31-4226-899e-23097dcf441c	create_image_pro	256x224	10	sealed collapsed timber hall 4x3
+wall_tall	9001d9b8-0084-4394-889e-f724109fb60c	create_image_pro	128x160	15	tall ruined wall stepping down, 3 tiles (4 candidates)
+wall_mid	00ddd72d-92ba-4b12-ae4b-7ca8f3bf484d	create_image_pro	96x112	10	chest-high ruined wall, 2 tiles (4 candidates)
+arch	57a3cc39-9feb-4224-adec-dfbd0dbc3823	create_image_pro	112x128	10	broken walk-through archway (4 candidates)
+gate_tower	b5295fd0-3092-4d93-b8d0-ba9007eb5866	create_image_pro	80x128	10	gate tower stump 1x1 (4 candidates)
+dead_tree	b4415dd0-0730-491b-a851-cab729247e32	create_image_pro	96x128	10	dead tree (4 candidates)
+burnt_tree	346941e1-61d4-4d30-bcb7-cf30c3ae4125	create_image_pro	96x128	10	burnt tree (4 candidates)
+rock	59f99f38-42fd-46c0-a3dc-ff9b47b36909	create_image_pro	64x64	10	boulder 1x1 (16 candidates)
+supplies	92f750fd-a216-43aa-bacb-11e9e4bb699e	create_image_pro	64x64	10	crates / barrels / sacks 1x1 (16 candidates)
+cart	c33c3870-53fb-45bb-9c90-d16166180b17	create_image_pro	128x96	10	broken cart 2x1 (4 candidates)
+fence	ffefefbe-afe7-4de3-aa7e-74a73bf1f12d	create_image_pro	64x64	10	broken fence section 1x1 (16 candidates)
+sign	5110daee-bb8b-46a3-8f32-4b6ae0a5b2db	create_image_pro	64x64	10	signpost 1x1 (16 candidates)
+grave	7e398d54-aa39-4fbe-9955-a695edfe0492	create_image_pro	48x48	10	gravestone 1x1 (25 candidates)
+pillar	1ced4250-9371-4bec-b210-0d02d46d73a0	create_image_pro	64x112	10	broken column 1x1 (4 candidates)
+statue	d40ff655-63ac-4abd-9f35-62fdbdda7a29	create_image_pro	64x112	10	broken statue 1x1 (4 candidates)
+fallen_column	ed7bc7f5-78d1-4d27-bcc9-5e48dce66687	create_image_pro	128x96	10	fallen column 2x1 (4 candidates)
+brazier	76ee393b-ccda-4b9c-a5fc-2b509ab39473	create_image_pro	64x64	10	brazier 1x1 (16 candidates)
+shrine	c374c305-1a9b-4e7b-af38-e481b28a74a0	create_image_pro	80x112	10	wayside shrine 1x1 (4 candidates)
+monument	083a81db-0794-497e-ae51-d86e55c3745d	create_image_pro	224x224	10	toppled monument 3x3
+bell_tower	b2022a68-a007-4498-b9d3-e1f37c0afa6c	create_image_pro	160x256	10	bell tower 2x2
+clutter	7dab63f6-f5b3-4b2b-95b8-38ba3d106cbc	create_image_pro	48x48	10	flat ground clutter (25 candidates)
+monument_b	8db4e918-3659-4fc4-aa1c-662bb8a8bcf7	create_image_pro	224x224	10	toppled monument 3x3, on a guide (isolated)
+shrine_b	4e9cf202-eeca-476f-a911-a3d1f5d55e99	create_image_pro	64x112	10	wayside shrine, isolated (4 candidates)
+collapsed_house_b	216a5f01-5041-414b-8064-2fb5b8c4906b	create_image_pro	224x208	10	sealed collapsed stone house 3x3, cold greys
+rubble_mound	6a09f49e-bc08-4692-a295-64b785f67b43	create_image_pro	128x112	10	rubble mound 2x2 (4 candidates)
+furniture	5c25949a-c5a2-45de-8976-e36347805642	create_image_pro	64x64	10	broken furniture 1x1 (16 candidates)
+well	611f711e-048f-4658-9ab4-404042acadf2	create_image_pro	96x96	10	ruined well 1x1 (4 candidates)
+gate_pier	0073f514-5d23-4b46-be4d-393ba32b0eed	create_image_pro	80x128	10	square gate pier 1x1 (4 candidates)
+house_stone_b	4c0beb7f-8860-4260-a534-01b187504264	create_image_pro	288x272	15	enterable stone house 4x4, wide breach in the front-right wall
+house_timber_b	f0074ff4-cebf-4618-ab16-94a78c906f71	create_image_pro	288x272	15	enterable half-timbered house 4x4, wide breach in the front-left wall
+house_hall_b	999c36cf-aa1e-4276-acc1-8e224c389066	create_image_pro	288x272	15	enterable stone hall 4x4, a breach in each front wall
+house_small_b	f17ffb35-0e21-4b0e-acec-55690eddee1a	create_image_pro	224x224	10	enterable cottage 3x3, wide breach in the front-left wall
+chapel_a	3159034b-d030-4b8d-8298-12ff2b589bc5	create_image_pro	480x400	25	walk-in ruined chapel 5x9 (seed 11)
+chapel_b	603f60e9-ff9c-4015-85d9-5dbd6d8c0ded	create_image_pro	480x400	25	walk-in ruined chapel 5x9 (seed 29)

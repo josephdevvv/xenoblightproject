@@ -1,7 +1,7 @@
 import type { HotbarEntry } from '../../hotbar/Hotbar';
 import { itemDefinition, itemIconKey } from '../../items/ItemCatalog';
 import { SKILL_DEFINITIONS, type SkillId } from '../../skills/SkillDefinitions';
-import { PASSIVE_ICON_TEXTURE, passiveIconFrame } from '../passiveTree/PassiveTreeLayout';
+import { passiveNodeIcon } from '../passiveTree/PassiveTreeLayout';
 
 /** The picture of a hotbar entry, wherever it is shown (HUD hotbar, assignment window): one rule. */
 export interface EntryIcon {
@@ -14,7 +14,7 @@ export interface EntryIcon {
 }
 
 export function skillIcon(id: SkillId): EntryIcon {
-  return { texture: PASSIVE_ICON_TEXTURE, frame: passiveIconFrame(SKILL_DEFINITIONS[id].icon), hudScale: 1, largeScale: 1 };
+  return { ...passiveNodeIcon(SKILL_DEFINITIONS[id].icon), hudScale: 1, largeScale: 1 };
 }
 
 /** HUD hotbar slot (33 x 37) and assignment window slot (40 x 40): the room an icon may fill. */

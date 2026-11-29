@@ -1,0 +1,12 @@
+{
+ "id": "ashen_tower_stump_a",
+ "category": "wall",
+ "footprint": {
+  "w": 1,
+  "h": 1
+ },
+ "anchor": {
+  "x": 40,
+  "y": 104
+ }
+}

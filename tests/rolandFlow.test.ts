@@ -143,7 +143,7 @@ test('hotbar: 8 slots, items by reference, one slot per item (assigning again mo
   h = assignItem(h, 6, POTION)!;
   assert.deepEqual([h[2], h[6], slotOfItem(h, POTION)], [null, { type: 'item', itemId: POTION }, 6], 'moved, not doubled');
   for (const [slot, item] of [[8, POTION], [-1, POTION], [1.5, POTION], [0, 'armor_worn_cloth'], [0, 'nothing']] as const) assert.equal(assignItem(h, slot, item), null);
-  assert.deepEqual(ACTIVE_SKILL_IDS, ['drifter_lv1', 'drifter_heal'], 'the registered skill ids (the basic attack is not a skill)');
+  assert.deepEqual(ACTIVE_SKILL_IDS, ['drifter_lv1', 'drifter_heal', 'cleaving_strike', 'crescent_slash', 'earthshatter', 'shield_bash', 'sword_tempest', 'shield_shockwave', 'war_cry', 'iron_will'], 'the registered skill ids (the basic attack is not a skill)');
   const c = newCharacter('Alpha');
   for (const id of [...ACTIVE_SKILL_IDS, 'basic', 'self_heal']) assert.equal(isSkillUnlocked(c, id), false, 'nothing is learned on creation');
   const raw = [{ type: 'item', itemId: POTION }, { type: 'skill', skillId: 'drifter_lv1' }, { type: 'skill', skillId: 'invented' }, { type: 'item', itemId: 'armor_worn_cloth' }, 'x', null, { type: 'item', itemId: POTION }, 7, 'extra'];
@@ -322,19 +322,22 @@ test('quest rules: wolf kills only while hunting; restore repairs every state', 
 
 // --------------------------------------------------------------------------------------------- Roland and NPC size
 
-test('Roland: inside the abandoned stone house at (8, 77) - walkable floor, reached through its doorway', () => {
+test('Roland: inside the abandoned stone house at (8, 77) - walkable floor, reached through its breach', () => {
   const r = NPC_DEFINITIONS.roland_01;
   assert.deepEqual([r.id, r.name, r.mapId, r.facing, r.tile], [ROLAND, 'Roland', ASHEN_CROSSROADS.id, 'SW', { col: 8, row: 77 }]);
   const map = new MapLayout(ASHEN_CROSSROADS);
-  const house = ASHEN_CROSSROADS.structures.findIndex((h) => h.type === 'stone_house' && h.col === 8 && h.row === 76);
-  assert.ok(house >= 0, 'the abandoned stone house of Zone 2');
-  assert.equal(map.structureAt(8, 77), house, 'his tile is inside its footprint');
+  // the house is a walk-in ruin of the Ashen set (objects/AshenSet): lot (7..10, 75..78), breach in its front-right wall
+  const house = map.objects.find((o) => o.type === 'ashen_house_stone' && o.col === 7 && o.row === 75);
+  assert.ok(house, 'the abandoned stone house of Zone 2');
+  assert.ok(8 >= house.col && 8 < house.col + house.spec.w && 77 >= house.row && 77 < house.row + house.spec.h, 'his tile is inside its lot');
   const free = (x: number, y: number): boolean => map.isAreaFree({ minX: x - 0.22, minY: y - 0.22, maxX: x + 0.22, maxY: y + 0.22 });
   assert.ok(free(8.5, 77.5), 'floor, not wall or furniture');
   // the player walks in through the doorway on the street side and stands next to him (talk range 1.5)
   const route = new Pathfinder(map, { radius: 0.22 }).findPath({ x: 14.5, y: 118.5 }, { x: 9.5, y: 77.5 });
   assert.ok(route && route.length > 0, 'reachable from the start');
-  assert.ok(route!.some((p) => Math.abs(p.x - 12.5) < 0.01 && Math.abs(p.y - 77.5) < 0.01), 'through the doorway at (12, 77)');
+  // the breach on the street side (doorway tile (11, 77)) is the only way in: with it closed there is no route
+  const closed = new MapLayout({ ...ASHEN_CROSSROADS, blocked: [{ col: 11, row: 77 }] });
+  assert.equal(new Pathfinder(closed, { radius: 0.22, goalSearchRadius: 0 }).findPath({ x: 14.5, y: 118.5 }, { x: 9.5, y: 77.5 }), null, 'through the breach at (11, 77)');
   assert.ok(Math.hypot(9.5 - 8.5, 0) <= 1.5);
   assert.equal(NPC_DISPLAY_SCALE, 1.1);
   assert.deepEqual(r.idle, NPC_DEFINITIONS.city_guard_01.idle, 'the same idle routine as the other NPCs');

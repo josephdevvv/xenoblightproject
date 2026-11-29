@@ -1,3 +1,4 @@
+import { CLASS_DEFINITIONS, type ClassBaseStats } from '../classes/ClassDefinitions';
 import { rawAspd } from './Aspd';
 import type { StatBlock } from './StatTypes';
 
@@ -34,28 +35,39 @@ export interface DerivedStats {
   materialFindBonus: number;
 }
 
-export const DERIVED_FORMULAS: Readonly<Record<keyof DerivedStats, (level: number, t: StatBlock) => number>> = {
-  meleeAtk: (_l, t) => 6 + (t.str - 1) * 0.5,
-  rangedAtk: (_l, t) => 6 + (t.dex - 1) * 0.5,
-  matk: (_l, t) => 6 + (t.int - 1) * 0.5,
-  maxHp: (_l, t) => 100 + (t.vit - 1) * 6,
-  maxSp: (_l, t) => 20 + (t.int - 1),
-  def: (_l, t) => 1 + (t.vit - 1) * 0.25,
-  mdef: (_l, t) => 0.5 + (t.vit - 1) * 0.25,
-  // +2 per level kept: 104 / 103 at Lv 1
-  hit: (level, t) => 102 + level * 2 + (t.dex - 1),
-  flee: (level, t) => 101 + level * 2 + (t.agi - 1) * 0.5,
-  // raw ASPD (base 11 + AGI / DEX); percent / flat bonuses and the 0..74 clamp come in applyDerivedBonus
-  aspd: (_l, t) => rawAspd(t.agi, t.dex),
-  critRate: (_l, t) => 5 + (t.luk - 1) * 0.1,
-  critDamage: () => 150,
-  materialFindBonus: (_l, t) => (t.luk - 1) * 0.05,
+/**
+ * What a class brings to the formulas: its Base Status (classes/ClassDefinitions) and its base ASPD with the weapon in
+ * hand. The formulas themselves are the same for every class; the default is the Drifter (6 ATK, 100 HP, ASPD 11 ...).
+ */
+export interface ClassStatBase extends ClassBaseStats {
+  aspd: number;
+}
+
+export const DRIFTER_STAT_BASE: Readonly<ClassStatBase> = { ...CLASS_DEFINITIONS.drifter.base, aspd: CLASS_DEFINITIONS.drifter.baseAspd.unarmed };
+
+export const DERIVED_FORMULAS: Readonly<Record<keyof DerivedStats, (level: number, t: StatBlock, c?: Readonly<ClassStatBase>) => number>> = {
+  meleeAtk: (_l, t, c = DRIFTER_STAT_BASE) => c.meleeAtk + (t.str - 1) * 0.5,
+  rangedAtk: (_l, t, c = DRIFTER_STAT_BASE) => c.rangedAtk + (t.dex - 1) * 0.5,
+  matk: (_l, t, c = DRIFTER_STAT_BASE) => c.matk + (t.int - 1) * 0.5,
+  maxHp: (_l, t, c = DRIFTER_STAT_BASE) => c.maxHp + (t.vit - 1) * 6,
+  maxSp: (_l, t, c = DRIFTER_STAT_BASE) => c.maxSp + (t.int - 1),
+  def: (_l, t, c = DRIFTER_STAT_BASE) => c.def + (t.vit - 1) * 0.25,
+  mdef: (_l, t, c = DRIFTER_STAT_BASE) => c.mdef + (t.vit - 1) * 0.25,
+  // +2 per level kept for every class: the Drifter has 104 / 103 at Lv 1
+  hit: (level, t, c = DRIFTER_STAT_BASE) => c.hit + (level - 1) * 2 + (t.dex - 1),
+  flee: (level, t, c = DRIFTER_STAT_BASE) => c.flee + (level - 1) * 2 + (t.agi - 1) * 0.5,
+  // raw ASPD (class base with the weapon in hand + AGI / DEX); percent / flat bonuses and the 0..74 clamp come in applyDerivedBonus
+  aspd: (_l, t, c = DRIFTER_STAT_BASE) => rawAspd(t.agi, t.dex, c.aspd),
+  critRate: (_l, t, c = DRIFTER_STAT_BASE) => c.critRate + (t.luk - 1) * 0.1,
+  critDamage: (_l, _t, c = DRIFTER_STAT_BASE) => c.critDamage,
+  materialFindBonus: (_l, t, c = DRIFTER_STAT_BASE) => c.materialFindBonus + (t.luk - 1) * 0.05,
 };
 
-export function computeDerivedStats(level: number, total: StatBlock): DerivedStats {
+/** `base`: the character's class base with its weapon (default: the Drifter). */
+export function computeDerivedStats(level: number, total: StatBlock, base: Readonly<ClassStatBase> = DRIFTER_STAT_BASE): DerivedStats {
   const out = {} as DerivedStats;
   for (const key of Object.keys(DERIVED_FORMULAS) as (keyof DerivedStats)[]) {
-    out[key] = DERIVED_FORMULAS[key](level, total);
+    out[key] = DERIVED_FORMULAS[key](level, total, base);
   }
   return out;
 }

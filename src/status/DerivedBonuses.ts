@@ -13,9 +13,17 @@ import type { DerivedStats } from './DerivedStats';
 /** A derived stat, or aspdPercent (the percentage ASPD bonus - not a stat of its own). */
 export type DerivedBonusKey = keyof DerivedStats | 'aspdPercent';
 
+/** Stats a percentage bonus can act on (weapon masteries, War Cry, Iron Will, Fortified Shield). */
+export type PercentBonusKey = 'meleeAtk' | 'def' | 'mdef';
+
 export interface DerivedBonus {
   flat: Partial<Record<DerivedBonusKey, number>>;
   maxHpPercent: number;
+  /**
+   * % of the stat AFTER its flat bonuses: stat = (formula + flat) x (1 + percent / 100). Sources add up (a 5 %
+   * mastery and a 25 % War Cry = +30 %), then multiply once. Absent = none.
+   */
+  percent?: Partial<Record<PercentBonusKey, number>>;
 }
 
 export function emptyDerivedBonus(): DerivedBonus {
@@ -27,6 +35,11 @@ export function combineDerivedBonuses(...bonuses: readonly DerivedBonus[]): Deri
   for (const b of bonuses) {
     for (const [key, value] of Object.entries(b.flat) as [DerivedBonusKey, number][]) out.flat[key] = (out.flat[key] ?? 0) + value;
     out.maxHpPercent += b.maxHpPercent;
+    for (const [key, value] of Object.entries(b.percent ?? {}) as [PercentBonusKey, number][]) {
+      if (!value) continue;
+      out.percent ??= {};
+      out.percent[key] = (out.percent[key] ?? 0) + value;
+    }
   }
   return out;
 }
@@ -43,5 +56,6 @@ export function applyDerivedBonus(base: DerivedStats, bonus: DerivedBonus): Deri
   }
   out.aspd = bonus.flat.aspd || bonus.flat.aspdPercent ? finalAspd(base.aspd, bonus.flat.aspdPercent ?? 0, bonus.flat.aspd ?? 0) : clampAspd(base.aspd);
   if (bonus.maxHpPercent !== 0) out.maxHp = Math.floor(out.maxHp * (1 + bonus.maxHpPercent / 100) + 1e-9);
+  for (const [key, value] of Object.entries(bonus.percent ?? {}) as [PercentBonusKey, number][]) if (value) out[key] *= 1 + value / 100;
   return out;
 }

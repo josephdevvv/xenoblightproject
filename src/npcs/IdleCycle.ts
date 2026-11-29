@@ -46,7 +46,8 @@ export class IdleCycle {
 
   /** Sheet frame shown now. */
   frame(): number {
-    if (this.phase === 'still') return this.standFrame;
+    // (an NPC with a single picture has no play frames: it simply stands)
+    if (this.phase === 'still' || this.playFrames.length === 0) return this.standFrame;
     return this.playFrames[Math.min(this.playFrames.length - 1, Math.floor(this.elapsed / this.frameMs))];
   }
 

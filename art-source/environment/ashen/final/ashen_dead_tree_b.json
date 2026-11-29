@@ -1,0 +1,12 @@
+{
+ "id": "ashen_dead_tree_b",
+ "category": "tree",
+ "footprint": {
+  "w": 1,
+  "h": 1
+ },
+ "anchor": {
+  "x": 48,
+  "y": 103
+ }
+}

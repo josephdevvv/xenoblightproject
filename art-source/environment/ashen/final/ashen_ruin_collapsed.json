@@ -1,0 +1,30 @@
+{
+ "id": "ashen_ruin_collapsed",
+ "category": "building",
+ "footprint": {
+  "w": 4,
+  "h": 4
+ },
+ "anchor": {
+  "x": 111,
+  "y": 145
+ },
+ "collision": {
+  "boxes": [
+   {
+    "x": 0.26,
+    "y": 0.25,
+    "w": 3.47,
+    "h": 3.5
+   }
+  ]
+ },
+ "depth": {
+  "box": {
+   "x": 0.26,
+   "y": 0.25,
+   "w": 3.47,
+   "h": 3.5
+  }
+ }
+}

@@ -1,4 +1,13 @@
+import type { SkillId } from '../skills/SkillDefinitions';
 import { createItemCatalog, type ItemDefinition } from './ItemDefinition';
+
+/** The Vanguard skills that have a tome, in the Skill window's order. */
+export const VANGUARD_TOME_SKILLS = ['cleaving_strike', 'crescent_slash', 'earthshatter', 'shield_bash', 'sword_tempest', 'shield_shockwave', 'war_cry', 'iron_will'] as const satisfies readonly SkillId[];
+
+/** Item id of a skill's tome (tome_cleaving_strike). */
+export function tomeItemId(skill: SkillId): string {
+  return `tome_${skill}`;
+}
 
 /** Every item of the game. Definitions only: who gets them is decided elsewhere (quest rewards, StartingEquipment). */
 const DEFINITIONS: readonly ItemDefinition[] = [
@@ -13,6 +22,44 @@ const DEFINITIONS: readonly ItemDefinition[] = [
     specialEffects: [],
     stackable: false,
     icon: { url: 'assets/items/weapons/rusty_dagger_icon_32x32.png', width: 32, height: 32 },
+  },
+  {
+    // the Vanguard's starter equipment: given when a Drifter becomes a Vanguard (classes/ClassChange)
+    id: 'vanguard_wood_sword_shield',
+    category: 'equipment',
+    equipmentSlot: 'weapon',
+    weaponType: 'sword_shield',
+    requiredLevel: 10,
+    bonuses: { physicalAtk: 5, magicAtk: 0 },
+    additionalStats: { def: 5 },
+    specialEffects: [],
+    stackable: false,
+    icon: { url: 'assets/items/weapons/wood_sword_shield_icon_32x32.png', width: 32, height: 32 },
+  },
+  {
+    id: 'vanguard_iron_greatsword',
+    category: 'equipment',
+    equipmentSlot: 'weapon',
+    weaponType: 'greatsword',
+    requiredLevel: 10,
+    bonuses: { physicalAtk: 10, magicAtk: 0 },
+    additionalStats: {},
+    specialEffects: [],
+    stackable: false,
+    icon: { url: 'assets/items/weapons/iron_greatsword_icon_32x32.png', width: 32, height: 32 },
+  },
+  {
+    // the Vanguard's armor, given with the two starter weapons when a Drifter becomes a Vanguard
+    id: 'vanguard_armor',
+    category: 'equipment',
+    equipmentSlot: 'armor',
+    weaponType: null,
+    requiredLevel: 10,
+    bonuses: { physicalAtk: 0, magicAtk: 0 },
+    additionalStats: { def: 8 },
+    specialEffects: [],
+    stackable: false,
+    icon: { url: 'assets/items/armor/vanguard_armor_icon_32x32.png', width: 32, height: 32 },
   },
   {
     // starter armor, worn by every new character (StartingEquipment); DEF +1 through the derived stats
@@ -42,7 +89,7 @@ const DEFINITIONS: readonly ItemDefinition[] = [
     use: { restoreHp: 50 },
   },
   {
-    // second consumable: 30 % of max SP; goes on the W potion slot (not given anywhere yet)
+    // second consumable: 30 % of max SP; goes on the E potion slot (not given anywhere yet)
     id: 'consumable_sp_recovery_potion',
     category: 'consumable',
     equipmentSlot: null,
@@ -83,12 +130,44 @@ const DEFINITIONS: readonly ItemDefinition[] = [
     icon: { url: 'assets/items/scrolls/scroll_heal_32x32.png', width: 32, height: 32 },
     teaches: 'drifter_heal',
   },
+  // The Vanguard's 8 skill tomes (sold by the Vanguard Master, shop/ShopDefinitions). Using one does nothing yet:
+  // learning a skill from its tome is implemented separately. One per slot, like the skill scrolls.
+  ...VANGUARD_TOME_SKILLS.map((skill): ItemDefinition => ({
+    id: tomeItemId(skill),
+    category: 'skill_tome',
+    equipmentSlot: null,
+    weaponType: null,
+    requiredLevel: 1,
+    bonuses: { physicalAtk: 0, magicAtk: 0 },
+    additionalStats: {},
+    specialEffects: [],
+    stackable: false,
+    icon: { url: `assets/items/tomes/tome_${skill}_32x32.png`, width: 32, height: 32 },
+    tomeOf: skill,
+  })),
 ];
 
 export const ITEM_CATALOG = createItemCatalog(DEFINITIONS);
 
+/**
+ * Test fixtures only: item definitions that exist for as long as a test (or a developer, by hand) keeps them
+ * registered - never part of the catalog, never saved in production data. Empty in the game.
+ */
+const FIXTURES = new Map<string, ItemDefinition>();
+
+/** Registers fixture items for the lookup below. Returns the function that removes them again. */
+export function registerItemFixtures(definitions: readonly ItemDefinition[]): () => void {
+  for (const d of definitions) {
+    if (ITEM_CATALOG.has(d.id)) throw new Error(`fixture item "${d.id}" would shadow a catalog item`);
+    FIXTURES.set(d.id, d);
+  }
+  return () => {
+    for (const d of definitions) FIXTURES.delete(d.id);
+  };
+}
+
 export function itemDefinition(id: string): ItemDefinition | undefined {
-  return ITEM_CATALOG.get(id);
+  return ITEM_CATALOG.get(id) ?? FIXTURES.get(id);
 }
 
 /** Texture key of an item's icon. */

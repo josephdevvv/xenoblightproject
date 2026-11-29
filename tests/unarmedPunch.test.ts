@@ -54,7 +54,7 @@ test('wiring: each swing picks the clip from the weapon slot; the animation and 
   // manual attacks and Auto Combat both swing through playerAttack
   assert.equal((combat.match(/this\.playerAttack\(/g) ?? []).length >= 1, true);
   const animator = read('src/characters/combat/PlayerCombatAnimator.ts');
-  assert.match(animator, /action === 'attack' \? \(attackClip === 'unarmed_punch' && !this\.set\.optional\.unarmed_punch \? 'dagger_thrust' : attackClip\)/);
+  assert.match(animator, /const own: Clip = attackClip === 'unarmed_punch' && this\.set\.optional\.unarmed_punch \? 'unarmed_punch' : 'dagger_thrust';\s*const clip: Clip \| undefined = action === 'attack' \? own : CLIP_FOR\[action\];/);
   assert.doesNotMatch(animator, /attack: 'dagger_thrust'/, 'no fixed attack clip any more');
   // the optional punch sheets and their animations are loaded with the combat set
   assert.match(read('src/characters/combat/PlayerCombatAssets.ts'), /PLAYER_OPTIONAL_COMBAT_ACTIONS\.filter\(\(a\) => set\.optional\[a\]\)/);

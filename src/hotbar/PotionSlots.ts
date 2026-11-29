@@ -2,8 +2,8 @@ import { itemDefinition } from '../items/ItemCatalog';
 import type { HotbarState } from './Hotbar';
 
 /**
- * The dedicated potion slots beside the hotbar - pure, unit-tested. Q holds an HP potion, W an SP potion (the SP
- * Recovery Potion). They are references like the hotbar (the quantity is read from the bag); assigning never uses
+ * The dedicated potion slots beside the hotbar - pure, unit-tested. Q holds an HP potion, E an SP potion (the SP
+ * Recovery Potion; W belongs to walking in the Keyboard Only control scheme, so E is the key in both schemes). They are references like the hotbar (the quantity is read from the bag); assigning never uses
  * anything up. Kept in the save file (`potionSlots`, optional when reading).
  */
 export type PotionSlotKey = 'hp' | 'sp';
@@ -15,14 +15,14 @@ export interface PotionSlots {
 }
 
 /** Key caps (labels) and KeyboardEvent.code of each slot. */
-export const POTION_KEY_LABEL: Readonly<Record<PotionSlotKey, string>> = { hp: 'Q', sp: 'W' };
-const KEY_CODES: Readonly<Record<string, PotionSlotKey>> = { KeyQ: 'hp', KeyW: 'sp' };
+export const POTION_KEY_LABEL: Readonly<Record<PotionSlotKey, string>> = { hp: 'Q', sp: 'E' };
+const KEY_CODES: Readonly<Record<string, PotionSlotKey>> = { KeyQ: 'hp', KeyE: 'sp' };
 
 export function createPotionSlots(): PotionSlots {
   return { hp: null, sp: null };
 }
 
-/** Which slot an item belongs on: an HP potion (restores HP) on Q, an SP potion (restores SP) on W; else null. */
+/** Which slot an item belongs on: an HP potion (restores HP) on Q, an SP potion (restores SP) on E; else null. */
 export function potionKind(itemId: string): PotionSlotKey | null {
   const def = itemDefinition(itemId);
   if (!def || def.category !== 'consumable' || !def.use) return null;
@@ -31,7 +31,7 @@ export function potionKind(itemId: string): PotionSlotKey | null {
   return null;
 }
 
-/** Top-row Q / W (KeyboardEvent.code, so it works on any layout); anything else null. */
+/** Top-row Q / E (KeyboardEvent.code, so it works on any layout); anything else null. */
 export function potionSlotOfKey(code: string): PotionSlotKey | null {
   return KEY_CODES[code] ?? null;
 }
@@ -59,7 +59,7 @@ export function sanitizePotionSlots(raw: unknown): { state: PotionSlots; dropped
 }
 
 /**
- * Files from before Q / W: a potion on the numbered hotbar moves to its own slot (the first one found; the others
+ * Files from before the potion slots: a potion on the numbered hotbar moves to its own slot (the first one found; the others
  * of that kind are taken off 1-8 too, so a potion is never on two keys). Items are references: nothing is
  * duplicated or removed from the bag.
  */

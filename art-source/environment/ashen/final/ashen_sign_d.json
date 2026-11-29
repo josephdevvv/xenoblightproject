@@ -1,0 +1,30 @@
+{
+ "id": "ashen_sign_d",
+ "category": "decoration",
+ "footprint": {
+  "w": 1,
+  "h": 1
+ },
+ "anchor": {
+  "x": 34,
+  "y": 58
+ },
+ "collision": {
+  "boxes": [
+   {
+    "x": 0.3,
+    "y": 0.3,
+    "w": 0.4,
+    "h": 0.4
+   }
+  ]
+ },
+ "depth": {
+  "box": {
+   "x": 0.3,
+   "y": 0.3,
+   "w": 0.4,
+   "h": 0.4
+  }
+ }
+}

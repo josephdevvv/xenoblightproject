@@ -1,12 +1,15 @@
-import type { DerivedBonusKey } from '../status/DerivedBonuses';
+import type { WeaponType } from '../items/ItemDefinition';
+import type { DerivedBonusKey, PercentBonusKey } from '../status/DerivedBonuses';
+import { VANGUARD_TREE } from './VanguardTree';
 
 /**
  * Passive tree DATA (class-specific, language-free: names and texts are i18n keys built from the ids).
- * Only the Drifter tree exists. A future Class 1 tree is another PassiveTreeDefinition with its own id.
+ * The Drifter tree is below; the Vanguard (Class 1) tree is in VanguardTree.ts. Another class is another
+ * PassiveTreeDefinition with its own id.
  */
 
 /** Trees that exist now. A future class adds its id here (see PassiveProgress.changeClassTree). */
-export type PassiveTreeId = 'drifter';
+export type PassiveTreeId = 'drifter' | 'vanguard';
 
 export type PassiveIconId =
   | 'crossed_swords'
@@ -30,13 +33,25 @@ export type SkillModifierId = 'singleTargetSkillDamagePercent' | 'healPercent';
 export type PassiveEffect =
   | { kind: 'flat'; stat: DerivedBonusKey; amount: number }
   | { kind: 'maxHpPercent'; amount: number }
-  | { kind: 'skill'; modifier: SkillModifierId; amount: number };
+  | { kind: 'skill'; modifier: SkillModifierId; amount: number }
+  /** % of a derived stat after its flat bonuses (weapon masteries, Fortified Shield). */
+  | { kind: 'percent'; stat: PercentBonusKey; amount: number }
+  /** A skill / combat modifier by key (skills/SkillMods): data, read by the rules that need it. */
+  | { kind: 'mod'; key: string; amount: number };
 
-export type PassiveBranch = 'center' | 'left' | 'right' | 'down';
+/** `grid`: placed by its own grid cell (large trees) instead of along one of the four Drifter branches. */
+export type PassiveBranch = 'center' | 'left' | 'right' | 'down' | 'grid';
+
+/** An icon of another sheet than the Drifter's: the Vanguard's 64-icon passive atlas, or its 8 active-skill icons. */
+export interface PassiveIconRef {
+  sheet: 'vanguard' | 'vanguard_skills';
+  frame: number;
+}
+export type PassiveNodeIcon = PassiveIconId | PassiveIconRef;
 
 export interface PassiveNodeDefinition {
   id: string;
-  icon: PassiveIconId;
+  icon: PassiveNodeIcon;
   maxRank: number;
   branch: PassiveBranch;
   /** 0 = center, 1..3 = outward along the branch. */
@@ -45,6 +60,16 @@ export interface PassiveNodeDefinition {
   requires: string | null;
   /** Effect of each rank (summed per rank). */
   effects: readonly PassiveEffect[];
+  /** Character level needed to put a point in (absent = none). */
+  levelRequired?: number;
+  /** Grid cell in the window (branch 'grid' and the centre of a grid tree). */
+  grid?: { col: number; row: number };
+  /** The node its connecting line comes from - layout only, NOT a rule (absent: `requires`). */
+  drawFrom?: string | null;
+  /** The group / branch it belongs to ("cleaving_strike", "martial_mastery" ...). */
+  group?: string;
+  /** Its effects apply only with this weapon type in hand (ranks are kept whatever is held). */
+  weapon?: WeaponType;
 }
 
 export interface PassiveTreeDefinition {
@@ -52,8 +77,13 @@ export interface PassiveTreeDefinition {
   /** Mandatory center node: the first point must go here. */
   centerId: string;
   nodes: readonly PassiveNodeDefinition[];
-  /** Points granted: one per level from 1 up to this level. */
+  /** Points granted: one per level up to this level. */
   levelRewardsUntil: number;
+  /**
+   * Levels up to this one give no point of their own (absent = 0: the Drifter earns from Lv.1). A Class 1 tree
+   * starts at Lv.10 with the one-time class-change points and earns 1 per level above it.
+   */
+  levelRewardsFrom?: number;
 }
 
 const flat = (stat: DerivedBonusKey, amount: number): PassiveEffect => ({ kind: 'flat', stat, amount });
@@ -81,6 +111,7 @@ export const DRIFTER_TREE: PassiveTreeDefinition = {
 
 export const PASSIVE_TREES: Readonly<Record<PassiveTreeId, PassiveTreeDefinition>> = {
   drifter: DRIFTER_TREE,
+  vanguard: VANGUARD_TREE,
 };
 
 export function passiveNode(tree: PassiveTreeDefinition, id: string): PassiveNodeDefinition | undefined {
@@ -89,11 +120,11 @@ export function passiveNode(tree: PassiveTreeDefinition, id: string): PassiveNod
 
 /** Passive points a tree's level rewards have granted at `level` (Drifter: 1 per level 1..10). */
 export function levelRewardPoints(tree: PassiveTreeDefinition, level: number): number {
-  return Math.max(0, Math.min(Math.floor(level), tree.levelRewardsUntil));
+  return Math.max(0, Math.min(Math.floor(level), tree.levelRewardsUntil) - (tree.levelRewardsFrom ?? 0));
 }
 
 /**
  * Points a NEW class tree receives once when the character changes class (future Class 1 change).
- * Not reachable yet: no class change exists.
+ * Not reachable in play yet: no class change exists (a Vanguard test character is made in code - dev/VanguardFixture).
  */
 export const CLASS_CHANGE_PASSIVE_POINTS = 10;

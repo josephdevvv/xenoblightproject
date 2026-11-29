@@ -9,6 +9,7 @@ import { MONSTER_FACINGS, facingForDirection, type MonsterFacing } from './art/M
 import { MonsterAnimator } from './MonsterAnimator';
 import type { MonsterDefinition } from './MonsterDefinition';
 import { WanderBehavior } from './WanderBehavior';
+import type { MonsterSound } from '../audio/SfxRules';
 
 let nextMonsterId = 1;
 
@@ -51,6 +52,8 @@ export class MonsterEntity {
   private targeted = false;
   private readonly movement: PlayerMovement;
   private readonly behavior: WanderBehavior | null;
+  /** Its sounds (attack animation starts / damaged / dies) - the scene plays them by distance (audio/SfxRules MONSTER_SFX). */
+  onSound: ((sound: MonsterSound) => void) | null = null;
   private mode: MonsterMode = 'wander';
   private hp: number;
   private attackCooldownMs = 0;
@@ -165,6 +168,8 @@ export class MonsterEntity {
       this.die();
       return true;
     }
+    // damaged and still alive: its hit sound (a miss - 0 damage - only wakes it up)
+    if (amount > 0) this.onSound?.('hit');
     if (this.mode === 'wander' || this.mode === 'return') this.startChase();
     // mid-attack the attack still lands: only flash red; otherwise play the hit reaction
     if (this.animator.isAttacking()) this.animator.flash();
@@ -266,6 +271,7 @@ export class MonsterEntity {
         this.attackCooldownMs = c.attackIntervalMs;
         this.animator.setMotion(false, facing);
         this.animator.attack(undefined, () => ctx.onAttackContact(this));
+        this.onSound?.('attack'); // with the first frame of its attack animation
       }
       this.syncSprite();
       return;
@@ -332,6 +338,7 @@ export class MonsterEntity {
 
   private die(): void {
     this.mode = 'dying';
+    this.onSound?.('death'); // once per death: a dying monster cannot be damaged again (takeDamage refuses)
     this.respawnInMs = this.definition.combat.respawnMs;
     this.hpBar.setVisible(false);
     this.animator.die(() => {

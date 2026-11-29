@@ -1,0 +1,12 @@
+{
+ "id": "ashen_bell_tower",
+ "category": "landmark",
+ "footprint": {
+  "w": 2,
+  "h": 2
+ },
+ "anchor": {
+  "x": 80,
+  "y": 221
+ }
+}

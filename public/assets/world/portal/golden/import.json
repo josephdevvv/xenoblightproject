@@ -1,0 +1,18 @@
+{
+  "pack": "Xenoblight_Golden_Warp_Portal_SE_SW_64x128.zip",
+  "note": "Files copied unchanged from the pack (the sheets renamed only). sha256 of each supplied file.",
+  "sources": {
+    "golden_portal_se_loop_12f.png": "south_east/loop/sprite_sheet.png",
+    "golden_portal_se_opening_14f.png": "south_east/opening/sprite_sheet.png",
+    "golden_portal_sw_loop_12f.png": "south_west/loop/sprite_sheet.png",
+    "golden_portal_sw_opening_14f.png": "south_west/opening/sprite_sheet.png",
+    "portal_animation.json": "portal_animation.json"
+  },
+  "sha256": {
+    "golden_portal_se_loop_12f.png": "ca280302211a137225a24313807746839cf051662c6fdf1e6e8ebd9d1995db40",
+    "golden_portal_se_opening_14f.png": "efd8f4f5c4c9bf9dc796fc5bd69752bc09becffed42d428ce83ae37cb3fd9ce7",
+    "golden_portal_sw_loop_12f.png": "7a2b7b845aa495c9c9a065e6613477e689529b65d382618de48be8ac4f69228c",
+    "golden_portal_sw_opening_14f.png": "eb210b2b9740dc9ff33fdad22126c17278153ab741e67fc58680680424436b9e",
+    "portal_animation.json": "4e95bbf93281aba91f93f37f5b6a68c56158dd1b7829e97c2c3a131695d4741d"
+  }
+}

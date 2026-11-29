@@ -1,0 +1,20 @@
+{
+  "pack": "Xenoblight_Gold_Warp_Portal_SE_SW_64px.zip",
+  "note": "Files copied unchanged from the pack (renamed only). sha256 of each supplied file.",
+  "sources": {
+    "gold_portal_se_loop_8f.png": "south_east/loop/gold_portal_se_loop_8f.png",
+    "gold_portal_se_summon_12f.png": "south_east/summon/gold_portal_se_summon_12f.png",
+    "gold_portal_sw_loop_8f.png": "south_west/loop/gold_portal_sw_loop_8f.png",
+    "gold_portal_sw_summon_12f.png": "south_west/summon/gold_portal_sw_summon_12f.png",
+    "gold_portal_se_animation.json": "south_east/portal_animation.json",
+    "gold_portal_sw_animation.json": "south_west/portal_animation.json"
+  },
+  "sha256": {
+    "gold_portal_se_loop_8f.png": "6284908b31675742020260e849ea7737337a2b3c5e706ed9f264f4653364e2d3",
+    "gold_portal_se_summon_12f.png": "44a3d4dddd91d4301a423175e9973edd3663aee3ed7c3205a70af200ea738aa7",
+    "gold_portal_sw_loop_8f.png": "73105ebd6e8f5308687fd3e0d222205e600438e6918e485a4d38de5f282e362b",
+    "gold_portal_sw_summon_12f.png": "7503f579c1d5ce446579658c9ab5c1c79c8e9dc45c03bfa6a368d998e7d26d02",
+    "gold_portal_se_animation.json": "dfd9c19a6716e9325d93f57e84ca31487239d52d81b9bc501b2800f3a6b54fbc",
+    "gold_portal_sw_animation.json": "aaf3d4fa130fe035b8cbce709ca27eea384cff425633e9f5104f783e34507f8b"
+  }
+}

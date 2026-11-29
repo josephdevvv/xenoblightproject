@@ -4,7 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { hotbarSlotOfKey } from '../src/hotbar/Hotbar';
 import { HotbarService } from '../src/hotbar/HotbarService';
-import { assignPotion, createPotionSlots, migratePotionSlots, potionKind, potionSlotOfKey, sanitizePotionSlots } from '../src/hotbar/PotionSlots';
+import { assignPotion, createPotionSlots, migratePotionSlots, POTION_KEY_LABEL, potionKind, potionSlotOfKey, sanitizePotionSlots } from '../src/hotbar/PotionSlots';
 import { initLanguage, setLanguage, translate } from '../src/i18n';
 import { InventoryService } from '../src/inventory/InventoryService';
 import { itemCount } from '../src/inventory/InventoryState';
@@ -19,15 +19,17 @@ const POTION = 'consumable_red_healing_potion';
 const SP_POTION = 'consumable_sp_recovery_potion';
 const root = process.cwd();
 
-test('potion kinds: the HP potion goes on Q, the SP Recovery Potion on W, nothing else; keys Q / W only', () => {
+test('potion kinds: the HP potion goes on Q, the SP Recovery Potion on E, nothing else; keys Q / E only', () => {
   assert.equal(potionKind(POTION), 'hp');
   assert.equal(potionKind(SP_POTION), 'sp');
   for (const id of ITEM_CATALOG.keys()) if (id !== POTION && id !== SP_POTION) assert.equal(potionKind(id), null, id);
   assert.equal(potionKind('nothing'), null);
-  assert.deepEqual([potionSlotOfKey('KeyQ'), potionSlotOfKey('KeyW')], ['hp', 'sp']);
-  for (const code of ['KeyA', 'KeyS', 'KeyD', 'KeyE', 'Digit1', 'q', 'Numpad1', '']) assert.equal(potionSlotOfKey(code), null, code);
+  assert.deepEqual([potionSlotOfKey('KeyQ'), potionSlotOfKey('KeyE')], ['hp', 'sp']);
+  // W A S D walk in the Keyboard Only control scheme: none of them is a potion key (the SP potion moved from W to E)
+  for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'Digit1', 'q', 'Numpad1', '']) assert.equal(potionSlotOfKey(code), null, code);
+  assert.deepEqual(POTION_KEY_LABEL, { hp: 'Q', sp: 'E' });
   // no clash with the numbered hotbar
-  assert.deepEqual([hotbarSlotOfKey('KeyQ'), hotbarSlotOfKey('KeyW')], [-1, -1]);
+  assert.deepEqual([hotbarSlotOfKey('KeyQ'), hotbarSlotOfKey('KeyE')], [-1, -1]);
 });
 
 test('assign: an HP potion goes straight to Q, replacing; nothing is used up; slots 1-8 untouched; non-potions refused', () => {
@@ -51,7 +53,7 @@ test('assign: an HP potion goes straight to Q, replacing; nothing is used up; sl
 });
 
 test('save: edited slots are repaired; older files move their potion from 1-8 to Q - items, counts and ids unchanged', () => {
-  assert.deepEqual(sanitizePotionSlots({ hp: POTION, sp: POTION }), { state: { hp: POTION, sp: null }, dropped: ['potionSlots: sp'] }, 'an HP potion is never on W');
+  assert.deepEqual(sanitizePotionSlots({ hp: POTION, sp: POTION }), { state: { hp: POTION, sp: null }, dropped: ['potionSlots: sp'] }, 'an HP potion is never on E');
   assert.deepEqual(sanitizePotionSlots({ hp: 'armor_worn_cloth' }).state, createPotionSlots());
   assert.deepEqual(sanitizePotionSlots(undefined), { state: createPotionSlots(), dropped: [] });
   assert.deepEqual(sanitizePotionSlots('x').dropped, ['potionSlots']);
@@ -64,7 +66,7 @@ test('save: edited slots are repaired; older files move their potion from 1-8 to
     InventoryService.grantOnce(c, { grantId: 't:p', itemId: POTION, quantity: 20 });
     assert.ok(HotbarService.assignItem(c, 3, POTION), 'an old-style assignment on slot 4');
     const doc = JSON.parse(serializeSave(c, null)) as Record<string, unknown>;
-    delete doc.potionSlots; // as written before Q / W existed
+    delete doc.potionSlots; // as written before the potion slots existed
     delete doc.checksum;
     const old = JSON.stringify({ ...doc, checksum: checksum(doc) });
     const r = parseSave(old);
@@ -109,7 +111,7 @@ test('HUD row: slots 1-8, then Q and W in the same size, then Auto Play - centre
   }
 });
 
-test('movement: no keyboard movement any more (W is the SP potion key) - left click only', () => {
+test('movement: the controller and the scenes read no W A S D key themselves (Keyboard Only goes through KeyboardControls -> steer)', () => {
   assert.equal(fs.existsSync(path.join(root, 'src/player/KeyboardMovementInput.ts')), false);
   const controller = fs.readFileSync(path.join(root, 'src/player/PlayerController.ts'), 'utf8');
   assert.ok(!/addKey|KeyCodes|keyboard/i.test(controller.replace(/\/\*\*[^]*?\*\//g, '')), 'the controller reads no keys');

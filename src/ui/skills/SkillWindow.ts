@@ -6,6 +6,8 @@ import { labels } from '../../i18n/labels';
 import { localize } from '../../i18n/phaser';
 import { passiveSkillModifiers } from '../../passives/PassiveProgress';
 import { DRIFTER_SKILLS, SKILL_DEFINITIONS, skillAtkPercent, skillHealPercent, type SkillId } from '../../skills/SkillDefinitions';
+import { buffDurationMs, buffEffectPercent, skillArea, skillCastRange, skillCooldownMs, skillSpCost, weaponSkillDamagePercent } from '../../skills/SkillMath';
+import { characterMods } from '../../skills/CharacterMods';
 import { formatStatValue } from '../../status/DerivedStats';
 import { SkillService } from '../../skills/SkillService';
 import { skillIcon } from '../hotbar/hotbarIcons';
@@ -14,7 +16,7 @@ import type { Rect } from '../passiveTree/PassiveTreeLayout';
 import { FrameButton } from '../passiveTree/PassiveTreeWindow';
 import { fitText } from '../text/fitText';
 import { typo } from '../UITheme';
-import { skillWindowLayout, type SkillWindowLayout } from './SkillWindowLayout';
+import { skillWindowLayout, type SkillWindowLayout, fitScale } from './SkillWindowLayout';
 import { uiView } from '../layout/UiLayers';
 
 interface RowView {
@@ -67,6 +69,9 @@ export class SkillWindow {
     const [wx, wy, ww, wh] = L.window;
     this.blocker = scene.add.rectangle(0, 0, sw, sh, 0x000000, 0.55).setOrigin(0, 0).setDepth(depth).setInteractive();
     this.root = scene.add.container(wx, wy).setDepth(depth + 1);
+    // a window taller than the view (a long skill list on a small mobile view) is scaled down as a whole to fit
+    const fit = fitScale(wh, sh);
+    if (fit < 1) this.root.setScale(fit).setPosition(Math.round((sw - ww * fit) / 2), 0);
     this.root.add(scene.add.zone(0, 0, ww, wh).setOrigin(0, 0).setInteractive());
 
     const g = scene.add.graphics();
@@ -177,7 +182,7 @@ export class SkillWindow {
   refresh(): void {
     const L = this.layout;
     this.title.setText(t('skillWindow.title'));
-    this.captions[0].setText(t('skillWindow.listTitle'));
+    this.captions[0].setText(t(this.character.classId === 'vanguard' ? 'skillWindow.listTitleVanguard' : 'skillWindow.listTitle'));
     this.captions[1].setText(t('skillWindow.detailTitle'));
     this.hint.setText(t('skillWindow.keys'));
     this.closeButton.label.setText(t('skillWindow.close'));
@@ -216,8 +221,27 @@ export class SkillWindow {
     if (this.scene.textures.exists(pic.texture)) this.detailIcon.setTexture(pic.texture, pic.frame).setAlpha(learned ? 1 : 0.35);
     fitText(this.detailName, labels.skillName(id), D.textWidth - (D.textX - D.icon[0]));
     this.detailState.setText(t(learned ? 'skillWindow.learned' : 'skillWindow.locked')).setColor(learned ? PALETTE.silver : INV_COLORS.redText);
-    const description = learned ? labels.skillDescription(id) : `${labels.skillDescription(id)} ${t('skillWindow.lockedHint', { scroll: labels.itemName(def.scrollItemId) })}`;
+    const lockedHint = def.scrollItemId ? t('skillWindow.lockedHint', { scroll: labels.itemName(def.scrollItemId) }) : t('skillWindow.notLearned');
+    const description = learned ? labels.skillDescription(id) : `${labels.skillDescription(id)} ${lockedHint}`;
     this.description.setText(description);
+    if (def.kind === 'weapon' || def.kind === 'buff') {
+      // a levelled class skill: its numbers at the character's skill level, with the passive bonuses that apply now
+      const all = characterMods(this.character);
+      const level = SkillService.level(this.character, id);
+      const levelText = t('skillWindow.level', { level });
+      if (def.kind === 'weapon') {
+        const area = skillArea(def, all);
+        const range = skillCastRange(def, all) ?? 0;
+        const areaText = def.shape === 'single' ? t('skillWindow.areaSingle') : def.shape === 'front' ? t('skillWindow.areaFront', { ...area }) : def.shape === 'around' ? t('skillWindow.areaAround', { ...area }) : t('skillWindow.areaLeap', { ...area, range: formatStatValue(range) });
+        this.effect.setText(`${levelText}  ·  ${t('skillWindow.effectWeapon', { percent: formatStatValue(weaponSkillDamagePercent(def, level, all)), area: areaText })}`);
+      } else {
+        const params = { percent: formatStatValue(buffEffectPercent(def, level, all)), seconds: formatStatValue(buffDurationMs(def, all) / 1000) };
+        this.effect.setText(`${levelText}  ·  ${t(def.buffId === 'war_cry' ? 'skillWindow.effectBuffAtk' : 'skillWindow.effectBuffDef', params)}`);
+      }
+      const weapon = def.kind === 'weapon' ? `  ·  ${t('skillWindow.needsWeapon', { weapon: t(`itemInfo.weaponTypes.${def.weapon}`) })}` : '';
+      this.cooldown.setText(`${t('skillWindow.cooldown', { seconds: formatStatValue(skillCooldownMs(def, level, all) / 1000) })}  ·  ${t('skillWindow.spCost', { cost: formatStatValue(skillSpCost(def, all)) })}${weapon}`);
+      return;
+    }
     // with the Passive Tree: Recovery raises the heal (the real % of Max HP), Power Strike the attack skill's damage
     const mods = passiveSkillModifiers(this.character.passives);
     const attackLine = t('skillWindow.effectAttack', { percent: skillAtkPercent(def) ?? 0 });

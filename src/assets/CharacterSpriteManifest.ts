@@ -14,6 +14,7 @@
  * outfit) sheets stay registered for later features.
  */
 import { SPRITE_FORGE_SPRITE_ENTRIES } from './SpriteForgeCharacters';
+import { VANGUARD_SPRITE_ENTRIES } from './VanguardCharacters';
 
 export interface CharacterSpriteEntry {
   standing: string;
@@ -22,9 +23,11 @@ export interface CharacterSpriteEntry {
 
 export const CHARACTER_SPRITE_MANIFEST: Readonly<Record<string, CharacterSpriteEntry>> = {
   ...SPRITE_FORGE_SPRITE_ENTRIES,
+  // Class 1 Vanguard outfit (approved, exported by tools/export-vanguard.mjs)
+  ...VANGUARD_SPRITE_ENTRIES,
 };
 
 /** Approved art must never be silently replaced by a generated mockup. */
 export function isApprovedCharacterSprite(spriteId: string): boolean {
-  return spriteId in SPRITE_FORGE_SPRITE_ENTRIES;
+  return spriteId in SPRITE_FORGE_SPRITE_ENTRIES || spriteId in VANGUARD_SPRITE_ENTRIES;
 }

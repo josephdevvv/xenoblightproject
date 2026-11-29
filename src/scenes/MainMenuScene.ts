@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { getLogoTexture } from '../assets/LogoTexture';
 import { TextureKeys } from '../assets/TextureKeys';
+import { playSceneBgm } from '../audio/Bgm';
 import { SCENES } from '../config/constants';
 import { keepCentered } from '../ui/layout/CenteredDesign';
 import { PALETTE } from '../config/palette';
@@ -43,6 +44,7 @@ export class MainMenuScene extends Phaser.Scene {
   create(): void {
     this.busy = false;
     this.message = null;
+    playSceneBgm(SCENES.MainMenu);
     this.cameras.main.setBackgroundColor(PALETTE.void).fadeIn(400, 0, 0, 0);
     // the fog drifts over more than the view: it still covers it when a mobile view widens or the layout is re-centred
     this.atmosphere = new AtmosphereEffects(this, new Phaser.Geom.Rectangle(-200, -160, this.scale.width + 400, this.scale.height + 320))

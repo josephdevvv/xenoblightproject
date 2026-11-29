@@ -28,7 +28,7 @@ import { HANDMADE_OBJECT_ART } from '../src/world/objects/HandmadeArt';
 import { LEGACY_MIRRORED_TYPES, MAP_OBJECTS, type MapObjectSpec } from '../src/world/objects/MapObjectCatalog';
 import { canonicalPlacement, compactPlacement, MAP_OBJECTS_VERSION, normalizePlacement, parseMapObjects, serializeMapObjects, withMapObjects } from '../src/world/objects/MapObjectData';
 import { depthBoxOf, mirrorBox, mirrorMask, mirrorSpec, solidTiles } from '../src/world/objects/ObjectGeometry';
-import { canMirror, environmentArtAssets, objectSpec, resolveObject } from '../src/world/objects/ObjectRegistry';
+import { canMirror, environmentArtAssets, isBuiltInObject, objectSpec, resolveObject } from '../src/world/objects/ObjectRegistry';
 import { environmentArt, resolveVisual, type ObjectArt } from '../src/world/objects/ObjectVisual';
 import { clampDepth, depthRelation, type TileBox } from '../src/world/structures/StructureGeometry';
 import catalog from '../src/world/objects/environmentAssets.json';
@@ -140,9 +140,10 @@ test('root cause fixed: one asset, both orientations - `city_wall` mirrored IS t
 // 2. Existing maps: exactly as they were
 // ---------------------------------------------------------------------------------------------
 
-test('Ashen Crossroads is unchanged: every object, blocked tile and collision sample as before the upgrade; Dawnkeep keeps its wall ring and routes', () => {
-  // recorded from the map model before the object system was changed
-  assert.deepEqual(fingerprint(new MapLayout(ASHEN_CROSSROADS)), { objects: 244, blocked: '41a471a9d5340126', area: 'e271c76f21c8d4eb', objectsHash: '19383bec0c3c5ccc' });
+test('map layouts are pinned: Ashen Crossroads as rebuilt with the Ashen set; Dawnkeep keeps its wall ring and routes', () => {
+  // Ashen Crossroads was rebuilt with the Ashen set on 2026-11-29 (houses, wall lines and props are its objects now):
+  // recorded from the map model after that - an unintended change of its objects or collision shows up here
+  assert.deepEqual(fingerprint(new MapLayout(ASHEN_CROSSROADS)), { objects: 288, blocked: '52a353ebfaca4f96', area: 'abdc8535cc297865', objectsHash: '8f07aa769c50bc58' });
   // Dawnkeep's objects were replaced by the generated set (2026-11-28), but its fortifications stand on the tiles
   // they always did: the outer ring (rows / cols 5-6 and 89-90) and the castle ring (10-11 and 31-32), with the same
   // two gateways. (Before: 605 objects, blocked 27dbc5bbd9b3dfcc.)
@@ -159,13 +160,15 @@ test('Ashen Crossroads is unchanged: every object, blocked tile and collision sa
       assert.equal(free(town, c + 0.5, r + 0.5), gateway, `wall tile (${c}, ${r})`);
     }
   }
-  // legacy placements carry none of the new fields and resolve unmirrored, unscaled, at no offset
+  // legacy placements (the built-in props still on Ashen Crossroads: its hand-made city wall) carry none of the new
+  // fields and resolve unmirrored, unscaled, at no offset
   for (const def of [ASHEN_CROSSROADS]) {
-    for (const p of def.objects) {
+    assert.ok(def.objects.some((p) => isBuiltInObject(p.type)));
+    for (const p of def.objects.filter((q) => isBuiltInObject(q.type))) {
       assert.deepEqual(Object.keys(p).sort(), ['col', 'row', 'type']);
       assert.deepEqual(normalizePlacement(p), { type: p.type, col: p.col, row: p.row, mirror: false, variant: undefined, offsetX: 0, offsetY: 0, scale: 1 });
     }
-    for (const o of new MapLayout(def).objects) {
+    for (const o of new MapLayout(def).objects.filter((q) => isBuiltInObject(q.type))) {
       assert.equal(o.resolved.flip, false);
       assert.equal(o.resolved.transposed, false);
       assert.equal(o.spec, objectSpec(o.type), 'the catalog spec itself, untouched');
@@ -677,7 +680,7 @@ test('wiring: per-instance rendering in the map, the editor only as a developer 
   const read = (file: string): string => fs.readFileSync(file, 'utf8');
   // the catalog holds generated art only (Dawnkeep's dk2_* set): the editor's placeholders are never in it
   assert.equal(catalog.version, 1);
-  assert.ok(catalog.assets.length > 0 && catalog.assets.every((a) => a.id.startsWith('dk2_') && !a.texture.path.startsWith('dev/')));
+  assert.ok(catalog.assets.length > 0 && catalog.assets.every((a) => /^(dk2|ashen)_/.test(a.id) && !a.texture.path.startsWith('dev/')));
   assert.deepEqual(catalog.assets.map((a) => a.id), [...catalog.assets.map((a) => a.id)].sort(), 'kept sorted by id');
   assert.ok(!fs.existsSync('public/dev'), 'placeholder textures are painted at runtime, never shipped as files');
   const assets = read('src/world/objects/EnvironmentAssets.ts');
@@ -692,14 +695,13 @@ test('wiring: per-instance rendering in the map, the editor only as a developer 
   assert.match(read('src/config/GameConfig.ts'), /pixelArt: true,\s+antialias: false,\s+roundPixels: true/);
 
   const registry = read('src/world/loading/MapRegistry.ts');
-  assert.match(registry, /environmentArtAssets\(ASHEN_CROSSROADS\.objects\)/);
-  assert.match(registry, /environmentArtAssets\(DAWNKEEP\.objects\)/);
+  // (of the objects the map is played with: its saved ones when there are any - tests/savedMapObjects.test.ts)
+  assert.match(registry, /environmentArtAssets\(withSavedObjects\(ASHEN_CROSSROADS\)\.objects\)/);
+  assert.match(registry, /environmentArtAssets\(withSavedObjects\(DAWNKEEP\)\.objects\)/);
 
   const scene = read('src/scenes/GameScene.ts');
-  assert.match(scene, /if \(DEBUG_AVAILABLE\) this\.installObjectEditor\(\);/, 'dev builds / ?debug only');
-  assert.match(scene, /void import\('\.\.\/world\/editor\/MapObjectEditor'\)/, 'loaded on demand');
-  assert.match(scene, /import type \{ MapObjectEditor \}/, 'never bundled into the game scene itself');
-  assert.match(scene, /if \(this\.ready && this\.objectEditor\?\.handlePointerDown\(pointer\)\) return;/);
+  // the editor lives on its own password-protected page (tests/mapEditorAuth.test.ts): the game scene has none of it
+  assert.ok(!/objectEditor|MapObjectEditor|mapeditor|KeyCodes\.F4/i.test(scene));
   // the editor itself touches no save data and no browser storage
   const editor = read('src/world/editor/MapObjectEditor.ts');
   assert.ok(!/localStorage|sessionStorage|SaveService|CharacterStore/.test(editor));

@@ -1,0 +1,1808 @@
+{
+ "schema": "xenoblight/vanguard-assets@1",
+ "exportedAt": "2026-11-29T01:30:03.440Z",
+ "note": "GENERATED from the Sprite Forge approved registry (export_vanguard.mjs). Do not edit by hand; re-export instead.",
+ "source": {
+  "manifestRecords": 4562,
+  "vfx": [
+   "vfx_vanguard_cleaving_strike r1",
+   "vfx_vanguard_crescent_slash_trail r1",
+   "vfx_vanguard_crescent_slash_hit r1",
+   "vfx_vanguard_earthshatter r2",
+   "vfx_vanguard_shield_bash r1",
+   "vfx_vanguard_sword_tempest r1",
+   "vfx_vanguard_shield_shockwave r1",
+   "vfx_vanguard_war_cry_aura r1",
+   "vfx_vanguard_iron_will_aura r1"
+  ],
+  "revisionsAbove1": {
+   "male_bald_none_greatsword_combat_stance_SE": 2,
+   "male_bald_none_greatsword_combat_stance_SW": 2
+  }
+ },
+ "frame": {
+  "width": 64,
+  "height": 64
+ },
+ "walk": {
+  "frameMs": 125,
+  "framesPerDirection": 6,
+  "rows": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ]
+ },
+ "standing": {
+  "order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ]
+ },
+ "animations": {
+  "greatsword_combat_stance": {
+   "file": "greatsword_combat_stance.png",
+   "weapon": "greatsword",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "frames": 1,
+   "frameMs": 100,
+   "loop": false
+  },
+  "greatsword_combat_idle": {
+   "file": "greatsword_combat_idle.png",
+   "weapon": "greatsword",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "frames": 6,
+   "frameMs": 150,
+   "loop": true
+  },
+  "greatsword_basic_attack": {
+   "file": "greatsword_basic_attack.png",
+   "weapon": "greatsword",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "frames": 8,
+   "frameMs": 100,
+   "loop": false,
+   "impactFrame": 5
+  },
+  "cleaving_strike": {
+   "file": "cleaving_strike.png",
+   "weapon": "greatsword",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "frames": 8,
+   "frameMs": 100,
+   "loop": false,
+   "impactFrame": 5,
+   "targetType": "single"
+  },
+  "crescent_slash": {
+   "file": "crescent_slash.png",
+   "weapon": "greatsword",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "frames": 8,
+   "frameMs": 100,
+   "loop": false,
+   "impactFrame": 5,
+   "targetType": "aoe"
+  },
+  "earthshatter": {
+   "file": "earthshatter.png",
+   "weapon": "greatsword",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "frames": 8,
+   "frameMs": 110,
+   "loop": false,
+   "impactFrame": 6,
+   "targetType": "aoe"
+  },
+  "greatsword_hit_reaction": {
+   "file": "greatsword_hit_reaction.png",
+   "weapon": "greatsword",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "frames": 6,
+   "frameMs": 100,
+   "loop": false,
+   "reactionFrame": 2
+  },
+  "sword_shield_combat_stance": {
+   "file": "sword_shield_combat_stance.png",
+   "weapon": "sword_shield",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "frames": 1,
+   "frameMs": 100,
+   "loop": false
+  },
+  "sword_shield_combat_idle": {
+   "file": "sword_shield_combat_idle.png",
+   "weapon": "sword_shield",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "frames": 6,
+   "frameMs": 150,
+   "loop": true
+  },
+  "sword_shield_basic_attack": {
+   "file": "sword_shield_basic_attack.png",
+   "weapon": "sword_shield",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "frames": 8,
+   "frameMs": 100,
+   "loop": false,
+   "impactFrame": 5,
+   "targetType": "single"
+  },
+  "shield_bash": {
+   "file": "shield_bash.png",
+   "weapon": "sword_shield",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "frames": 8,
+   "frameMs": 100,
+   "loop": false,
+   "impactFrame": 5,
+   "targetType": "single"
+  },
+  "sword_tempest": {
+   "file": "sword_tempest.png",
+   "weapon": "sword_shield",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "frames": 8,
+   "frameMs": 100,
+   "loop": false,
+   "impactFrame": 5,
+   "targetType": "aoe"
+  },
+  "shield_shockwave": {
+   "file": "shield_shockwave.png",
+   "weapon": "sword_shield",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "frames": 10,
+   "frameMs": 100,
+   "loop": false,
+   "impactFrame": 6,
+   "targetType": "aoe"
+  },
+  "sword_shield_hit_reaction": {
+   "file": "sword_shield_hit_reaction.png",
+   "weapon": "sword_shield",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "frames": 6,
+   "frameMs": 100,
+   "loop": false,
+   "reactionFrame": 2
+  }
+ },
+ "casts": {
+  "greatsword_cast": {
+   "file": "greatsword_cast.png",
+   "forgeAnimation": "war_cry",
+   "weapon": "greatsword",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "frames": 8,
+   "frameMs": 100,
+   "loop": false,
+   "castFrame": 5,
+   "targetType": "self",
+   "genders": [
+    "male",
+    "female"
+   ]
+  },
+  "sword_shield_cast": {
+   "file": "sword_shield_cast.png",
+   "forgeAnimation": "sword_shield_cast",
+   "weapon": "sword_shield",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "frames": 8,
+   "frameMs": 100,
+   "loop": false,
+   "castFrame": 5,
+   "targetType": "self",
+   "genders": [
+    "male",
+    "female"
+   ]
+  }
+ },
+ "missingCasts": [],
+ "variants": [
+  {
+   "key": "male_bald_none_vanguard",
+   "gender": "male",
+   "hairstyleId": "bald",
+   "hairColorId": "none",
+   "forgeHairstyle": "bald",
+   "spriteId": "char_male_bald_none_vanguard",
+   "aliasSpriteIds": [
+    "char_male_bald_blonde_vanguard",
+    "char_male_bald_black_vanguard",
+    "char_male_bald_silver_vanguard",
+    "char_male_bald_brown_vanguard",
+    "char_male_bald_red_vanguard"
+   ],
+   "basePath": "assets/characters/male/vanguard/bald/",
+   "standing": "assets/characters/male/vanguard/bald/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/bald/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/bald/combat/"
+  },
+  {
+   "key": "male_spike_blonde_vanguard",
+   "gender": "male",
+   "hairstyleId": "mohawk",
+   "hairColorId": "blonde",
+   "forgeHairstyle": "spike",
+   "spriteId": "char_male_mohawk_blonde_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/spike_blonde/",
+   "standing": "assets/characters/male/vanguard/spike_blonde/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/spike_blonde/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/spike_blonde/combat/"
+  },
+  {
+   "key": "male_spike_black_vanguard",
+   "gender": "male",
+   "hairstyleId": "mohawk",
+   "hairColorId": "black",
+   "forgeHairstyle": "spike",
+   "spriteId": "char_male_mohawk_black_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/spike_black/",
+   "standing": "assets/characters/male/vanguard/spike_black/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/spike_black/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/spike_black/combat/"
+  },
+  {
+   "key": "male_spike_silver_vanguard",
+   "gender": "male",
+   "hairstyleId": "mohawk",
+   "hairColorId": "silver",
+   "forgeHairstyle": "spike",
+   "spriteId": "char_male_mohawk_silver_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/spike_silver/",
+   "standing": "assets/characters/male/vanguard/spike_silver/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/spike_silver/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/spike_silver/combat/"
+  },
+  {
+   "key": "male_spike_brown_vanguard",
+   "gender": "male",
+   "hairstyleId": "mohawk",
+   "hairColorId": "brown",
+   "forgeHairstyle": "spike",
+   "spriteId": "char_male_mohawk_brown_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/spike_brown/",
+   "standing": "assets/characters/male/vanguard/spike_brown/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/spike_brown/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/spike_brown/combat/"
+  },
+  {
+   "key": "male_spike_red_vanguard",
+   "gender": "male",
+   "hairstyleId": "mohawk",
+   "hairColorId": "red",
+   "forgeHairstyle": "spike",
+   "spriteId": "char_male_mohawk_red_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/spike_red/",
+   "standing": "assets/characters/male/vanguard/spike_red/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/spike_red/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/spike_red/combat/"
+  },
+  {
+   "key": "male_side_swept_blonde_vanguard",
+   "gender": "male",
+   "hairstyleId": "side_swept",
+   "hairColorId": "blonde",
+   "forgeHairstyle": "side_swept",
+   "spriteId": "char_male_side_swept_blonde_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/side_swept_blonde/",
+   "standing": "assets/characters/male/vanguard/side_swept_blonde/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/side_swept_blonde/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/side_swept_blonde/combat/"
+  },
+  {
+   "key": "male_side_swept_black_vanguard",
+   "gender": "male",
+   "hairstyleId": "side_swept",
+   "hairColorId": "black",
+   "forgeHairstyle": "side_swept",
+   "spriteId": "char_male_side_swept_black_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/side_swept_black/",
+   "standing": "assets/characters/male/vanguard/side_swept_black/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/side_swept_black/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/side_swept_black/combat/"
+  },
+  {
+   "key": "male_side_swept_silver_vanguard",
+   "gender": "male",
+   "hairstyleId": "side_swept",
+   "hairColorId": "silver",
+   "forgeHairstyle": "side_swept",
+   "spriteId": "char_male_side_swept_silver_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/side_swept_silver/",
+   "standing": "assets/characters/male/vanguard/side_swept_silver/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/side_swept_silver/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/side_swept_silver/combat/"
+  },
+  {
+   "key": "male_side_swept_brown_vanguard",
+   "gender": "male",
+   "hairstyleId": "side_swept",
+   "hairColorId": "brown",
+   "forgeHairstyle": "side_swept",
+   "spriteId": "char_male_side_swept_brown_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/side_swept_brown/",
+   "standing": "assets/characters/male/vanguard/side_swept_brown/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/side_swept_brown/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/side_swept_brown/combat/"
+  },
+  {
+   "key": "male_side_swept_red_vanguard",
+   "gender": "male",
+   "hairstyleId": "side_swept",
+   "hairColorId": "red",
+   "forgeHairstyle": "side_swept",
+   "spriteId": "char_male_side_swept_red_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/side_swept_red/",
+   "standing": "assets/characters/male/vanguard/side_swept_red/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/side_swept_red/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/side_swept_red/combat/"
+  },
+  {
+   "key": "male_middle_part_blonde_vanguard",
+   "gender": "male",
+   "hairstyleId": "middle_part",
+   "hairColorId": "blonde",
+   "forgeHairstyle": "middle_part",
+   "spriteId": "char_male_middle_part_blonde_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/middle_part_blonde/",
+   "standing": "assets/characters/male/vanguard/middle_part_blonde/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/middle_part_blonde/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/middle_part_blonde/combat/"
+  },
+  {
+   "key": "male_middle_part_black_vanguard",
+   "gender": "male",
+   "hairstyleId": "middle_part",
+   "hairColorId": "black",
+   "forgeHairstyle": "middle_part",
+   "spriteId": "char_male_middle_part_black_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/middle_part_black/",
+   "standing": "assets/characters/male/vanguard/middle_part_black/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/middle_part_black/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/middle_part_black/combat/"
+  },
+  {
+   "key": "male_middle_part_silver_vanguard",
+   "gender": "male",
+   "hairstyleId": "middle_part",
+   "hairColorId": "silver",
+   "forgeHairstyle": "middle_part",
+   "spriteId": "char_male_middle_part_silver_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/middle_part_silver/",
+   "standing": "assets/characters/male/vanguard/middle_part_silver/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/middle_part_silver/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/middle_part_silver/combat/"
+  },
+  {
+   "key": "male_middle_part_brown_vanguard",
+   "gender": "male",
+   "hairstyleId": "middle_part",
+   "hairColorId": "brown",
+   "forgeHairstyle": "middle_part",
+   "spriteId": "char_male_middle_part_brown_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/middle_part_brown/",
+   "standing": "assets/characters/male/vanguard/middle_part_brown/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/middle_part_brown/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/middle_part_brown/combat/"
+  },
+  {
+   "key": "male_middle_part_red_vanguard",
+   "gender": "male",
+   "hairstyleId": "middle_part",
+   "hairColorId": "red",
+   "forgeHairstyle": "middle_part",
+   "spriteId": "char_male_middle_part_red_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/middle_part_red/",
+   "standing": "assets/characters/male/vanguard/middle_part_red/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/middle_part_red/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/middle_part_red/combat/"
+  },
+  {
+   "key": "male_slicked_back_blonde_vanguard",
+   "gender": "male",
+   "hairstyleId": "slicked_back",
+   "hairColorId": "blonde",
+   "forgeHairstyle": "slicked_back",
+   "spriteId": "char_male_slicked_back_blonde_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/slicked_back_blonde/",
+   "standing": "assets/characters/male/vanguard/slicked_back_blonde/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/slicked_back_blonde/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/slicked_back_blonde/combat/"
+  },
+  {
+   "key": "male_slicked_back_black_vanguard",
+   "gender": "male",
+   "hairstyleId": "slicked_back",
+   "hairColorId": "black",
+   "forgeHairstyle": "slicked_back",
+   "spriteId": "char_male_slicked_back_black_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/slicked_back_black/",
+   "standing": "assets/characters/male/vanguard/slicked_back_black/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/slicked_back_black/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/slicked_back_black/combat/"
+  },
+  {
+   "key": "male_slicked_back_silver_vanguard",
+   "gender": "male",
+   "hairstyleId": "slicked_back",
+   "hairColorId": "silver",
+   "forgeHairstyle": "slicked_back",
+   "spriteId": "char_male_slicked_back_silver_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/slicked_back_silver/",
+   "standing": "assets/characters/male/vanguard/slicked_back_silver/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/slicked_back_silver/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/slicked_back_silver/combat/"
+  },
+  {
+   "key": "male_slicked_back_brown_vanguard",
+   "gender": "male",
+   "hairstyleId": "slicked_back",
+   "hairColorId": "brown",
+   "forgeHairstyle": "slicked_back",
+   "spriteId": "char_male_slicked_back_brown_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/slicked_back_brown/",
+   "standing": "assets/characters/male/vanguard/slicked_back_brown/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/slicked_back_brown/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/slicked_back_brown/combat/"
+  },
+  {
+   "key": "male_slicked_back_red_vanguard",
+   "gender": "male",
+   "hairstyleId": "slicked_back",
+   "hairColorId": "red",
+   "forgeHairstyle": "slicked_back",
+   "spriteId": "char_male_slicked_back_red_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/slicked_back_red/",
+   "standing": "assets/characters/male/vanguard/slicked_back_red/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/slicked_back_red/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/slicked_back_red/combat/"
+  },
+  {
+   "key": "male_long_middle_part_blonde_vanguard",
+   "gender": "male",
+   "hairstyleId": "long_middle_part",
+   "hairColorId": "blonde",
+   "forgeHairstyle": "long_middle_part",
+   "spriteId": "char_male_long_middle_part_blonde_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/long_middle_part_blonde/",
+   "standing": "assets/characters/male/vanguard/long_middle_part_blonde/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/long_middle_part_blonde/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/long_middle_part_blonde/combat/"
+  },
+  {
+   "key": "male_long_middle_part_black_vanguard",
+   "gender": "male",
+   "hairstyleId": "long_middle_part",
+   "hairColorId": "black",
+   "forgeHairstyle": "long_middle_part",
+   "spriteId": "char_male_long_middle_part_black_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/long_middle_part_black/",
+   "standing": "assets/characters/male/vanguard/long_middle_part_black/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/long_middle_part_black/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/long_middle_part_black/combat/"
+  },
+  {
+   "key": "male_long_middle_part_silver_vanguard",
+   "gender": "male",
+   "hairstyleId": "long_middle_part",
+   "hairColorId": "silver",
+   "forgeHairstyle": "long_middle_part",
+   "spriteId": "char_male_long_middle_part_silver_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/long_middle_part_silver/",
+   "standing": "assets/characters/male/vanguard/long_middle_part_silver/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/long_middle_part_silver/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/long_middle_part_silver/combat/"
+  },
+  {
+   "key": "male_long_middle_part_brown_vanguard",
+   "gender": "male",
+   "hairstyleId": "long_middle_part",
+   "hairColorId": "brown",
+   "forgeHairstyle": "long_middle_part",
+   "spriteId": "char_male_long_middle_part_brown_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/long_middle_part_brown/",
+   "standing": "assets/characters/male/vanguard/long_middle_part_brown/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/long_middle_part_brown/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/long_middle_part_brown/combat/"
+  },
+  {
+   "key": "male_long_middle_part_red_vanguard",
+   "gender": "male",
+   "hairstyleId": "long_middle_part",
+   "hairColorId": "red",
+   "forgeHairstyle": "long_middle_part",
+   "spriteId": "char_male_long_middle_part_red_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/male/vanguard/long_middle_part_red/",
+   "standing": "assets/characters/male/vanguard/long_middle_part_red/static_8dir.png",
+   "walk": "assets/characters/male/vanguard/long_middle_part_red/walk_8dir.png",
+   "combatPath": "assets/characters/male/vanguard/long_middle_part_red/combat/"
+  },
+  {
+   "key": "female_bald_none_vanguard",
+   "gender": "female",
+   "hairstyleId": "bald",
+   "hairColorId": "none",
+   "forgeHairstyle": "bald",
+   "spriteId": "char_female_bald_none_vanguard",
+   "aliasSpriteIds": [
+    "char_female_bald_blonde_vanguard",
+    "char_female_bald_black_vanguard",
+    "char_female_bald_silver_vanguard",
+    "char_female_bald_brown_vanguard",
+    "char_female_bald_red_vanguard"
+   ],
+   "basePath": "assets/characters/female/vanguard/bald/",
+   "standing": "assets/characters/female/vanguard/bald/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/bald/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/bald/combat/"
+  },
+  {
+   "key": "female_straight_bangs_blonde_vanguard",
+   "gender": "female",
+   "hairstyleId": "straight_bangs",
+   "hairColorId": "blonde",
+   "forgeHairstyle": "straight_bangs",
+   "spriteId": "char_female_straight_bangs_blonde_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/straight_bangs_blonde/",
+   "standing": "assets/characters/female/vanguard/straight_bangs_blonde/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/straight_bangs_blonde/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/straight_bangs_blonde/combat/"
+  },
+  {
+   "key": "female_straight_bangs_black_vanguard",
+   "gender": "female",
+   "hairstyleId": "straight_bangs",
+   "hairColorId": "black",
+   "forgeHairstyle": "straight_bangs",
+   "spriteId": "char_female_straight_bangs_black_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/straight_bangs_black/",
+   "standing": "assets/characters/female/vanguard/straight_bangs_black/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/straight_bangs_black/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/straight_bangs_black/combat/"
+  },
+  {
+   "key": "female_straight_bangs_silver_vanguard",
+   "gender": "female",
+   "hairstyleId": "straight_bangs",
+   "hairColorId": "silver",
+   "forgeHairstyle": "straight_bangs",
+   "spriteId": "char_female_straight_bangs_silver_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/straight_bangs_silver/",
+   "standing": "assets/characters/female/vanguard/straight_bangs_silver/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/straight_bangs_silver/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/straight_bangs_silver/combat/"
+  },
+  {
+   "key": "female_straight_bangs_brown_vanguard",
+   "gender": "female",
+   "hairstyleId": "straight_bangs",
+   "hairColorId": "brown",
+   "forgeHairstyle": "straight_bangs",
+   "spriteId": "char_female_straight_bangs_brown_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/straight_bangs_brown/",
+   "standing": "assets/characters/female/vanguard/straight_bangs_brown/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/straight_bangs_brown/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/straight_bangs_brown/combat/"
+  },
+  {
+   "key": "female_straight_bangs_red_vanguard",
+   "gender": "female",
+   "hairstyleId": "straight_bangs",
+   "hairColorId": "red",
+   "forgeHairstyle": "straight_bangs",
+   "spriteId": "char_female_straight_bangs_red_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/straight_bangs_red/",
+   "standing": "assets/characters/female/vanguard/straight_bangs_red/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/straight_bangs_red/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/straight_bangs_red/combat/"
+  },
+  {
+   "key": "female_twin_buns_blonde_vanguard",
+   "gender": "female",
+   "hairstyleId": "twin_buns",
+   "hairColorId": "blonde",
+   "forgeHairstyle": "twin_buns",
+   "spriteId": "char_female_twin_buns_blonde_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/twin_buns_blonde/",
+   "standing": "assets/characters/female/vanguard/twin_buns_blonde/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/twin_buns_blonde/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/twin_buns_blonde/combat/"
+  },
+  {
+   "key": "female_twin_buns_black_vanguard",
+   "gender": "female",
+   "hairstyleId": "twin_buns",
+   "hairColorId": "black",
+   "forgeHairstyle": "twin_buns",
+   "spriteId": "char_female_twin_buns_black_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/twin_buns_black/",
+   "standing": "assets/characters/female/vanguard/twin_buns_black/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/twin_buns_black/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/twin_buns_black/combat/"
+  },
+  {
+   "key": "female_twin_buns_silver_vanguard",
+   "gender": "female",
+   "hairstyleId": "twin_buns",
+   "hairColorId": "silver",
+   "forgeHairstyle": "twin_buns",
+   "spriteId": "char_female_twin_buns_silver_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/twin_buns_silver/",
+   "standing": "assets/characters/female/vanguard/twin_buns_silver/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/twin_buns_silver/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/twin_buns_silver/combat/"
+  },
+  {
+   "key": "female_twin_buns_brown_vanguard",
+   "gender": "female",
+   "hairstyleId": "twin_buns",
+   "hairColorId": "brown",
+   "forgeHairstyle": "twin_buns",
+   "spriteId": "char_female_twin_buns_brown_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/twin_buns_brown/",
+   "standing": "assets/characters/female/vanguard/twin_buns_brown/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/twin_buns_brown/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/twin_buns_brown/combat/"
+  },
+  {
+   "key": "female_twin_buns_red_vanguard",
+   "gender": "female",
+   "hairstyleId": "twin_buns",
+   "hairColorId": "red",
+   "forgeHairstyle": "twin_buns",
+   "spriteId": "char_female_twin_buns_red_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/twin_buns_red/",
+   "standing": "assets/characters/female/vanguard/twin_buns_red/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/twin_buns_red/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/twin_buns_red/combat/"
+  },
+  {
+   "key": "female_bob_blonde_vanguard",
+   "gender": "female",
+   "hairstyleId": "bob",
+   "hairColorId": "blonde",
+   "forgeHairstyle": "bob",
+   "spriteId": "char_female_bob_blonde_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/bob_blonde/",
+   "standing": "assets/characters/female/vanguard/bob_blonde/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/bob_blonde/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/bob_blonde/combat/"
+  },
+  {
+   "key": "female_bob_black_vanguard",
+   "gender": "female",
+   "hairstyleId": "bob",
+   "hairColorId": "black",
+   "forgeHairstyle": "bob",
+   "spriteId": "char_female_bob_black_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/bob_black/",
+   "standing": "assets/characters/female/vanguard/bob_black/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/bob_black/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/bob_black/combat/"
+  },
+  {
+   "key": "female_bob_silver_vanguard",
+   "gender": "female",
+   "hairstyleId": "bob",
+   "hairColorId": "silver",
+   "forgeHairstyle": "bob",
+   "spriteId": "char_female_bob_silver_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/bob_silver/",
+   "standing": "assets/characters/female/vanguard/bob_silver/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/bob_silver/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/bob_silver/combat/"
+  },
+  {
+   "key": "female_bob_brown_vanguard",
+   "gender": "female",
+   "hairstyleId": "bob",
+   "hairColorId": "brown",
+   "forgeHairstyle": "bob",
+   "spriteId": "char_female_bob_brown_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/bob_brown/",
+   "standing": "assets/characters/female/vanguard/bob_brown/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/bob_brown/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/bob_brown/combat/"
+  },
+  {
+   "key": "female_bob_red_vanguard",
+   "gender": "female",
+   "hairstyleId": "bob",
+   "hairColorId": "red",
+   "forgeHairstyle": "bob",
+   "spriteId": "char_female_bob_red_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/bob_red/",
+   "standing": "assets/characters/female/vanguard/bob_red/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/bob_red/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/bob_red/combat/"
+  },
+  {
+   "key": "female_ponytail_blonde_vanguard",
+   "gender": "female",
+   "hairstyleId": "ponytail",
+   "hairColorId": "blonde",
+   "forgeHairstyle": "ponytail",
+   "spriteId": "char_female_ponytail_blonde_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/ponytail_blonde/",
+   "standing": "assets/characters/female/vanguard/ponytail_blonde/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/ponytail_blonde/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/ponytail_blonde/combat/"
+  },
+  {
+   "key": "female_ponytail_black_vanguard",
+   "gender": "female",
+   "hairstyleId": "ponytail",
+   "hairColorId": "black",
+   "forgeHairstyle": "ponytail",
+   "spriteId": "char_female_ponytail_black_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/ponytail_black/",
+   "standing": "assets/characters/female/vanguard/ponytail_black/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/ponytail_black/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/ponytail_black/combat/"
+  },
+  {
+   "key": "female_ponytail_silver_vanguard",
+   "gender": "female",
+   "hairstyleId": "ponytail",
+   "hairColorId": "silver",
+   "forgeHairstyle": "ponytail",
+   "spriteId": "char_female_ponytail_silver_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/ponytail_silver/",
+   "standing": "assets/characters/female/vanguard/ponytail_silver/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/ponytail_silver/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/ponytail_silver/combat/"
+  },
+  {
+   "key": "female_ponytail_brown_vanguard",
+   "gender": "female",
+   "hairstyleId": "ponytail",
+   "hairColorId": "brown",
+   "forgeHairstyle": "ponytail",
+   "spriteId": "char_female_ponytail_brown_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/ponytail_brown/",
+   "standing": "assets/characters/female/vanguard/ponytail_brown/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/ponytail_brown/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/ponytail_brown/combat/"
+  },
+  {
+   "key": "female_ponytail_red_vanguard",
+   "gender": "female",
+   "hairstyleId": "ponytail",
+   "hairColorId": "red",
+   "forgeHairstyle": "ponytail",
+   "spriteId": "char_female_ponytail_red_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/ponytail_red/",
+   "standing": "assets/characters/female/vanguard/ponytail_red/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/ponytail_red/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/ponytail_red/combat/"
+  },
+  {
+   "key": "female_fluffy_curls_blonde_vanguard",
+   "gender": "female",
+   "hairstyleId": "fluffy_curls",
+   "hairColorId": "blonde",
+   "forgeHairstyle": "fluffy_curls",
+   "spriteId": "char_female_fluffy_curls_blonde_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/fluffy_curls_blonde/",
+   "standing": "assets/characters/female/vanguard/fluffy_curls_blonde/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/fluffy_curls_blonde/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/fluffy_curls_blonde/combat/"
+  },
+  {
+   "key": "female_fluffy_curls_black_vanguard",
+   "gender": "female",
+   "hairstyleId": "fluffy_curls",
+   "hairColorId": "black",
+   "forgeHairstyle": "fluffy_curls",
+   "spriteId": "char_female_fluffy_curls_black_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/fluffy_curls_black/",
+   "standing": "assets/characters/female/vanguard/fluffy_curls_black/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/fluffy_curls_black/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/fluffy_curls_black/combat/"
+  },
+  {
+   "key": "female_fluffy_curls_silver_vanguard",
+   "gender": "female",
+   "hairstyleId": "fluffy_curls",
+   "hairColorId": "silver",
+   "forgeHairstyle": "fluffy_curls",
+   "spriteId": "char_female_fluffy_curls_silver_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/fluffy_curls_silver/",
+   "standing": "assets/characters/female/vanguard/fluffy_curls_silver/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/fluffy_curls_silver/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/fluffy_curls_silver/combat/"
+  },
+  {
+   "key": "female_fluffy_curls_brown_vanguard",
+   "gender": "female",
+   "hairstyleId": "fluffy_curls",
+   "hairColorId": "brown",
+   "forgeHairstyle": "fluffy_curls",
+   "spriteId": "char_female_fluffy_curls_brown_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/fluffy_curls_brown/",
+   "standing": "assets/characters/female/vanguard/fluffy_curls_brown/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/fluffy_curls_brown/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/fluffy_curls_brown/combat/"
+  },
+  {
+   "key": "female_fluffy_curls_red_vanguard",
+   "gender": "female",
+   "hairstyleId": "fluffy_curls",
+   "hairColorId": "red",
+   "forgeHairstyle": "fluffy_curls",
+   "spriteId": "char_female_fluffy_curls_red_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/fluffy_curls_red/",
+   "standing": "assets/characters/female/vanguard/fluffy_curls_red/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/fluffy_curls_red/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/fluffy_curls_red/combat/"
+  },
+  {
+   "key": "female_long_side_part_blonde_vanguard",
+   "gender": "female",
+   "hairstyleId": "long_side_part",
+   "hairColorId": "blonde",
+   "forgeHairstyle": "long_side_part",
+   "spriteId": "char_female_long_side_part_blonde_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/long_side_part_blonde/",
+   "standing": "assets/characters/female/vanguard/long_side_part_blonde/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/long_side_part_blonde/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/long_side_part_blonde/combat/"
+  },
+  {
+   "key": "female_long_side_part_black_vanguard",
+   "gender": "female",
+   "hairstyleId": "long_side_part",
+   "hairColorId": "black",
+   "forgeHairstyle": "long_side_part",
+   "spriteId": "char_female_long_side_part_black_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/long_side_part_black/",
+   "standing": "assets/characters/female/vanguard/long_side_part_black/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/long_side_part_black/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/long_side_part_black/combat/"
+  },
+  {
+   "key": "female_long_side_part_silver_vanguard",
+   "gender": "female",
+   "hairstyleId": "long_side_part",
+   "hairColorId": "silver",
+   "forgeHairstyle": "long_side_part",
+   "spriteId": "char_female_long_side_part_silver_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/long_side_part_silver/",
+   "standing": "assets/characters/female/vanguard/long_side_part_silver/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/long_side_part_silver/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/long_side_part_silver/combat/"
+  },
+  {
+   "key": "female_long_side_part_brown_vanguard",
+   "gender": "female",
+   "hairstyleId": "long_side_part",
+   "hairColorId": "brown",
+   "forgeHairstyle": "long_side_part",
+   "spriteId": "char_female_long_side_part_brown_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/long_side_part_brown/",
+   "standing": "assets/characters/female/vanguard/long_side_part_brown/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/long_side_part_brown/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/long_side_part_brown/combat/"
+  },
+  {
+   "key": "female_long_side_part_red_vanguard",
+   "gender": "female",
+   "hairstyleId": "long_side_part",
+   "hairColorId": "red",
+   "forgeHairstyle": "long_side_part",
+   "spriteId": "char_female_long_side_part_red_vanguard",
+   "aliasSpriteIds": [],
+   "basePath": "assets/characters/female/vanguard/long_side_part_red/",
+   "standing": "assets/characters/female/vanguard/long_side_part_red/static_8dir.png",
+   "walk": "assets/characters/female/vanguard/long_side_part_red/walk_8dir.png",
+   "combatPath": "assets/characters/female/vanguard/long_side_part_red/combat/"
+  }
+ ],
+ "vfx": {
+  "cleaving_strike": {
+   "id": "vfx_vanguard_cleaving_strike",
+   "revision": 1,
+   "sheet": "assets/vfx/player/vanguard/cleaving_strike_4dir.png",
+   "frameWidth": 80,
+   "frameHeight": 80,
+   "frames": 4,
+   "frameMs": 100,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "startsOnFrame": 4,
+   "characterFrameMs": 100,
+   "offset": {
+    "male": {
+     "SE": {
+      "dx": -8,
+      "dy": -8
+     },
+     "SW": {
+      "dx": -8,
+      "dy": -8
+     },
+     "NE": {
+      "dx": -8,
+      "dy": -8
+     },
+     "NW": {
+      "dx": -8,
+      "dy": -8
+     }
+    },
+    "female": {
+     "SE": {
+      "dx": -8,
+      "dy": -8
+     },
+     "SW": {
+      "dx": -8,
+      "dy": -8
+     },
+     "NE": {
+      "dx": -8,
+      "dy": -8
+     },
+     "NW": {
+      "dx": -8,
+      "dy": -8
+     }
+    }
+   },
+   "order": "over"
+  },
+  "crescent_slash": {
+   "id": "vfx_vanguard_crescent_slash_trail",
+   "revision": 1,
+   "sheet": "assets/vfx/player/vanguard/crescent_slash_trail_4dir.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "frameMs": 100,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "startsOnFrame": 4,
+   "characterFrameMs": 100,
+   "offset": {
+    "male": {
+     "SE": {
+      "dx": -16,
+      "dy": -16
+     },
+     "SW": {
+      "dx": -16,
+      "dy": -16
+     },
+     "NE": {
+      "dx": -16,
+      "dy": -16
+     },
+     "NW": {
+      "dx": -16,
+      "dy": -16
+     }
+    },
+    "female": {
+     "SE": {
+      "dx": -16,
+      "dy": -16
+     },
+     "SW": {
+      "dx": -16,
+      "dy": -16
+     },
+     "NE": {
+      "dx": -16,
+      "dy": -16
+     },
+     "NW": {
+      "dx": -16,
+      "dy": -16
+     }
+    }
+   },
+   "orderByFacing": {
+    "SE": "over",
+    "SW": "over",
+    "NE": "under",
+    "NW": "under"
+   }
+  },
+  "crescent_slash_hit": {
+   "id": "vfx_vanguard_crescent_slash_hit",
+   "revision": 1,
+   "sheet": "assets/vfx/player/vanguard/crescent_slash_hit_4f.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "frames": 4,
+   "frameMs": 100,
+   "anchor": {
+    "x": 16,
+    "y": 16
+   },
+   "spawnOnFrame": 5
+  },
+  "earthshatter": {
+   "id": "vfx_vanguard_earthshatter",
+   "revision": 2,
+   "frameWidth": 128,
+   "frameHeight": 96,
+   "frames": 8,
+   "frameMs": 110,
+   "layers": {
+    "behind": "assets/vfx/player/vanguard/earthshatter_r2_behind_8f.png",
+    "front": "assets/vfx/player/vanguard/earthshatter_r2_front_8f.png"
+   },
+   "anchor": {
+    "x": 64,
+    "y": 66
+   },
+   "startsOnFrame": 6,
+   "characterFrameMs": 110,
+   "offset": {
+    "male": {
+     "SE": {
+      "dx": -13,
+      "dy": -10
+     },
+     "SW": {
+      "dx": -52,
+      "dy": -10
+     },
+     "NE": {
+      "dx": -11,
+      "dy": -18
+     },
+     "NW": {
+      "dx": -54,
+      "dy": -18
+     }
+    },
+    "female": {
+     "SE": {
+      "dx": -13,
+      "dy": -9
+     },
+     "SW": {
+      "dx": -52,
+      "dy": -9
+     },
+     "NE": {
+      "dx": -13,
+      "dy": -18
+     },
+     "NW": {
+      "dx": -52,
+      "dy": -18
+     }
+    }
+   },
+   "baseFootprintTiles": 3
+  },
+  "shield_bash": {
+   "id": "vfx_vanguard_shield_bash",
+   "revision": 1,
+   "sheet": "assets/vfx/player/vanguard/shield_bash_4dir.png",
+   "frameWidth": 48,
+   "frameHeight": 48,
+   "frames": 6,
+   "frameMs": 100,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "startsOnFrame": 5,
+   "characterFrameMs": 100,
+   "offset": {
+    "male": {
+     "SE": {
+      "dx": 37,
+      "dy": 10
+     },
+     "SW": {
+      "dx": -21,
+      "dy": 10
+     },
+     "NE": {
+      "dx": 31,
+      "dy": -12
+     },
+     "NW": {
+      "dx": -15,
+      "dy": -12
+     }
+    },
+    "female": {
+     "SE": {
+      "dx": 34,
+      "dy": 7
+     },
+     "SW": {
+      "dx": -18,
+      "dy": 7
+     },
+     "NE": {
+      "dx": 30,
+      "dy": -10
+     },
+     "NW": {
+      "dx": -14,
+      "dy": -10
+     }
+    }
+   },
+   "order": "over"
+  },
+  "sword_tempest": {
+   "id": "vfx_vanguard_sword_tempest",
+   "revision": 1,
+   "sheets": {
+    "3x1": "assets/vfx/player/vanguard/sword_tempest_3x1_4dir.png",
+    "3x2": "assets/vfx/player/vanguard/sword_tempest_3x2_4dir.png"
+   },
+   "frameWidth": 176,
+   "frameHeight": 144,
+   "frames": 6,
+   "frameMs": 100,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "startsOnFrame": 4,
+   "characterFrameMs": 100,
+   "offset": {
+    "male": {
+     "SE": {
+      "dx": -16,
+      "dy": -8
+     },
+     "SW": {
+      "dx": -96,
+      "dy": -8
+     },
+     "NE": {
+      "dx": -16,
+      "dy": -8
+     },
+     "NW": {
+      "dx": -96,
+      "dy": -8
+     }
+    },
+    "female": {
+     "SE": {
+      "dx": -16,
+      "dy": -8
+     },
+     "SW": {
+      "dx": -96,
+      "dy": -8
+     },
+     "NE": {
+      "dx": -16,
+      "dy": -8
+     },
+     "NW": {
+      "dx": -96,
+      "dy": -8
+     }
+    }
+   },
+   "orderByFacing": {
+    "SE": "over",
+    "SW": "over",
+    "NE": "under",
+    "NW": "under"
+   }
+  },
+  "shield_shockwave": {
+   "id": "vfx_vanguard_shield_shockwave",
+   "revision": 1,
+   "frameWidth": 320,
+   "frameHeight": 192,
+   "frames": 8,
+   "frameMs": 100,
+   "layersByFootprint": {
+    "3x3": {
+     "behind": "assets/vfx/player/vanguard/shield_shockwave_3x3_behind_8f.png",
+     "front": "assets/vfx/player/vanguard/shield_shockwave_3x3_front_8f.png"
+    },
+    "5x5": {
+     "behind": "assets/vfx/player/vanguard/shield_shockwave_5x5_behind_8f.png",
+     "front": "assets/vfx/player/vanguard/shield_shockwave_5x5_front_8f.png"
+    }
+   },
+   "anchor": {
+    "x": 160,
+    "y": 108
+   },
+   "startsOnFrame": 6,
+   "characterFrameMs": 100,
+   "offset": {
+    "male": {
+     "SE": {
+      "dx": -131,
+      "dy": -51
+     },
+     "SW": {
+      "dx": -125,
+      "dy": -51
+     },
+     "NE": {
+      "dx": -127,
+      "dy": -51
+     },
+     "NW": {
+      "dx": -129,
+      "dy": -51
+     }
+    },
+    "female": {
+     "SE": {
+      "dx": -131,
+      "dy": -51
+     },
+     "SW": {
+      "dx": -125,
+      "dy": -51
+     },
+     "NE": {
+      "dx": -127,
+      "dy": -51
+     },
+     "NW": {
+      "dx": -129,
+      "dy": -51
+     }
+    }
+   }
+  },
+  "war_cry_aura": {
+   "id": "vfx_vanguard_war_cry_aura",
+   "revision": 1,
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "frames": 8,
+   "frameMs": 100,
+   "loop": true,
+   "pieces": {
+    "bodyBehind": "assets/vfx/player/vanguard/war_cry_aura_body_behind.png",
+    "ground": "assets/vfx/player/vanguard/war_cry_aura_ground.png",
+    "bodyFront": "assets/vfx/player/vanguard/war_cry_aura_body_front.png"
+   },
+   "perStance": {
+    "male_greatsword_SE": {
+     "body": {
+      "x": -2,
+      "y": 1
+     },
+     "ground": {
+      "x": -4,
+      "y": 5
+     }
+    },
+    "male_greatsword_SW": {
+     "body": {
+      "x": 2,
+      "y": 1
+     },
+     "ground": {
+      "x": 5,
+      "y": 5
+     }
+    },
+    "male_greatsword_NE": {
+     "body": {
+      "x": -2,
+      "y": 1
+     },
+     "ground": {
+      "x": -2,
+      "y": 5
+     }
+    },
+    "male_greatsword_NW": {
+     "body": {
+      "x": 3,
+      "y": 1
+     },
+     "ground": {
+      "x": 3,
+      "y": 5
+     }
+    },
+    "male_sword_shield_SE": {
+     "body": {
+      "x": -1,
+      "y": 1
+     },
+     "ground": {
+      "x": -3,
+      "y": 5
+     }
+    },
+    "male_sword_shield_SW": {
+     "body": {
+      "x": 1,
+      "y": 1
+     },
+     "ground": {
+      "x": 4,
+      "y": 5
+     }
+    },
+    "male_sword_shield_NE": {
+     "body": {
+      "x": 1,
+      "y": 1
+     },
+     "ground": {
+      "x": 2,
+      "y": 5
+     }
+    },
+    "male_sword_shield_NW": {
+     "body": {
+      "x": 0,
+      "y": 1
+     },
+     "ground": {
+      "x": -1,
+      "y": 5
+     }
+    },
+    "female_greatsword_SE": {
+     "body": {
+      "x": 0,
+      "y": 1
+     },
+     "ground": {
+      "x": -4,
+      "y": 5
+     }
+    },
+    "female_greatsword_SW": {
+     "body": {
+      "x": 1,
+      "y": 1
+     },
+     "ground": {
+      "x": 5,
+      "y": 5
+     }
+    },
+    "female_greatsword_NE": {
+     "body": {
+      "x": -5,
+      "y": 1
+     },
+     "ground": {
+      "x": -6,
+      "y": 5
+     }
+    },
+    "female_greatsword_NW": {
+     "body": {
+      "x": 6,
+      "y": 1
+     },
+     "ground": {
+      "x": 7,
+      "y": 5
+     }
+    },
+    "female_sword_shield_SE": {
+     "body": {
+      "x": -1,
+      "y": 1
+     },
+     "ground": {
+      "x": 1,
+      "y": 5
+     }
+    },
+    "female_sword_shield_SW": {
+     "body": {
+      "x": 2,
+      "y": 1
+     },
+     "ground": {
+      "x": 0,
+      "y": 5
+     }
+    },
+    "female_sword_shield_NE": {
+     "body": {
+      "x": -1,
+      "y": 1
+     },
+     "ground": {
+      "x": 0,
+      "y": 5
+     }
+    },
+    "female_sword_shield_NW": {
+     "body": {
+      "x": 2,
+      "y": 1
+     },
+     "ground": {
+      "x": 1,
+      "y": 5
+     }
+    }
+   }
+  },
+  "iron_will_aura": {
+   "id": "vfx_vanguard_iron_will_aura",
+   "revision": 1,
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "frames": 8,
+   "frameMs": 125,
+   "loop": true,
+   "pieces": {
+    "bodyBehind": "assets/vfx/player/vanguard/iron_will_aura_body_behind.png",
+    "ground": "assets/vfx/player/vanguard/iron_will_aura_ground.png",
+    "bodyFront": "assets/vfx/player/vanguard/iron_will_aura_body_front.png"
+   },
+   "perStance": {
+    "male_greatsword_SE": {
+     "body": {
+      "x": 0,
+      "y": 0
+     },
+     "ground": {
+      "x": 0,
+      "y": 6
+     }
+    },
+    "male_greatsword_SW": {
+     "body": {
+      "x": 4,
+      "y": 0
+     },
+     "ground": {
+      "x": 9,
+      "y": 6
+     }
+    },
+    "male_greatsword_NE": {
+     "body": {
+      "x": 0,
+      "y": 0
+     },
+     "ground": {
+      "x": 2,
+      "y": 6
+     }
+    },
+    "male_greatsword_NW": {
+     "body": {
+      "x": 5,
+      "y": 0
+     },
+     "ground": {
+      "x": 7,
+      "y": 6
+     }
+    },
+    "male_sword_shield_SE": {
+     "body": {
+      "x": 1,
+      "y": 0
+     },
+     "ground": {
+      "x": 1,
+      "y": 6
+     }
+    },
+    "male_sword_shield_SW": {
+     "body": {
+      "x": 3,
+      "y": 0
+     },
+     "ground": {
+      "x": 8,
+      "y": 6
+     }
+    },
+    "male_sword_shield_NE": {
+     "body": {
+      "x": 3,
+      "y": 0
+     },
+     "ground": {
+      "x": 6,
+      "y": 6
+     }
+    },
+    "male_sword_shield_NW": {
+     "body": {
+      "x": 2,
+      "y": 0
+     },
+     "ground": {
+      "x": 3,
+      "y": 6
+     }
+    },
+    "female_greatsword_SE": {
+     "body": {
+      "x": 2,
+      "y": 0
+     },
+     "ground": {
+      "x": 0,
+      "y": 6
+     }
+    },
+    "female_greatsword_SW": {
+     "body": {
+      "x": 3,
+      "y": 0
+     },
+     "ground": {
+      "x": 9,
+      "y": 6
+     }
+    },
+    "female_greatsword_NE": {
+     "body": {
+      "x": -3,
+      "y": 0
+     },
+     "ground": {
+      "x": -2,
+      "y": 6
+     }
+    },
+    "female_greatsword_NW": {
+     "body": {
+      "x": 8,
+      "y": 0
+     },
+     "ground": {
+      "x": 11,
+      "y": 6
+     }
+    },
+    "female_sword_shield_SE": {
+     "body": {
+      "x": 1,
+      "y": 0
+     },
+     "ground": {
+      "x": 5,
+      "y": 6
+     }
+    },
+    "female_sword_shield_SW": {
+     "body": {
+      "x": 4,
+      "y": 0
+     },
+     "ground": {
+      "x": 4,
+      "y": 6
+     }
+    },
+    "female_sword_shield_NE": {
+     "body": {
+      "x": 1,
+      "y": 0
+     },
+     "ground": {
+      "x": 4,
+      "y": 6
+     }
+    },
+    "female_sword_shield_NW": {
+     "body": {
+      "x": 4,
+      "y": 0
+     },
+     "ground": {
+      "x": 5,
+      "y": 6
+     }
+    }
+   }
+  }
+ }
+}

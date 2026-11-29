@@ -37,6 +37,8 @@ export interface ArtLayer {
   plane?: LayerPlane;
   /** Part of the source image, source px (default: all of it). */
   crop?: { x: number; y: number; w: number; h: number };
+  /** Where the crop's top-left corner belongs in the object's picture, source px (default: where it is cut from). */
+  at?: { x: number; y: number };
   /** Its own depth box, tile offsets in the art's unflipped orientation. */
   box?: LocalBox;
   fade?: boolean;
@@ -91,13 +93,15 @@ export function resolveVisual(art: ObjectArt, p: VisualPlacement = {}): ObjectVi
   const scale = p.scale ?? 1;
   const layers: VisualLayer[] = (art.layers?.length ? art.layers : [{ id: 'main' } as ArtLayer]).map((l) => {
     const c = l.crop ?? { x: 0, y: 0, w: art.width, h: art.height };
-    const inFrame = sourceX - c.x;
+    // a slice kept elsewhere in the image (a sheet: the picture + extra pieces of it) is drawn where it belongs
+    const at = l.at ?? c;
+    const inFrame = sourceX - at.x;
     return {
       id: l.id,
       plane: l.plane ?? 'sorted',
       ...(l.crop ? { crop: l.crop } : {}),
       originX: (drawnFlipped ? c.w - inFrame : inFrame) / c.w,
-      originY: (art.anchorY - c.y) / c.h,
+      originY: (art.anchorY - at.y) / c.h,
       ...(l.box ? { box: flip ? mirrorBox(l.box) : l.box } : {}),
       ...(l.fade !== undefined ? { fade: l.fade } : {}),
     };

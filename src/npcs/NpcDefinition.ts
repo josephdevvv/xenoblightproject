@@ -1,8 +1,11 @@
 import type { TileCoord } from '../core/types';
+import { placed, savedNpcPlacement } from '../world/maps/EntityPlacements';
 import cityGuard from './art/city_guard_01.generated.json';
 import cityGuardJack from './art/city_guard_jack.generated.json';
 import cityGuardSonny from './art/city_guard_sonny.generated.json';
 import roland from './art/roland_01.generated.json';
+import vanguardInstructor from './art/vanguard_instructor.json';
+import vanguardMaster from './art/vanguard_master.json';
 
 /**
  * Non-player characters. Data only: a stable id (used later by quests / dialogue), a display name, where it
@@ -10,7 +13,7 @@ import roland from './art/roland_01.generated.json';
  * nothing about them is stored here.
  */
 
-export type NpcId = 'city_guard_01' | 'city_guard_jack' | 'city_guard_sonny' | 'roland_01';
+export type NpcId = 'city_guard_01' | 'city_guard_jack' | 'city_guard_sonny' | 'roland_01' | 'vanguard_instructor' | 'vanguard_master';
 
 /**
  * Every NPC is drawn 10 % larger than its sheet (nearest neighbour - the game renders pixel art), scaled about
@@ -41,6 +44,8 @@ export interface NpcDefinition {
   mapId: string;
   tile: TileCoord;
   facing: 'SW' | 'SE' | 'NW' | 'NE';
+  /** Drawn mirrored (Flip X): set when it was placed that way in the map editor (world/maps/EntityPlacements). */
+  mirror?: boolean;
   art: { meta: NpcSheetMeta; url: string };
   /** Top of the head in the standing frame (frame px: middle of the head, its first row) - not weapons held above it. */
   head: { x: number; top: number };
@@ -97,10 +102,42 @@ export const NPC_DEFINITIONS: Readonly<Record<NpcId, NpcDefinition>> = {
     head: { x: 32, top: 8 },
     idle: { stillMs: 15000, frameMs: 150 },
   },
+  // The Vanguard's class-change NPC (dialogue/ClassChangeTalks) in Dawnkeep's fountain plaza: beside the fountain
+  // (footprint cols 46-48, rows 47-49), two tiles in front of its near-left side, looking out over the plaza.
+  // One supplied 64 x 64 picture, used as it is: it stands still (no idle animation yet).
+  vanguard_instructor: {
+    id: 'vanguard_instructor',
+    name: 'Vanguard Instructor',
+    mapId: 'dawnkeep',
+    tile: { col: 47, row: 51 },
+    facing: 'SE',
+    art: { meta: vanguardInstructor as NpcSheetMeta, url: 'assets/npcs/vanguard_instructor/VanguardInstructor.png' },
+    head: { x: 31, top: 8 },
+    idle: { stillMs: 15000, frameMs: 150 },
+  },
+  // The Vanguard Master: runs the Vanguard's shop (shop/ShopDefinitions - talking to it opens the shop). West side of
+  // the fountain plaza between the market stalls (39, 49) and (39, 53), as in the placement reference, facing SE
+  // into the plaza. One supplied 64 x 64 picture, used as it is (no idle animation).
+  vanguard_master: {
+    id: 'vanguard_master',
+    name: 'Vanguard Master',
+    mapId: 'dawnkeep',
+    tile: { col: 39, row: 51 },
+    facing: 'SE',
+    art: { meta: vanguardMaster as NpcSheetMeta, url: 'assets/npcs/vanguard_master/VanguardMaster.png' },
+    head: { x: 32, top: 8 },
+    idle: { stillMs: 15000, frameMs: 150 },
+  },
 };
 
 export const npcSheetKey = (def: NpcDefinition): string => `npc.${def.art.meta.id}`;
 
+/**
+ * The NPCs of a map, standing where they are placed: on the tile of their definition, or where the map editor put
+ * them (tile and mirror only - world/maps/EntityPlacements; ids, art, dialogue and quests are the definition's).
+ */
 export function npcsOnMap(mapId: string): NpcDefinition[] {
-  return Object.values(NPC_DEFINITIONS).filter((n) => n.mapId === mapId);
+  return Object.values(NPC_DEFINITIONS)
+    .filter((n) => n.mapId === mapId)
+    .map((n) => placed(n, savedNpcPlacement(mapId, n.id)));
 }

@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { createGameConfig } from './config/GameConfig';
-import { findMissingTranslations, initLanguage, setTouchWording } from './i18n';
+import { findMissingTranslations, initLanguage, setKeyboardWording, setTouchWording } from './i18n';
+import { usesKeyboardMovement } from './settings/ControlScheme';
+import { getControlScheme, onControlSchemeChange } from './settings/ControlSchemeSetting';
 import { loadUiFonts } from './ui/text/Typography';
 import { GameCursor } from './ui/cursor/GameCursor';
 import { initDeviceMode } from './platform/DeviceMode';
@@ -8,6 +10,8 @@ import { OrientationGate } from './platform/OrientationGate';
 import { attachTouchGame, gameContainerSize, prepareTouchPage, updateSafeArea } from './platform/TouchPage';
 import { desktopGameSize, mobileGameSize } from './platform/MobileViewport';
 import { attachDesktopViewport } from './platform/DesktopViewport';
+import { bgmSnapshot, installBgm } from './audio/Bgm';
+import { installSfx, sfxSnapshot } from './audio/Sfx';
 
 async function start(): Promise<void> {
   // Saved language (Thai by default) and the UI font must be ready before the first text is drawn.
@@ -15,6 +19,9 @@ async function start(): Promise<void> {
   // Desktop or touch (mobile, landscape only) - decided once; desktop never runs the touch code paths.
   const touch = initDeviceMode();
   setTouchWording(touch);
+  // Desktop: the hints follow the control scheme (W A S D / Space in Keyboard Only), also when it changes in game.
+  setKeyboardWording(usesKeyboardMovement(touch, getControlScheme()));
+  onControlSchemeChange((scheme) => setKeyboardWording(usesKeyboardMovement(touch, scheme)));
   if (touch) prepareTouchPage();
   // Dev-only switch to check the fallback fonts: ?nofont
   const skipFont = import.meta.env.DEV && new URLSearchParams(location.search).has('nofont');
@@ -33,10 +40,16 @@ async function start(): Promise<void> {
   else attachDesktopViewport(game);
   // The game's own mouse cursor everywhere (menus, HUD, windows, world).
   GameCursor.install(game);
+  // Background music: each screen asks for its track (playSceneBgm); it follows the sound settings while it plays.
+  installBgm(game);
+  // Sound effects: the same audio stage (Master Volume, Mute), their own channel (SFX Volume).
+  installSfx(game);
 
   // Development hook for debugging / automated browser checks. Stripped from production builds.
   if (import.meta.env.DEV) {
     (window as unknown as { __XENOBLIGHT__: Phaser.Game }).__XENOBLIGHT__ = game;
+    (window as unknown as { __XENOBLIGHT_BGM__: typeof bgmSnapshot }).__XENOBLIGHT_BGM__ = bgmSnapshot;
+    (window as unknown as { __XENOBLIGHT_SFX__: typeof sfxSnapshot }).__XENOBLIGHT_SFX__ = sfxSnapshot;
     const missing = findMissingTranslations();
     if (missing.th.length || missing.en.length) console.warn('[i18n] missing translations', missing);
   }

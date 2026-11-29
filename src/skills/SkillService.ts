@@ -1,5 +1,5 @@
 import type { CharacterData } from '../data/CharacterData';
-import { createSkills, hasLearned, learnSkill, type SkillsState } from './LearnedSkills';
+import { createSkills, hasLearned, learnSkill, skillLevelOf, withSkillLevel, type SkillsState } from './LearnedSkills';
 import type { SkillId } from './SkillDefinitions';
 
 type Listener = (character: CharacterData, skill: SkillId) => void;
@@ -21,6 +21,22 @@ export const SkillService = {
     if (!next) return false;
     character.skills = next;
     for (const l of listeners) l(character, id);
+    return true;
+  },
+
+  /** A learned skill's level (1..5; 1 until something raises it). */
+  level(character: CharacterData, id: string): number {
+    return skillLevelOf(character.skills, id);
+  },
+
+  /**
+   * Sets a learned skill's level (1..5). Nothing in normal play calls this yet (Skill EXP has no rules so far): it is
+   * the one place a level is written, used today by the code-made test characters. False = nothing changed.
+   */
+  setLevel(character: CharacterData, id: SkillId, level: number): boolean {
+    const next = withSkillLevel(this.state(character), id, level);
+    if (!next) return false;
+    character.skills = next;
     return true;
   },
 

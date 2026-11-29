@@ -1,0 +1,108 @@
+{
+  "asset": "Golden Warp Portal",
+  "frame_size": [
+    64,
+    128
+  ],
+  "art_source": "Uploaded portal reference, gold palette edit via PixelLab Workbench",
+  "directions": {
+    "south_east": {
+      "anchor_px": [
+        30,
+        118
+      ],
+      "actions": {
+        "opening": {
+          "frame_count": 14,
+          "durations_ms": [
+            75,
+            65,
+            65,
+            65,
+            65,
+            65,
+            75,
+            100,
+            75,
+            70,
+            70,
+            65,
+            65,
+            90
+          ],
+          "loop": false,
+          "sheet": "south_east/opening/sprite_sheet.png"
+        },
+        "loop": {
+          "frame_count": 12,
+          "durations_ms": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": true,
+          "sheet": "south_east/loop/sprite_sheet.png"
+        }
+      }
+    },
+    "south_west": {
+      "anchor_px": [
+        33,
+        118
+      ],
+      "actions": {
+        "opening": {
+          "frame_count": 14,
+          "durations_ms": [
+            75,
+            65,
+            65,
+            65,
+            65,
+            65,
+            75,
+            100,
+            75,
+            70,
+            70,
+            65,
+            65,
+            90
+          ],
+          "loop": false,
+          "sheet": "south_west/opening/sprite_sheet.png"
+        },
+        "loop": {
+          "frame_count": 12,
+          "durations_ms": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": true,
+          "sheet": "south_west/loop/sprite_sheet.png"
+        }
+      }
+    }
+  },
+  "opens_into_loop": true,
+  "frame_order": "left_to_right"
+}

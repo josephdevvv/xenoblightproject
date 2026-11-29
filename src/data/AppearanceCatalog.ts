@@ -64,6 +64,8 @@ export const OUTFITS: ReadonlyArray<AppearanceOption> = [
   { id: 'adventurer' },
   // Drifter class outfit (Sprite Forge). Real art for bald / mohawk / side swept (male) and bald / straight bangs (female), every hair colour.
   { id: 'drifter' },
+  // Vanguard (Class 1) outfit (Sprite Forge): every approved hairstyle and colour, male and female.
+  { id: 'vanguard' },
 ];
 
 export function getHairstyles(gender: Gender): ReadonlyArray<AppearanceOption> {

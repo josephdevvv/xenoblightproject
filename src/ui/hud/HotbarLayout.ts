@@ -3,7 +3,7 @@ import type { ScreenRect } from './HudLayout';
 
 /**
  * Hotbar row above the EXP bar - pure, unit-tested. The 8 hotbar slots (the HUD pack art's size and 1-px frame,
- * 4-px spacing, a wider gap with a thin divider between 4 and 5), then the two potion slots Q (HP) and W (SP) in the
+ * 4-px spacing, a wider gap with a thin divider between 4 and 5), then the two potion slots Q (HP) and E (SP) in the
  * same size, then the Auto Play button - the whole row centred on the screen. Whole pixels only.
  */
 export const HOTBAR_SLOT = { width: 33, height: 37, gap: 4, middleGap: 9 } as const;
@@ -15,9 +15,9 @@ export const POTION_GROUP_GAP = HOTBAR_SLOT.middleGap;
 
 export interface HotbarLayout {
   slots: readonly ScreenRect[];
-  /** Q (HP potion), W (SP potion). */
+  /** Q (HP potion), E (SP potion). */
   potionSlots: readonly [ScreenRect, ScreenRect];
-  /** Auto Play button: right of W, same height. */
+  /** Auto Play button: right of E, same height. */
   autoButton: ScreenRect;
   /** The divider between the two halves (x, top, height). */
   divider: { x: number; y: number; height: number };
@@ -43,7 +43,7 @@ export function touchAutoButtonRect(minimapRight: number, belowMapName: number):
   return { x: minimapRight - AUTO_BUTTON.width, y: belowMapName, width: AUTO_BUTTON.width, height: HOTBAR_SLOT.height };
 }
 
-/** Width of the whole row (8 slots, Q / W, Auto Play). */
+/** Width of the whole row (8 slots, Q / E, Auto Play). */
 export function hotbarRowWidth(): number {
   const { width, gap, middleGap } = HOTBAR_SLOT;
   const eight = HOTBAR_SIZE * width + (HOTBAR_SIZE - 2) * gap + middleGap;

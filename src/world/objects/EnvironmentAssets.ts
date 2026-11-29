@@ -46,6 +46,13 @@ export interface EnvironmentLayerDef {
   plane?: 'sorted' | 'ground' | 'overhead';
   /** The part of the source image this layer shows, in source pixels (default: the whole image). */
   crop?: { x: number; y: number; w: number; h: number };
+  /**
+   * Where the crop's top-left corner belongs in the object's picture, in source pixels (default: where it is cut
+   * from). For an image that is a sheet: the object's picture plus extra pieces of it stored beside it - e.g. the front
+   * walls of a walk-in ruin, drawn a second time in front of whoever stands inside. `anchor` is always a pixel of the
+   * picture, so such a piece lands exactly on the pixels it repeats.
+   */
+  at?: { x: number; y: number };
   /** Its own depth box in tile offsets (sorted layers only). */
   box?: LocalBox;
   /** Fades when it hides the player (default: the asset's `depth.fade`). */
@@ -148,6 +155,8 @@ function variantProblems(raw: unknown, where: string, out: string[]): void {
         ids.add(l.id);
         if (l.plane !== undefined && !['sorted', 'ground', 'overhead'].includes(l.plane as string)) out.push(`${where}: layer "${l.id}" has an unknown plane`);
         if (l.box !== undefined && !isBox(l.box)) out.push(`${where}: layer "${l.id}" box needs x, y and a positive w, h`);
+        if (l.at !== undefined && !isXY(l.at)) out.push(`${where}: layer "${l.id}" at needs x and y`);
+        if (l.at !== undefined && l.crop === undefined) out.push(`${where}: layer "${l.id}" has "at" without a crop`);
       });
     }
   }

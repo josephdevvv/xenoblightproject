@@ -6,8 +6,11 @@ export interface NavigationGrid {
   rows: number;
   isInside(col: number, row: number): boolean;
   isAreaFree(box: { minX: number; minY: number; maxX: number; maxY: number }): boolean;
-  /** Grows whenever the grid's collision changes (an object added / removed): cached answers are dropped. */
-  revision?: number;
+  /**
+   * Changes whenever the grid's collision changes (an object added / removed, a monster on another tile): cached
+   * answers are dropped.
+   */
+  revision?: number | string;
 }
 
 export interface PathOptions {
@@ -37,7 +40,7 @@ const NEIGHBOURS: [number, number, number][] = [
  */
 export class Pathfinder {
   private readonly standCache = new Map<number, boolean>();
-  private cachedRevision: number | undefined;
+  private cachedRevision: number | string | undefined;
 
   constructor(
     private readonly grid: NavigationGrid,

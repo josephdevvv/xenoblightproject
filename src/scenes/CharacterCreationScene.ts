@@ -3,6 +3,7 @@ import { GAME_HEIGHT, GAME_WIDTH, SCENES } from '../config/constants';
 import { keepCentered } from '../ui/layout/CenteredDesign';
 import { PALETTE, toColorInt } from '../config/palette';
 import { AssetManager } from '../assets/AssetManager';
+import { playSceneBgm } from '../audio/Bgm';
 import { getLogoTexture } from '../assets/LogoTexture';
 import { GameServices } from '../systems/GameServices';
 import { LoadingScreen } from '../ui/LoadingScreen';
@@ -94,6 +95,7 @@ export class CharacterCreationScene extends Phaser.Scene {
   }
 
   create(): void {
+    playSceneBgm(SCENES.CharacterCreation); // the menu's track: it keeps playing, it does not start again
     // Always a fresh character: nothing is taken over from an earlier one.
     this.appearance = starterAppearance(DEFAULT_STARTER_CHOICE);
     this.previewDirection = DIRECTIONS.indexOf('S');

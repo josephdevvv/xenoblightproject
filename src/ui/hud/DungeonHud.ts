@@ -3,7 +3,6 @@ import { PALETTE, toColorInt } from '../../config/palette';
 import type { Point } from '../../core/types';
 import type { CharacterData } from '../../data/CharacterData';
 import { CharacterStatusService } from '../../status/CharacterStatusService';
-import { STATUS_RULES } from '../../status/StatTypes';
 import { levelProgress } from '../../progression/LevelProgression';
 import { GameServices } from '../../systems/GameServices';
 import { t, type TranslationKey } from '../../i18n';
@@ -82,10 +81,10 @@ export interface DungeonHudOptions {
   currentHp?: () => number;
   /** A hotbar slot was clicked (0-based) - the same as its key 1-8. */
   onHotbarSlot?: (slot: number) => void;
-  /** A click on the Q (HP) / W (SP) potion slot. */
+  /** A click on the Q (HP) / E (SP) potion slot. */
   onPotionSlot?: (key: PotionSlotKey) => void;
   /**
-   * Mobile (touch mode): the hotbar row and the Q / W slots are hidden (the touch controls take their place) and the
+   * Mobile (touch mode): the hotbar row and the Q / E slots are hidden (the touch controls take their place) and the
    * AUTO button stands right under the map name. Everything else is the desktop HUD.
    */
   touch?: boolean;
@@ -181,11 +180,11 @@ export class DungeonHud {
    */
   private readonly cooldownViews: { gray: Phaser.GameObjects.Image; mask: Phaser.GameObjects.Graphics; text: Phaser.GameObjects.Text; key: string }[];
   private readonly cooldownHands: Phaser.GameObjects.Graphics;
-  /** The Q / W potion slots (tutorial spotlight target: the potion training ends on Q). */
+  /** The Q / E potion slots (tutorial spotlight target: the potion training ends on Q). */
   readonly potionZones: Readonly<Record<PotionSlotKey, Phaser.GameObjects.Zone>>;
   private readonly potionIcons: Readonly<Record<PotionSlotKey, Phaser.GameObjects.Image>>;
   private readonly potionCounts: Readonly<Record<PotionSlotKey, Phaser.GameObjects.Text>>;
-  /** Every object of the hotbar row and the Q / W slots (hidden together on mobile). */
+  /** Every object of the hotbar row and the Q / E slots (hidden together on mobile). */
   private readonly hotbarParts: Phaser.GameObjects.GameObject[] = [];
 
   constructor(
@@ -284,7 +283,7 @@ export class DungeonHud {
       });
       return zone;
     });
-    // Potion slots Q (HP) / W (SP) between the hotbar and Auto Play: key cap, icon, quantity; a click uses it
+    // Potion slots Q (HP) / E (SP) between the hotbar and Auto Play: key cap, icon, quantity; a click uses it
     const potionPart = <T>(make: (s: (typeof H.potionSlots)[number], key: PotionSlotKey) => T): Record<PotionSlotKey, T> => ({
       hp: make(H.potionSlots[0], 'hp'),
       sp: make(H.potionSlots[1], 'sp'),
@@ -299,7 +298,7 @@ export class DungeonHud {
       });
       return zone;
     });
-    // Auto Play button right of W: a round gold-ringed AUTO badge (normal / hover / on - the arrows turn - /
+    // Auto Play button right of E: a round gold-ringed AUTO badge (normal / hover / on - the arrows turn - /
     // disabled); a click opens its settings (X toggles Auto Play)
     const A = H.autoButton;
     ensureAutoButtonTextures(scene);
@@ -324,7 +323,7 @@ export class DungeonHud {
       this.drawAutoButton();
     });
     this.drawAutoButton();
-    // everything the hotbar row added (slot frames, keys, icons, cooldown sweeps, quantities, click zones, Q / W) -
+    // everything the hotbar row added (slot frames, keys, icons, cooldown sweeps, quantities, click zones, Q / E) -
     // except the AUTO button, which stays (on mobile it moves under the map name)
     const autoParts = new Set<Phaser.GameObjects.GameObject>([this.autoBase, this.autoArrows, this.autoLabel, autoKey, this.autoButton]);
     this.hotbarParts.push(...scene.children.list.slice(partsFrom).filter((o) => !autoParts.has(o)));
@@ -667,9 +666,11 @@ export class DungeonHud {
     this.spText.setText(t('hud.sp', { current: sp, max: maxSp }));
     this.setBar(this.hpBar, this.hpArea, hp, maxHp);
     this.setBar(this.spBar, this.spArea, sp, maxSp);
-    const ratio = levelProgress(c.status.level, c.status.exp, STATUS_RULES.maxLevel);
+    // at the class level cap (Drifter Lv.10) the bar is full and says so - no EXP is gained there
+    const cap = CharacterStatusService.levelCap(c);
+    const ratio = levelProgress(c.status.level, c.status.exp, cap);
     this.setBar(this.expBar, this.expArea, ratio, 1);
-    this.expText.setText(t('hud.exp', { percent: (ratio * 100).toFixed(2) }));
+    this.expText.setText(c.status.level >= cap ? t('hud.expMax') : t('hud.exp', { percent: (ratio * 100).toFixed(2) }));
   }
 
   /**

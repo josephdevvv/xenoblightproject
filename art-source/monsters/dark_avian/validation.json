@@ -1,0 +1,218 @@
+{
+  "valid": true,
+  "directions": [
+    "south_east",
+    "south_west",
+    "north_east",
+    "north_west"
+  ],
+  "total_frames": 120,
+  "actions": [
+    "idle",
+    "flight",
+    "attack",
+    "attack_mouth_vfx",
+    "hit",
+    "death",
+    "stomp_impact_vfx"
+  ],
+  "frame_records": [
+    {
+      "action": "01_idle_4dir",
+      "direction": "south_east",
+      "frames": 1,
+      "cell": "32x64",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\run_8dir_v2\\32\\frames\\corrupted_avian_south_east_hover_offset32_32x64.png"
+    },
+    {
+      "action": "01_idle_4dir",
+      "direction": "south_west",
+      "frames": 1,
+      "cell": "32x64",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\run_8dir_v2\\32\\frames\\corrupted_avian_south_west_hover_offset32_32x64.png"
+    },
+    {
+      "action": "01_idle_4dir",
+      "direction": "north_east",
+      "frames": 1,
+      "cell": "32x64",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\run_8dir_v2\\32\\frames\\corrupted_avian_north_east_hover_offset32_32x64.png"
+    },
+    {
+      "action": "01_idle_4dir",
+      "direction": "north_west",
+      "frames": 1,
+      "cell": "32x64",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\run_8dir_v2\\32\\frames\\corrupted_avian_north_west_hover_offset32_32x64.png"
+    },
+    {
+      "action": "02_flight_4dir",
+      "direction": "south_east",
+      "frames": 4,
+      "cell": "32x64",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\flight_8dir_run\\32\\hover_frames\\south_east"
+    },
+    {
+      "action": "03_attack_4dir",
+      "direction": "south_east",
+      "frames": 6,
+      "cell": "32x64",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\attack_south_east_run\\32\\hover_frames\\south_east"
+    },
+    {
+      "action": "05_hit_4dir",
+      "direction": "south_east",
+      "frames": 4,
+      "cell": "32x64",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\Corrupted_Avian_Vulture_Hit_4Dir_Pack\\32\\frames\\south_east"
+    },
+    {
+      "action": "06_death_4dir",
+      "direction": "south_east",
+      "frames": 6,
+      "cell": "32x64",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\death_south_east_run\\32\\frames\\south_east"
+    },
+    {
+      "action": "07_stomp_impact_vfx_4dir",
+      "direction": "south_east",
+      "frames": 3,
+      "cell": "32x32",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\vfx_stomp_south_east_run\\32\\frames\\south_east"
+    },
+    {
+      "action": "02_flight_4dir",
+      "direction": "south_west",
+      "frames": 4,
+      "cell": "32x64",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\flight_8dir_run\\32\\hover_frames\\south_west"
+    },
+    {
+      "action": "03_attack_4dir",
+      "direction": "south_west",
+      "frames": 6,
+      "cell": "32x64",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\attack_south_west_run\\32\\hover_frames\\south_west"
+    },
+    {
+      "action": "05_hit_4dir",
+      "direction": "south_west",
+      "frames": 4,
+      "cell": "32x64",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\Corrupted_Avian_Vulture_Hit_4Dir_Pack\\32\\frames\\south_west"
+    },
+    {
+      "action": "06_death_4dir",
+      "direction": "south_west",
+      "frames": 6,
+      "cell": "32x64",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\death_south_west_run\\32\\frames\\south_west"
+    },
+    {
+      "action": "07_stomp_impact_vfx_4dir",
+      "direction": "south_west",
+      "frames": 3,
+      "cell": "32x32",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\vfx_stomp_south_west_run\\32\\frames\\south_west"
+    },
+    {
+      "action": "02_flight_4dir",
+      "direction": "north_east",
+      "frames": 4,
+      "cell": "32x64",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\flight_8dir_run\\32\\hover_frames\\north_east"
+    },
+    {
+      "action": "03_attack_4dir",
+      "direction": "north_east",
+      "frames": 6,
+      "cell": "32x64",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\attack_north_east_run\\32\\hover_frames\\north_east"
+    },
+    {
+      "action": "05_hit_4dir",
+      "direction": "north_east",
+      "frames": 4,
+      "cell": "32x64",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\Corrupted_Avian_Vulture_Hit_4Dir_Pack\\32\\frames\\north_east"
+    },
+    {
+      "action": "06_death_4dir",
+      "direction": "north_east",
+      "frames": 6,
+      "cell": "32x64",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\death_north_east_run\\32\\frames\\north_east"
+    },
+    {
+      "action": "07_stomp_impact_vfx_4dir",
+      "direction": "north_east",
+      "frames": 3,
+      "cell": "32x32",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\vfx_stomp_north_east_run\\32\\frames\\north_east"
+    },
+    {
+      "action": "02_flight_4dir",
+      "direction": "north_west",
+      "frames": 4,
+      "cell": "32x64",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\flight_8dir_run\\32\\hover_frames\\north_west"
+    },
+    {
+      "action": "03_attack_4dir",
+      "direction": "north_west",
+      "frames": 6,
+      "cell": "32x64",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\attack_north_west_run\\32\\hover_frames\\north_west"
+    },
+    {
+      "action": "05_hit_4dir",
+      "direction": "north_west",
+      "frames": 4,
+      "cell": "32x64",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\Corrupted_Avian_Vulture_Hit_4Dir_Pack\\32\\frames\\north_west"
+    },
+    {
+      "action": "06_death_4dir",
+      "direction": "north_west",
+      "frames": 6,
+      "cell": "32x64",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\death_north_west_run\\32\\frames\\north_west"
+    },
+    {
+      "action": "07_stomp_impact_vfx_4dir",
+      "direction": "north_west",
+      "frames": 3,
+      "cell": "32x32",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\vfx_stomp_north_west_run\\32\\frames\\north_west"
+    },
+    {
+      "action": "04_attack_mouth_vfx_4dir",
+      "direction": "south_east",
+      "frames": 6,
+      "cell": "64x64",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\attack_stomp_vfx_south_east_mouth_timing_v3_run\\64\\frames\\south_east"
+    },
+    {
+      "action": "04_attack_mouth_vfx_4dir",
+      "direction": "north_east",
+      "frames": 6,
+      "cell": "64x64",
+      "source": "C:\\Users\\jiwru\\Documents\\Codex\\2026-11-13\\referenced-chatgpt-conversation-this-is-an\\outputs\\Xenoblight\\monsters\\04_corrupted_avian\\attack_stomp_vfx_north_east_mouth_run\\64\\frames\\north_east"
+    },
+    {
+      "action": "04_attack_mouth_vfx_4dir",
+      "direction": "south_west",
+      "frames": 6,
+      "cell": "64x64",
+      "source": "exact horizontal mirror of south_east"
+    },
+    {
+      "action": "04_attack_mouth_vfx_4dir",
+      "direction": "north_west",
+      "frames": 6,
+      "cell": "64x64",
+      "source": "exact horizontal mirror of north_east"
+    }
+  ],
+  "notes": "Only final game-ready PNG frames are included; raw prompts and intermediate generation files are excluded."
+}

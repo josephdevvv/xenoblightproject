@@ -30,6 +30,8 @@ const DICTIONARIES: Readonly<Record<Language, Messages>> = { th, en };
 let current: Language = DEFAULT_LANGUAGE;
 /** Touch (mobile) wording: `touch.<key>` overrides `<key>` where it exists (set once at startup in touch mode). */
 let touchWording = false;
+/** Keyboard Only (desktop) wording: `keyboard.<key>` overrides `<key>` where it exists (follows the control scheme). */
+let keyboardWording = false;
 let storage: SettingsStorage | null | undefined;
 const listeners = new Set<(language: Language) => void>();
 const reported = new Set<string>();
@@ -67,6 +69,16 @@ export function setTouchWording(on: boolean): void {
   touchWording = on;
 }
 
+/**
+ * Desktop, Keyboard Only control scheme: W A S D / Space instead of the mouse words - see th.ts `keyboard`. A change
+ * re-renders every localized text at once (the listeners of a language change), so the scheme can be switched in game.
+ */
+export function setKeyboardWording(on: boolean): void {
+  if (on === keyboardWording) return;
+  keyboardWording = on;
+  for (const listener of [...listeners]) listener(current);
+}
+
 /** Translate a typed key. */
 export function t(key: TranslationKey, params?: TranslationParams): string {
   return translate(key, params);
@@ -77,7 +89,8 @@ export function t(key: TranslationKey, params?: TranslationParams): string {
  * t(); unknown keys are reported instead of failing.
  */
 export function translate(key: string, params?: TranslationParams): string {
-  let text = (touchWording && lookup(DICTIONARIES[current], `touch.${key}`)) || lookup(DICTIONARIES[current], key);
+  const dict = DICTIONARIES[current];
+  let text = (touchWording && lookup(dict, `touch.${key}`)) || (keyboardWording && lookup(dict, `keyboard.${key}`)) || lookup(dict, key);
   if (text === undefined) {
     report(`missing "${key}" in ${current}`);
     text = lookup(DICTIONARIES[DEFAULT_LANGUAGE], key) ?? key;

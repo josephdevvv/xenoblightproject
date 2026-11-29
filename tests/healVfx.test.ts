@@ -228,7 +228,7 @@ test('wiring: only a healing SKILL that really restored HP shows it - manual and
   assert.ok(cast.indexOf('if (!this.activateSkill(id)) return') < cast.indexOf('this.healVfx.play('), 'after SP and cooldown: a refused cast shows nothing');
   assert.equal((scene.match(/this\.healVfx\.play(All)?\(/g) ?? []).length, 1, 'the one trigger: the skill heal');
   // Auto Combat casts through the same function
-  assert.match(scene, /castSelfSkill: \(id\) => this\.castSelfSkill\(id\) === null,/);
+  assert.match(scene, /castSelfSkill: \(id\) => \{\s*const result = this\.castSelfSkill\(id\);\s*return result === null \|\| result === 'queued';/);
   // potions / consumables go through useItem -> healPlayer; regeneration, level-up and respawn stay in CombatSystem
   const useItem = scene.slice(scene.indexOf('const restore = hpRestored('), scene.indexOf('private activateSkill('));
   assert.doesNotMatch(useItem, /healVfx/);

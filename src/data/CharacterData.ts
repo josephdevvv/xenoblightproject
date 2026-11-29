@@ -47,7 +47,7 @@ export interface CharacterData {
   portals?: Readonly<Partial<Record<string, string>>>;
   /** Gold (earned on kills; nothing spends it yet). Changed only by GoldService. */
   gold?: number;
-  /** The Q (HP potion) / W (SP potion) slots beside the hotbar. Changed only by HotbarService. */
+  /** The Q (HP potion) / E (SP potion) slots beside the hotbar. Changed only by HotbarService. */
   potionSlots?: PotionSlots;
   /** Auto Play settings (changed only by AutoPlayService); whether it runs is never stored. */
   autoPlay?: AutoPlaySettings;

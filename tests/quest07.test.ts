@@ -84,7 +84,7 @@ test('rules: offer > accept; the tutorials one after the other, each once; resto
   assert.deepEqual(restoreQuest07(null), createQuest07());
 });
 
-test('potion hotkey tutorial: Inventory > SP potion > ASSIGN (W) > CLOSE; never a dead end', () => {
+test('potion hotkey tutorial: Inventory > SP potion > ASSIGN (E) > CLOSE; never a dead end', () => {
   const q = active();
   assert.equal(potionHotkeyStep(q, view()), 'openInventory');
   assert.equal(potionHotkeyStep(q, view({ inventoryOpen: true })), 'selectSp');

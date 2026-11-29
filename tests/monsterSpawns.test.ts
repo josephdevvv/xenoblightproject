@@ -5,6 +5,7 @@ import { MONSTER_SPAWNS } from '../src/monsters/MonsterSpawns';
 import { NPC_DEFINITIONS, npcsOnMap } from '../src/npcs/NpcDefinition';
 import { MapLayout } from '../src/world/MapLayout';
 import { ASHEN_CROSSROADS } from '../src/world/maps/AshenCrossroads';
+import { isAshenBuilding, isAshenEnterable } from '../src/world/objects/AshenSet';
 import { STRUCTURE_BLUEPRINTS } from '../src/world/structures/StructureBlueprints';
 
 const D = ASHEN_CROSSROADS;
@@ -51,10 +52,14 @@ test('Ashen Crossroads: exactly 20 Void Mites in Zone 1, 20 Mutant Wolves in Zon
 });
 
 test('every spawn point: walkable for the monster, not blocked, not in or beside a building, not on a road, spread out', () => {
-  const footprints = D.structures.map((s) => {
-    const b = STRUCTURE_BLUEPRINTS[s.type];
-    return { minX: s.col, minY: s.row, maxX: s.col + b.width, maxY: s.row + b.height, enterable: b.enterable };
-  });
+  const footprints = [
+    ...D.structures.map((s) => {
+      const b = STRUCTURE_BLUEPRINTS[s.type];
+      return { minX: s.col, minY: s.row, maxX: s.col + b.width, maxY: s.row + b.height, enterable: b.enterable };
+    }),
+    // the houses of the Ashen set are objects: walk-in ones keep their ring, sealed ones are rubble
+    ...map.objects.filter((o) => isAshenBuilding(o.type)).map((o) => ({ minX: o.col, minY: o.row, maxX: o.col + o.spec.w, maxY: o.row + o.spec.h, enterable: isAshenEnterable(o.type) })),
+  ];
   for (const p of points) {
     const at = `${p.monster} (${p.col}, ${p.row})`;
     assert.ok(map.isInside(p.col, p.row) && !map.isTileBlocked(p.col, p.row), `${at}: free tile`);

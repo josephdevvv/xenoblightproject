@@ -1,0 +1,12 @@
+{
+ "id": "ashen_fallen_column_c",
+ "category": "prop",
+ "footprint": {
+  "w": 1,
+  "h": 2
+ },
+ "anchor": {
+  "x": 63,
+  "y": 61
+ }
+}

@@ -23,4 +23,6 @@ export const labels = {
   skillName: (id: string) => translate(`skills.${id}.name`),
   skillDescription: (id: string) => translate(`skills.${id}.description`),
   passiveClass: (treeId: string) => translate(`passive.classNames.${treeId}`),
+  /** A class's name as written in sentences ("Drifter"). */
+  className: (classId: string) => translate(`classes.${classId}`),
 };

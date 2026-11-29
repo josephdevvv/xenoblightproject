@@ -1,0 +1,121 @@
+{
+  "class": "Vanguard",
+  "type": "active_skills",
+  "spec": "Xenoblight_Vanguard_Combined_V3.pdf",
+  "source_page": 3,
+  "cell": [
+    64,
+    64
+  ],
+  "grid": [
+    4,
+    2
+  ],
+  "atlas": "vanguard_active_skills_sheet_256x128.png",
+  "skills": [
+    {
+      "id": "cleaving_strike",
+      "name": "Cleaving Strike",
+      "group": "greatsword",
+      "kind": "attack",
+      "file": "icons/cleaving_strike_64x64.png",
+      "atlas_rect": [
+        0,
+        0,
+        64,
+        64
+      ]
+    },
+    {
+      "id": "crescent_slash",
+      "name": "Crescent Slash",
+      "group": "greatsword",
+      "kind": "attack",
+      "file": "icons/crescent_slash_64x64.png",
+      "atlas_rect": [
+        64,
+        0,
+        64,
+        64
+      ]
+    },
+    {
+      "id": "earthshatter",
+      "name": "Earthshatter",
+      "group": "greatsword",
+      "kind": "attack",
+      "file": "icons/earthshatter_64x64.png",
+      "atlas_rect": [
+        128,
+        0,
+        64,
+        64
+      ]
+    },
+    {
+      "id": "shield_bash",
+      "name": "Shield Bash",
+      "group": "sword_and_shield",
+      "kind": "attack",
+      "file": "icons/shield_bash_64x64.png",
+      "atlas_rect": [
+        192,
+        0,
+        64,
+        64
+      ]
+    },
+    {
+      "id": "sword_tempest",
+      "name": "Sword Tempest",
+      "group": "sword_and_shield",
+      "kind": "attack",
+      "file": "icons/sword_tempest_64x64.png",
+      "atlas_rect": [
+        0,
+        64,
+        64,
+        64
+      ]
+    },
+    {
+      "id": "shield_shockwave",
+      "name": "Shield Shockwave",
+      "group": "sword_and_shield",
+      "kind": "attack",
+      "file": "icons/shield_shockwave_64x64.png",
+      "atlas_rect": [
+        64,
+        64,
+        64,
+        64
+      ]
+    },
+    {
+      "id": "war_cry",
+      "name": "War Cry",
+      "group": "shared",
+      "kind": "buff",
+      "file": "icons/war_cry_64x64.png",
+      "atlas_rect": [
+        128,
+        64,
+        64,
+        64
+      ]
+    },
+    {
+      "id": "iron_will",
+      "name": "Iron Will",
+      "group": "shared",
+      "kind": "buff",
+      "file": "icons/iron_will_64x64.png",
+      "atlas_rect": [
+        192,
+        64,
+        64,
+        64
+      ]
+    }
+  ]
+}

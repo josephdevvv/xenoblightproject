@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { TileCoord } from '../src/core/types';
 import { MapLayout } from '../src/world/MapLayout';
 import { ASHEN_CROSSROADS, CITY_GATE, ORIGINAL_ROW_OFFSET } from '../src/world/maps/AshenCrossroads';
+import { isAshenBuilding, isAshenEnterable } from '../src/world/objects/AshenSet';
 import { MAP_OBJECTS } from '../src/world/objects/MapObjectCatalog';
 import { STRUCTURE_BLUEPRINTS } from '../src/world/structures/StructureBlueprints';
 
@@ -57,15 +58,17 @@ test('expanded map: 30 x 120 tiles, original spawn kept and walkable', () => {
 });
 
 test('original area preserved: every original prop, house, vent and road moved by exactly 90 rows', () => {
-  const at = (type: string, col: number, row: number) => map.objects.some((o) => o.type === type && o.col === col && o.row === row);
+  // (the props are members of the Ashen set now - objects/AshenSet - on the tiles the originals stood on)
+  const at = (family: RegExp, col: number, row: number) => map.objects.some((o) => family.test(o.type) && o.col === col && o.row === row);
   // spot-check landmarks of the original map
-  assert.ok(at('shrine', 14, 14 + 90), 'shrine');
-  assert.ok(at('brazier', 12, 12 + 90) && at('brazier', 16, 16 + 90), 'braziers');
-  assert.ok(def.structures.some((s) => s.type === 'ruined_house' && s.col === 21 && s.row === 6 + 90), 'ruined house');
+  assert.ok(at(/^ashen_shrine_/, 14, 14 + 90), 'shrine');
+  assert.ok(at(/^ashen_brazier_/, 12, 12 + 90) && at(/^ashen_brazier_/, 16, 16 + 90), 'braziers');
+  assert.ok(at(/^ashen_house_small$/, 21, 6 + 90), 'ruined house');
   assert.ok(def.paths.some((p) => p.col === 14 && p.row === 18 + 90 && p.h === 12), 'south road to the spawn');
   // nothing new was placed inside the original area (rows 90-119) except the road joining it
   const originalObjects = map.objects.filter((o) => o.row >= ORIGINAL_ROW_OFFSET);
-  assert.equal(originalObjects.length, 34, 'same 34 props as before');
+  assert.equal(originalObjects.filter((o) => !isAshenBuilding(o.type)).length, 44, 'the same 34 props as before + 10 details of the Ashen set (signposts, a well, ground clutter)');
+  assert.equal(originalObjects.filter((o) => isAshenBuilding(o.type)).length, 1, 'and its one house, now an object of the set');
 });
 
 test('every zone is reachable from the spawn', () => {
@@ -85,6 +88,27 @@ test('the main route runs spawn -> street -> plaza -> chapel (shortest path pass
   for (const z of def.zones!.filter((z) => z.id !== 'zone4_housing' && z.id !== 'zone4_avenue')) {
     const hit = [...rowsOnPath].some((r) => r >= z.area.row && r < z.area.row + z.area.h);
     assert.ok(hit, `main route misses ${z.name}`);
+  }
+});
+
+test('houses of the Ashen set: every walk-in ruin can be entered and its floor is used; every sealed ruin is closed', () => {
+  const houses = map.objects.filter((o) => isAshenBuilding(o.type));
+  assert.equal(houses.filter((o) => isAshenEnterable(o.type)).length, 11, 'ten walk-in houses and the chapel');
+  assert.equal(houses.filter((o) => !isAshenEnterable(o.type)).length, 6, 'six sealed ruins');
+  for (const o of houses) {
+    const at = `${o.type} at (${o.col}, ${o.row})`;
+    const inside: TileCoord[] = [];
+    for (let r = o.row; r < o.row + o.spec.h; r++) for (let c = o.col; c < o.col + o.spec.w; c++) inside.push({ col: c, row: r });
+    const floor = inside.filter((t) => standable(t.col, t.row));
+    if (isAshenEnterable(o.type)) {
+      assert.ok(floor.length >= (o.spec.w * o.spec.h) / 4, `${at}: only ${floor.length} floor tiles`);
+      for (const t of floor) assert.ok(reached[t.row][t.col], `${at}: floor tile (${t.col}, ${t.row}) cannot be reached from the spawn`);
+    } else {
+      // sealed: nobody stands on its lot except along the very edge of a lot larger than the ruin
+      for (const t of floor) assert.ok(t.col === o.col || t.row === o.row || t.col === o.col + o.spec.w - 1 || t.row === o.row + o.spec.h - 1, `${at}: (${t.col}, ${t.row}) is open inside`);
+      const mid = { x: o.col + o.spec.w / 2, y: o.row + o.spec.h / 2 };
+      assert.equal(map.isAreaFree(boxAt(mid.x, mid.y)), false, `${at}: its middle is solid`);
+    }
   }
 });
 
@@ -119,22 +143,22 @@ test('no invisible walls on the main roads (street, district lane, avenue, chape
     }
   }
   // chapel facade doorway and the walk to the altar
-  for (let r = 16; r >= 6; r--) assert.ok(reached[r][6], `chapel nave (6, ${r})`);
+  // (the chapel is the walk-in landmark of the Ashen set on lot (4..8, 7..15); its altar stands at the far end)
+  for (let r = 16; r >= 9; r--) assert.ok(reached[r][6], `chapel nave (6, ${r})`);
   // the approach road all the way to the city gate
   for (let r = 15; r >= 3; r--) for (let c = 13; c <= 16; c++) assert.ok(reached[r][c], `gate approach (${c}, ${r})`);
 });
 
 test('solid things block: walls, buildings and large props cannot be walked through', () => {
   // a tall chapel back wall
-  assert.equal(map.isAreaFree(boxAt(6.5, 4.05)), false, 'chapel back wall');
+  assert.equal(map.isAreaFree(boxAt(6.5, 7.5)), false, 'chapel back wall');
   // city wall next to the gate
   assert.equal(map.isAreaFree(boxAt(9.5, 88.0)), false, 'city wall');
   // every tile of every blocking prop is blocked
   for (const o of map.objects) {
-    if (MAP_OBJECTS[o.type].category !== 'blocking') continue;
-    for (let r = o.row; r < o.row + o.spec.h; r++) {
-      for (let c = o.col; c < o.col + o.spec.w; c++) assert.ok(map.isTileBlocked(c, r), `${o.type} at (${c}, ${r})`);
-    }
+    // (what an object blocks is its own data: whole tiles for a prop, wall boxes for a house or a wall line)
+    for (const key of o.blockedTiles) assert.ok(map.isTileBlocked(key % map.cols, Math.floor(key / map.cols)), `${o.type} at (${o.col}, ${o.row})`);
+    for (const s of o.solids) assert.equal(map.isAreaFree(boxAt((s.box.minX + s.box.maxX) / 2, (s.box.minY + s.box.maxY) / 2)), false, `${o.type} at (${o.col}, ${o.row}): wall box`);
   }
 });
 

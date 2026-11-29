@@ -1,3 +1,5 @@
+import type { WeaponType } from '../items/ItemDefinition';
+import { combineMods, type ModMap } from '../skills/SkillMods';
 import { emptyDerivedBonus, type DerivedBonus } from '../status/DerivedBonuses';
 import {
   CLASS_CHANGE_PASSIVE_POINTS,
@@ -5,6 +7,7 @@ import {
   levelRewardPoints,
   PASSIVE_TREES,
   passiveNode,
+  type PassiveNodeDefinition,
   type PassiveTreeDefinition,
   type PassiveTreeId,
   type SkillModifierId,
@@ -41,7 +44,17 @@ export interface PassiveProgress {
   tutorial: PassiveTutorialState;
 }
 
-export type PassiveUpgradeError = 'unknownNode' | 'inactiveTree' | 'maxRank' | 'requires' | 'noPoints';
+export type PassiveUpgradeError = 'unknownNode' | 'inactiveTree' | 'maxRank' | 'requires' | 'level' | 'noPoints';
+
+/** What the character holds now: weapon nodes act only with their weapon in hand. */
+export interface PassiveContext {
+  weapon?: WeaponType | null;
+}
+
+/** A node's effects apply in this context (its weapon is in hand, or it needs none). */
+export function nodeApplies(node: PassiveNodeDefinition, ctx: PassiveContext | undefined): boolean {
+  return !node.weapon || node.weapon === (ctx?.weapon ?? null);
+}
 
 export type SkillModifiers = Record<SkillModifierId, number>;
 
@@ -92,6 +105,7 @@ export function isCenterUnlocked(p: PassiveProgress, tree: PassiveTreeDefinition
  * Returns the number of points granted now (0 when already rewarded).
  */
 export function syncLevelRewards(p: PassiveProgress, level: number): number {
+  syncClassTreePoints(p, level);
   const target = levelRewardPoints(DRIFTER_TREE, level);
   if (!Number.isFinite(target) || target <= p.rewardedLevel) return 0;
   const granted = target - p.rewardedLevel;
@@ -100,14 +114,37 @@ export function syncLevelRewards(p: PassiveProgress, level: number): number {
   return granted;
 }
 
-/** null = the node can be upgraded now; otherwise why not. Validated on every upgrade. */
-export function checkUpgrade(p: PassiveProgress, nodeId: string, treeId: PassiveTreeId = p.activeTree): PassiveUpgradeError | null {
+/**
+ * Points a class tree (not the Drifter's) has at `level`: its one-time class-change points (once it received them)
+ * plus 1 per level above its starting level, up to its cap - the Vanguard: 10 at Lv.10, 50 at Lv.50, never more.
+ */
+export function classTreePoints(p: PassiveProgress, tree: PassiveTreeDefinition, level: number): number {
+  const granted = p.classGrants.includes(tree.id) ? CLASS_CHANGE_PASSIVE_POINTS : 0;
+  return granted + (Number.isFinite(level) ? levelRewardPoints(tree, level) : 0);
+}
+
+/**
+ * The active class tree's points follow the level (computed, so nothing can be paid twice or overflow past the
+ * cap). The Drifter tree keeps its own once-per-level ledger (rewardedLevel).
+ */
+function syncClassTreePoints(p: PassiveProgress, level: number): void {
+  const tree = PASSIVE_TREES[p.activeTree];
+  if (!tree || tree.id === DRIFTER_TREE.id) return;
+  treeProgress(p, tree.id).earned = classTreePoints(p, tree, level);
+}
+
+/**
+ * null = the node can be upgraded now; otherwise why not. Validated on every upgrade. `level`: the character's
+ * level, for nodes with a level requirement (not given = not checked, as for the Drifter tree which has none).
+ */
+export function checkUpgrade(p: PassiveProgress, nodeId: string, treeId: PassiveTreeId = p.activeTree, level: number = Number.POSITIVE_INFINITY): PassiveUpgradeError | null {
   const tree = PASSIVE_TREES[treeId];
   const node = tree ? passiveNode(tree, nodeId) : undefined;
   if (!node) return 'unknownNode';
   if (treeId !== p.activeTree) return 'inactiveTree';
   if (rankOf(p, nodeId, treeId) >= node.maxRank) return 'maxRank';
   if (node.requires && rankOf(p, node.requires, treeId) < 1) return 'requires';
+  if (node.levelRequired !== undefined && !(level >= node.levelRequired)) return 'level';
   if (availablePoints(p, treeId) < 1) return 'noPoints';
   return null;
 }
@@ -115,8 +152,8 @@ export function checkUpgrade(p: PassiveProgress, nodeId: string, treeId: Passive
 export type PassiveUpgradeResult = { ok: true; progress: PassiveProgress } | { ok: false; error: PassiveUpgradeError };
 
 /** Spends 1 point on `nodeId` (active tree). Never mutates `p`. */
-export function upgradeNode(p: PassiveProgress, nodeId: string): PassiveUpgradeResult {
-  const error = checkUpgrade(p, nodeId);
+export function upgradeNode(p: PassiveProgress, nodeId: string, level: number = Number.POSITIVE_INFINITY): PassiveUpgradeResult {
+  const error = checkUpgrade(p, nodeId, p.activeTree, level);
   if (error) return { ok: false, error };
   const next = clonePassiveProgress(p);
   const t = treeProgress(next, next.activeTree);
@@ -143,19 +180,39 @@ export function resetOptionalNodes(p: PassiveProgress): { progress: PassiveProgr
 }
 
 /** Derived-stat bonuses of the ACTIVE tree (a class change makes the old tree's ranks stop applying). */
-export function passiveDerivedBonus(p: PassiveProgress | undefined): DerivedBonus {
+export function passiveDerivedBonus(p: PassiveProgress | undefined, ctx?: PassiveContext): DerivedBonus {
   const bonus = emptyDerivedBonus();
   if (!p) return bonus;
   const tree = activeTreeDefinition(p);
   for (const node of tree.nodes) {
     const rank = rankOf(p, node.id, tree.id);
-    if (rank <= 0) continue;
+    if (rank <= 0 || !nodeApplies(node, ctx)) continue; // a weapon node without its weapon gives nothing
     for (const e of node.effects) {
       if (e.kind === 'flat') bonus.flat[e.stat] = (bonus.flat[e.stat] ?? 0) + e.amount * rank;
       else if (e.kind === 'maxHpPercent') bonus.maxHpPercent += e.amount * rank;
+      else if (e.kind === 'percent') {
+        bonus.percent ??= {};
+        bonus.percent[e.stat] = (bonus.percent[e.stat] ?? 0) + e.amount * rank;
+      }
     }
   }
   return bonus;
+}
+
+/**
+ * Skill / combat modifiers of the active tree (skills/SkillMods keys): every 'mod' effect x its rank, weapon nodes
+ * only with their weapon in hand. Ranks are untouched by what is held - switching back brings the effect back.
+ */
+export function passiveMods(p: PassiveProgress | undefined, ctx?: PassiveContext): ModMap {
+  if (!p) return {};
+  const tree = activeTreeDefinition(p);
+  const out: Record<string, number>[] = [];
+  for (const node of tree.nodes) {
+    const rank = rankOf(p, node.id, tree.id);
+    if (rank <= 0 || !nodeApplies(node, ctx)) continue;
+    for (const e of node.effects) if (e.kind === 'mod') out.push({ [e.key]: e.amount * rank });
+  }
+  return combineMods(...out);
 }
 
 /**
@@ -187,7 +244,7 @@ export function modifiedSkillDamage(baseDamage: number, mods: SkillModifiers): n
 }
 
 /**
- * PREPARED for the future Class 1 change (no class change exists yet): switches the active tree - the
+ * The passive side of a class change (classes/ClassChange): switches the active tree - the
  * previous tree's ranks stay saved but stop applying - and grants the new tree its one-time points.
  * Changing to a tree that already received its grant never grants again. Never mutates `p`.
  */
@@ -200,6 +257,7 @@ export function changeClassTree(p: PassiveProgress, treeId: PassiveTreeId): Pass
     t.earned += CLASS_CHANGE_PASSIVE_POINTS;
     next.classGrants.push(treeId);
   }
+  // a tree whose first node is the root of a class: its first-point tutorial is the Drifter's, not repeated
   return next;
 }
 
@@ -241,6 +299,8 @@ export function sanitizePassiveProgress(raw: unknown, level: number): { progress
     const trees = typeof d.trees === 'object' && d.trees !== null ? (d.trees as Record<string, unknown>) : {};
     for (const tree of Object.values(PASSIVE_TREES)) {
       const rawTree = typeof trees[tree.id] === 'object' && trees[tree.id] !== null ? (trees[tree.id] as { ranks?: unknown; earned?: unknown }) : null;
+      // a class tree the character never had stays absent (the Drifter tree always exists)
+      if (!rawTree && tree.id !== DRIFTER_TREE.id && tree.id !== p.activeTree && !p.classGrants.includes(tree.id)) continue;
       const t = treeProgress(p, tree.id);
       const earned = Number(rawTree?.earned ?? 0);
       t.earned = Number.isFinite(earned) ? Math.max(0, Math.floor(earned)) : 0;
@@ -257,6 +317,11 @@ export function sanitizePassiveProgress(raw: unknown, level: number): { progress
           delete t.ranks[node.id];
           repaired.push(`${tree.id}.${node.id} (prerequisite)`);
         }
+        // a rank in a node whose level requirement the character does not meet (tampered data) is refunded
+        if ((t.ranks[node.id] ?? 0) > 0 && node.levelRequired !== undefined && !(level >= node.levelRequired)) {
+          delete t.ranks[node.id];
+          repaired.push(`${tree.id}.${node.id} (level)`);
+        }
       }
     }
     if (d.tutorial === 'done') p.tutorial = 'done';
@@ -268,9 +333,17 @@ export function sanitizePassiveProgress(raw: unknown, level: number): { progress
     if (d) repaired.push('drifter.earned');
     drifter.earned = p.rewardedLevel;
   }
+  // class trees: their points are exactly what the class change and the level give (stored values are not trusted)
+  for (const tree of Object.values(PASSIVE_TREES)) {
+    if (tree.id === DRIFTER_TREE.id || !p.trees[tree.id]) continue;
+    const owed = tree.id === p.activeTree ? classTreePoints(p, tree, level) : p.classGrants.includes(tree.id) ? Math.max(CLASS_CHANGE_PASSIVE_POINTS, Math.min(p.trees[tree.id]!.earned, classTreePoints(p, tree, level))) : 0;
+    if (d && p.trees[tree.id]!.earned !== owed) repaired.push(`${tree.id}.earned`);
+    p.trees[tree.id]!.earned = owed;
+  }
   syncLevelRewards(p, level);
 
   for (const tree of Object.values(PASSIVE_TREES)) {
+    if (!p.trees[tree.id]) continue;
     if (spentPoints(p, tree.id) <= (p.trees[tree.id]?.earned ?? 0)) continue;
     const t = treeProgress(p, tree.id);
     for (const id of Object.keys(t.ranks)) if (id !== tree.centerId) delete t.ranks[id];

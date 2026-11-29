@@ -1,0 +1,12 @@
+{
+ "id": "ashen_cart_b",
+ "category": "prop",
+ "footprint": {
+  "w": 1,
+  "h": 2
+ },
+ "anchor": {
+  "x": 64,
+  "y": 65
+ }
+}

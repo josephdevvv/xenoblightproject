@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Xenoblight - Map Object Editor</title>
+    <link rel="icon" href="/icons/XENOBLIGHT_App.ico" sizes="any" />
+    <!-- Sent by the server to anyone without a session. It holds no editor code and no secret: the password typed
+         here is checked by the server (POST /map-editor/api/login). -->
+    <style>
+      @font-face {
+        font-family: 'Kanit';
+        font-weight: 400;
+        src: url('/assets/fonts/kanit/kanit-latin-400.woff2') format('woff2');
+        font-display: swap;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #060608;
+        color: #c4c4cb;
+        font: 14px/1.5 'Kanit', 'Segoe UI', sans-serif;
+      }
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        /* a faint ember of the game's accent behind the panel, and a vignette */
+        background: radial-gradient(ellipse at 50% 42%, rgba(68, 57, 90, 0.28), rgba(6, 6, 8, 0) 55%), radial-gradient(ellipse at 50% 50%, #131316 0%, #060608 78%);
+      }
+      main {
+        width: 340px;
+        padding: 26px 28px 22px;
+        background: #131316;
+        border: 1px solid #34343a;
+        outline: 1px solid #0b0b0d;
+        box-shadow: 0 0 0 4px #0b0b0d, 0 0 0 5px #44395a, 0 18px 60px rgba(0, 0, 0, 0.7);
+        text-align: center;
+      }
+      img {
+        width: 132px;
+        height: 132px;
+        image-rendering: auto;
+        margin-bottom: 2px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 400;
+        letter-spacing: 4px;
+        color: #9686b3;
+        text-transform: uppercase;
+      }
+      p {
+        margin: 6px 0 18px;
+        font-size: 12px;
+        color: #6c6c75;
+      }
+      label {
+        display: block;
+        text-align: left;
+        font-size: 11px;
+        letter-spacing: 1px;
+        color: #9a9aa3;
+        text-transform: uppercase;
+        margin-bottom: 5px;
+      }
+      input {
+        width: 100%;
+        padding: 9px 10px;
+        background: #0b0b0d;
+        border: 1px solid #4a4a52;
+        color: #e8e8ec;
+        font: inherit;
+        letter-spacing: 2px;
+        outline: none;
+      }
+      input:focus {
+        border-color: #9686b3;
+      }
+      button {
+        width: 100%;
+        margin-top: 14px;
+        padding: 9px 10px;
+        background: #25252a;
+        border: 1px solid #6f5f8c;
+        color: #e8e8ec;
+        font: inherit;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      button:hover:not(:disabled) {
+        background: #44395a;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      #message {
+        min-height: 20px;
+        margin-top: 12px;
+        font-size: 12px;
+        color: #b38a8a;
+      }
+      footer {
+        margin-top: 6px;
+        font-size: 10px;
+        color: #4a4a52;
+        letter-spacing: 1px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/XENOBLIGHT_512x512.png" alt="Xenoblight" />
+      <h1>Map Object Editor</h1>
+      <p>Developer access only</p>
+      <form id="login" autocomplete="off">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" autofocus required />
+        <button id="enter" type="submit">Enter</button>
+      </form>
+      <div id="message" role="alert"></div>
+      <footer>This page is not part of the game.</footer>
+    </main>
+    <script>
+      const form = document.getElementById('login');
+      const input = document.getElementById('password');
+      const button = document.getElementById('enter');
+      const message = document.getElementById('message');
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        button.disabled = true;
+        message.textContent = '';
+        try {
+          const response = await fetch('/map-editor/api/login', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: input.value }),
+          });
+          if (response.ok) return location.replace('/map-editor/' + location.search);
+          const body = await response.json().catch(() => ({}));
+          if (response.status === 429) message.textContent = `Too many attempts. Try again in ${body.retryAfterSeconds ?? 30} s.`;
+          else if (response.status === 503) message.textContent = 'The editor password is not set on the server.';
+          else message.textContent = 'Wrong password.';
+        } catch {
+          message.textContent = 'The server did not answer.';
+        }
+        input.value = '';
+        input.focus();
+        button.disabled = false;
+      });
+    </script>
+  </body>
+</html>

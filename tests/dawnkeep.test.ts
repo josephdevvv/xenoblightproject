@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import type { TileCoord } from '../src/core/types';
 import { DEFAULT_MAP_ID, MAP_REGISTRY, startMapId } from '../src/world/loading/MapRegistry';
 import { MapLayout } from '../src/world/MapLayout';
+import { savedMapObjects, withSavedObjects } from '../src/world/maps/SavedMapObjects';
 import { ASHEN_CROSSROADS } from '../src/world/maps/AshenCrossroads';
 import { DAWNKEEP, DAWNKEEP_ARRIVAL, DAWNKEEP_BUILDINGS, DAWNKEEP_CASTLE_BUILDINGS, DAWNKEEP_CASTLE_GATE, DAWNKEEP_CASTLE_GATEHOUSE, DAWNKEEP_GATE, DAWNKEEP_GATEHOUSE, DAWNKEEP_SIZE, DAWNKEEP_TOWN_BUILDINGS, fitWallRun, TOWN_BLOCKS } from '../src/world/maps/Dawnkeep';
 import { environmentAsset } from '../src/world/objects/EnvironmentAssets';
@@ -58,7 +59,20 @@ const inRect = (a: { col: number; row: number; w: number; h: number }, c: number
 test('Dawnkeep: a 96 x 96 map, registered, built without overlaps; the arrival just inside the gate is safe', () => {
   assert.equal(DAWNKEEP_SIZE, 96);
   assert.deepEqual([map.cols, map.rows], [96, 96]);
-  assert.ok(MAP_REGISTRY.dawnkeep && MAP_REGISTRY.dawnkeep.definition() === DAWNKEEP);
+  // registered: played with the objects saved for it in the project (Map Editor > Save to project) when there are any,
+  // else exactly as defined; everything but the objects always comes from the definition
+  const played = MAP_REGISTRY.dawnkeep.definition();
+  assert.equal(played, withSavedObjects(DAWNKEEP));
+  if (savedMapObjects('dawnkeep') === null) assert.equal(played, DAWNKEEP, 'never saved: the definition itself');
+  assert.deepEqual([played.id, played.cols, played.rows, played.spawn], [DAWNKEEP.id, DAWNKEEP.cols, DAWNKEEP.rows, DAWNKEEP.spawn]);
+  // the map as it is really played stays safe to arrive in and to leave, whatever was saved
+  const playedMap = new MapLayout(played);
+  const playedReach = reachable(playedMap, DAWNKEEP_ARRIVAL);
+  for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) assert.ok(standable(playedMap, DAWNKEEP_ARRIVAL.col + dc, DAWNKEEP_ARRIVAL.row + dr), 'played map: room around the arrival');
+  for (let c = DAWNKEEP_GATE.col; c < DAWNKEEP_GATE.col + DAWNKEEP_GATE.w; c++) {
+    for (let r = DAWNKEEP_GATE.row; r < DAWNKEEP_GATE.row + DAWNKEEP_GATE.h; r++) assert.ok(playedReach[r][c], `played map: the gate opening (${c}, ${r}) is walkable`);
+  }
+  for (const z of DAWNKEEP.zones!) assert.ok(playedReach[z.probe.row][z.probe.col], `played map: ${z.name} reachable`);
   assert.deepEqual(DAWNKEEP.spawn, DAWNKEEP_ARRIVAL);
   assert.ok(standable(map, DAWNKEEP_ARRIVAL.col, DAWNKEEP_ARRIVAL.row));
   for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) assert.ok(standable(map, DAWNKEEP_ARRIVAL.col + dc, DAWNKEEP_ARRIVAL.row + dr), 'room around the arrival');
@@ -387,10 +401,11 @@ test('arrivals: the destination tile, 15 px to the right on screen, on safe grou
   assert.ok(free(map, intoDawnkeep), 'Dawnkeep arrival');
   assert.ok(free(ashen, intoAshen), 'Ashen arrival');
   assert.ok(!onPortalTile(intoDawnkeep, PORTALS.dawnkeep_exit.tile) && !onPortalTile(intoAshen, PORTALS.dawnkeep_gate.tile), 'never lands on a portal');
-  const sheet = readPng(path.join(process.cwd(), 'public', PORTAL_ART.url));
-  assert.deepEqual([sheet.width, sheet.height, PORTAL_ART.frames], [64 * 12, 64, 12]);
-  assert.equal(PORTALS.dawnkeep_exit.art, PORTAL_ART, 'both portals use the animation');
-  assert.equal(PORTALS.dawnkeep_gate.art, PORTAL_ART);
+  // both stand across a road that runs along the rows: the SE facing of the Golden Warp Portal (12-frame loop, 64 x 128 cells)
+  const sheet = readPng(path.join(process.cwd(), 'public', PORTAL_ART.SE.url));
+  assert.deepEqual([sheet.width, sheet.height, PORTAL_ART.SE.frames], [64 * 12, 128, 12]);
+  assert.equal(PORTALS.dawnkeep_exit.art, PORTAL_ART.SE, 'both portals use the animation');
+  assert.equal(PORTALS.dawnkeep_gate.art, PORTAL_ART.SE);
 });
 
 test('portal visuals: every portal is drawn 28 px to the right (same height); the trigger is centred there and reachable', () => {

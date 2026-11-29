@@ -119,15 +119,101 @@ validates every catalog entry against the files on disk. The catalog is loaded w
 (`registerEnvironmentAsset` refuses an invalid entry with every reason listed); a map's manifest requests the textures
 of the environment assets it places (`ObjectRegistry.environmentArtAssets`), one per file.
 
+## The Ashen set: a reusable object library, with walk-in ruins
+
+`src/world/objects/AshenSet.ts` is the catalogue of the Ashen environment set - the objects every map of the Ashen
+category (ruined, burnt, abandoned medieval outskirts) is built from. The assets are ordinary catalog entries (ids
+`ashen_*`, files under `assets/environment/ashen/`, built by `art-source/environment/ashen/build.mjs`); the module
+adds what a map author needs:
+
+- `ASHEN_FAMILIES` - every family and its members: walk-in houses, sealed ruins, landmarks, low / mid / tall wall
+  pieces, arches, gate piers, dead and burnt trees, rocks, rubble, beams, rubble mounds, supplies, furniture, carts,
+  fences, signposts, graves, braziers, pillars, statues, fallen columns, wells, ashland decor (flat clutter that
+  never blocks).
+- `ashen.<family>(col, row)` - one member on a tile. The variant, and for symmetric props whether it is mirrored, is
+  picked from the tile itself: a map reads `ashen.tree(3, 93)`, shows variety, and always shows the same thing in
+  the same place. Long props take an axis (`ashen.cart(c, r, 'x')`).
+- `ashen.wall(axis, col, row, heights)` - a ruined wall line on a tile EDGE, one height per tile (`low` / `mid` /
+  `tall`, `null` = a gap): every stretch is covered exactly by the wall pieces whose height fits best. A wall piece's
+  lot is the row of tiles beside its edge; the tiles stay walkable and only the thin line collides.
+- `ashen.house(kind, col, row, mirror?)` / `ashen.ruin(kind, col, row)` - a walk-in house or a sealed ruin.
+  `ASHEN_HOUSES` gives each house's lot and the tiles outside its doorways; `isAshenEnterable` / `isAshenBuilding`
+  answer for any object type (tests, spawn rules).
+
+| House | Lot | Way in |
+| --- | --- | --- |
+| `ashen_house_stone` | 4 x 4 | a breach in the front-right wall (doorway tile (4, 2) of the lot) |
+| `ashen_house_timber` | 4 x 4 | a breach in each front wall ((2, 4) and (4, 2)) |
+| `ashen_house_hall` | 4 x 4 | a breach in each front wall ((2, 4) and (4, 2)) |
+| `ashen_house_small` | 3 x 3 | a wide breach in the front-left wall ((1, 3)) |
+| `ashen_chapel` (landmark) | 5 x 9 | the collapsed portal in its short front wall ((2, 9)) and a breach in the long front-right wall ((5, 4)) |
+| `ashen_ruin_collapsed`, `ashen_ruin_hall` | 4 x 4 | none: sealed |
+
+A walk-in house is one asset: its collision is one box per wall segment (the breaches are simply not there), its
+lot tiles are walkable, and its `layers` give the depth order - the picture split at the back corner into the two
+back walls, each sorted by its own wall base, and one layer per front wall segment sorted by that segment's base. A
+front segment is a copy of its pixels kept below the picture in the same PNG; the layer's `at` says where the copy
+belongs:
+
+```jsonc
+"layers": [
+  { "id": "back_left",  "crop": { "x": 0, "y": 0, "w": 144, "h": 272 }, "box": { ... }, "fade": true },
+  { "id": "back_right", "crop": { "x": 144, "y": 0, "w": 144, "h": 272 }, "box": { ... }, "fade": true },
+  // a slice stored elsewhere in the image, drawn where it belongs in the picture
+  { "id": "front_sw_2", "crop": { "x": 0, "y": 272, "w": 130, "h": 92 }, "at": { "x": 18, "y": 158 }, "box": { ... }, "fade": false }
+]
+```
+
+So whoever stands inside is in front of the back walls and behind the front walls, whoever stands outside in front
+of a low wall is in front of it, and whoever stands behind a back wall is hidden while it fades. A mirrored house is
+the same asset flipped, with its boxes transposed.
+
 ## Map object editor (developer tool)
 
-Dev builds, or production with `?debug`: **F4** in the game, or `?mapeditor` to open it with the map. Loaded on demand;
-a normal session never fetches it.
+A standalone, password-protected page of the dev server: **http://localhost:5173/map-editor/** (`npm run dev`). It is
+not part of the game: the game has no editor code, shortcut or URL flag, and the production build (one input,
+`index.html`) contains none of it.
 
-- **Place / Walk** - Place: left click places, right click removes a map-level object; Walk: clicks go to the game, so
-  the placed objects can be walked around. **Undo.**
-- **Asset** - placeholders (dev only, painted at runtime), catalog assets, built-in props; **Load PNG** drafts a new
+- **Password**: the `MAP_EDITOR_PASSWORD` environment variable, read by the server only - put it in `.env.local`
+  (ignored by Git; `.env.example` shows the name). No password set = the editor is closed.
+- **Server-side gate** (`tools/map-editor/auth.mjs`, wired in `vite.config.ts`, dev server only): `POST
+  /map-editor/api/login` checks the password in constant time and sets an HttpOnly, SameSite=Strict session cookie;
+  five wrong tries lock that client out for 30 s. Without a session the page answers with the login screen and the
+  editor's modules (`src/world/editor/**`) and API answer 401. **Logout** (top bar) ends the session; so does a
+  restart of the dev server.
+- **Page**: `map-editor/index.html` + `src/world/editor/standalone.ts` boot the game exactly as the game page does,
+  open a map directly (`?map=<id>`, or the selector in the top bar) and attach the editor to the running game scene
+  from outside.
+- **No gameplay interface on this page.** `src/world/editor/editorRuntime.ts` (imported before the game's entry)
+  calls `disableGameplayUi()` (`src/core/GameplayUi.ts`): the game scene then never starts the UI scene - no status
+  panel, hotbar, minimap, menu buttons, Status / Inventory / Equipment / Skills / Passive Tree windows, quest
+  tracker, tutorials or dialogue - builds no name plate, begins no quest and registers no Esc handler. Nothing is
+  created and hidden. Every key pressed on the page stops in a capture-phase listener before the game's keyboard
+  handling; the editor's own keys are Delete and Escape. The game itself never switches its interface off.
+
+- **Place / Select / Walk** - Place: left click places, right click removes a map-level object. Select: edits an
+  object that is already on the map (below). Walk: clicks go to the game, so the placed objects can be walked
+  around. **Undo** takes back one step: a placement, a removal, a move or a property change.
+- **Select mode** - click an object to select it (the front-most sprite pixel under the pointer; a building the game
+  has faded is seen through; else the footprint the pointer's tile is on). It is tinted and its footprint, blocked
+  tiles, depth box and ground point are outlined. **Drag** it to move it - it follows the pointer on the tile grid
+  and lands only where it fits (otherwise it goes back). **Orientation** (Original / Mirrored, variant) and
+  **Instance** (offset, scale) then edit the selected object; a mirror keeps it on its ground point. **Delete**
+  button or the Delete key removes it; **Escape** (or Deselect) deselects - during a drag it also puts the object
+  back. Every edit takes the object off the map and places its changed placement through the map's own add /
+  remove (`world/editor/ObjectEditing.ts`), so collision, footprint, ground anchor and depth sorting are rebuilt by
+  the code that places any object; an edit that does not fit changes nothing.
+- **Asset** - a list of placeholders (dev only, painted at runtime), catalog assets and built-in props; click an
+  entry to take it as the brush. While the pointer is on an entry its picture shows in a 200 x 200 square beside the
+  panel: the whole sprite (for a sheet, only its picture), fitted and centred, nearest neighbour, on a dark neutral
+  ground that shows its transparent areas; it goes away when the pointer leaves the list. **Load PNG** drafts a new
   asset from a local image (the import tool's defaults).
+- **NPCs and portals** - in Select mode an NPC or a portal of the map is selected like an object (a portal that is
+  still locked in the game is shown dimmed here). Drag it to move it tile by tile - it steps only onto tiles it may
+  stand on - and use Original / Mirrored to flip it (Flip X). Its figure, name, marker, the point a talk walks to and
+  the portal's step-on trigger follow at once. Undo takes each move / flip back; the map document, Load and Save to
+  project carry the placements (`npcs` / `portals`: tile + mirror by id). The editor never creates, duplicates or
+  deletes an NPC or a portal, and never touches its id, dialogue, quests, animation or destination.
 - **Orientation** - Original / Mirrored, directional variant.
 - **Instance** - visual offset X / Y, display scale.
 - **Definition** (environment assets) - category, mirror mode, display scale, ground anchor (px and tiles), visual
@@ -136,10 +222,33 @@ a normal session never fetches it.
   front of and behind the preview exactly as with a placed object. Green = fits, red = the reason is shown.
 - **Overlays** - footprints, collision (blocked tiles + fractional boxes: what movement and the pathfinder test), depth
   boxes, ground anchors.
-- **Map data** - copy / download the map's objects as a map objects document, load one back, copy the selected
-  asset's definition for the catalog.
+- **Map data** - **Save to project** (below), copy / download the map's objects as a map objects document, load one
+  back, copy the selected asset's definition for the catalog.
 
 Nothing is saved by itself and no browser storage is touched.
+
+### Save to project: how an edited map gets into the game
+
+**Save to project** writes the map's objects (every map-level object, as a map objects document) into
+`src/world/maps/data/savedMapObjects.json` - one file for all maps, one object per line. The game reads that file
+(`world/maps/SavedMapObjects.ts`, bundled like any source file): a map that is in it is played with its saved objects,
+a map that is not keeps the layout its definition builds in code (`maps/Dawnkeep.ts`, `maps/AshenCrossroads.ts`).
+Ground, paths, structures, spawn, portals and NPCs always come from the definition.
+
+1. Edit the map in the editor, then **Save to project**. The editor page is not reloaded (undo history stays).
+2. Reload the game page: the game now plays the saved map. `npm run build` ships it.
+3. Commit `savedMapObjects.json` like any other change.
+
+- **Remove saved** (asked twice) takes the map out of the file: the game plays its built-in layout again.
+- The write is the dev server's (`tools/map-editor/savedMaps.mjs`, routes `POST /map-editor/api/save-map` and
+  `/discard-map`), for a logged-in editor session only; the document is rebuilt field by field on the server and the
+  file is replaced whole. The game has no way to write it.
+- Refused before anything is written: a map that uses the editor's placeholders (`fixture_*`), and a map the game
+  could not load (an overlap, a blocked spawn ...). Saved objects that have become unplayable later (an asset
+  removed from the catalog) are not loaded either: the map falls back to its built-in layout, the reason is logged,
+  and `npm test` fails on such a file.
+- Once a map is saved, its object list in code is no longer what the game plays: change the map in the editor, or
+  Remove saved first.
 
 ## Code map
 
@@ -153,5 +262,9 @@ Nothing is saved by itself and no browser storage is touched.
 | `world/objects/MapObjectData.ts` | the map objects document (save / load, defaults, legacy ids) |
 | `world/objects/EnvironmentImport.ts` | the import tool's pure half |
 | `world/MapLayout.ts` | collision, placement rules, add / remove / preview on a loaded map |
+| `world/objects/AshenSet.ts` | the Ashen set: families, walk-in houses, placement helpers, wall lines |
+| `world/maps/SavedMapObjects.ts` | map objects saved into the project (`maps/data/savedMapObjects.json`): read by the game |
+| `world/editor/ObjectEditing.ts` | Select mode's pure steps: move, re-orient, adjust, replace, undo (editor only) |
+| `core/GameplayUi.ts` | the switch a tool page uses to boot the game without its gameplay interface |
 | `world/IsometricMap.ts` | sprites per instance and per layer, runtime add / remove, live preview |
 | `world/editor/*` | the editor, its pure model, the placeholder assets |

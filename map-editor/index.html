@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Xenoblight - Map Object Editor</title>
+    <!-- the game asks for its assets by relative path ("assets/..."): from this page they still come from the site root -->
+    <base href="/" />
+    <link rel="icon" href="/icons/XENOBLIGHT_App.ico" sizes="any" />
+    <!--
+      Developer-only page: the Map Object Editor on the running game. Served by the dev server (npm run dev) at
+      /map-editor/ and only to a logged-in session (tools/map-editor/auth.mjs gates this page, its modules and its API).
+      It is not an input of the production build: the public game never contains it.
+    -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #060608;
+      }
+      #game-container {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+      }
+      #game-container canvas {
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+      }
+      /* the page bar sits above the editor panel (same width), which starts below it */
+      #xb-editor-bar {
+        position: fixed;
+        top: 8px;
+        right: 8px;
+        z-index: 1001;
+        box-sizing: border-box;
+        width: 294px;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 8px;
+        background: rgba(14, 14, 20, 0.93);
+        border: 1px solid #44395a;
+        color: #a8a8b8;
+        font: 11px/1.35 Consolas, monospace;
+        cursor: default;
+        user-select: none;
+      }
+      #xb-editor-bar .grow {
+        flex: 1;
+      }
+      #xb-editor-bar select,
+      #xb-editor-bar button {
+        background: #25252a;
+        color: #e8e8ec;
+        border: 1px solid #4a4a52;
+        font: inherit;
+        padding: 2px 6px;
+      }
+      #xb-editor-bar select {
+        max-width: 120px;
+      }
+      #xb-editor-bar button {
+        cursor: pointer;
+      }
+      #xb-editor-bar button:hover {
+        border-color: #9686b3;
+      }
+      .xb-editor {
+        top: 42px !important;
+        max-height: calc(100vh - 50px) !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game-container"></div>
+    <script type="module" src="/src/world/editor/standalone.ts"></script>
+  </body>
+</html>

@@ -1,5 +1,7 @@
 import { DEFAULT_LANGUAGE, isLanguage, type Language } from '../i18n/languages';
 import { clampUiScale, UI_SCALE } from '../ui/layout/UiScale';
+import { clampAudioLevels, readAudioLevels, type AudioLevels } from './AudioLevels';
+import { isControlScheme, type ControlScheme } from './ControlScheme';
 
 /**
  * Player settings, saved in the browser (localStorage) - there is no account / server yet.
@@ -14,6 +16,10 @@ export interface PlayerSettings {
    * stored 100 there counts as never chosen.
    */
   uiScale: number | null;
+  /** Desktop control scheme the player chose, or null = never chosen: the first-time selection window asks (desktop only). */
+  controlScheme: ControlScheme | null;
+  /** Sound levels the player set (Master Volume, Music Volume, Mute); absent = never changed: the defaults apply (AudioLevels). */
+  audio?: AudioLevels;
 }
 
 export const SETTINGS_STORAGE_KEY = 'xenoblight.settings.v1';
@@ -25,7 +31,7 @@ export interface SettingsStorage {
 }
 
 export function defaultSettings(): PlayerSettings {
-  return { language: DEFAULT_LANGUAGE, uiScale: null };
+  return { language: DEFAULT_LANGUAGE, uiScale: null, controlScheme: null };
 }
 
 export function browserStorage(): SettingsStorage | null {
@@ -50,6 +56,10 @@ export function loadSettings(storage: SettingsStorage | null = browserStorage())
       const { uiScale, version } = data as { uiScale?: unknown; version?: unknown };
       const chosen = typeof uiScale === 'number' && Number.isFinite(uiScale) && !(version === 1 && uiScale === UI_SCALE.default);
       if (chosen) settings.uiScale = clampUiScale(uiScale);
+      const { controlScheme } = data as { controlScheme?: unknown };
+      if (isControlScheme(controlScheme)) settings.controlScheme = controlScheme;
+      const audio = readAudioLevels((data as { audio?: unknown }).audio);
+      if (audio) settings.audio = audio;
     }
   } catch {
     // Unreadable record: keep the defaults (it is overwritten on the next save).
@@ -61,9 +71,14 @@ export function loadSettings(storage: SettingsStorage | null = browserStorage())
 export function saveSettings(settings: PlayerSettings, storage: SettingsStorage | null = browserStorage()): boolean {
   if (!storage) return false;
   try {
-    const record = settings.uiScale === null
-      ? { version: 2, language: settings.language }
-      : { version: 2, language: settings.language, uiScale: clampUiScale(settings.uiScale) };
+    // only what the player chose is written: a missing field means "never chosen" when it is read again
+    const record = {
+      version: 2,
+      language: settings.language,
+      ...(settings.uiScale === null ? {} : { uiScale: clampUiScale(settings.uiScale) }),
+      ...(isControlScheme(settings.controlScheme) ? { controlScheme: settings.controlScheme } : {}),
+      ...(settings.audio ? { audio: clampAudioLevels(settings.audio) } : {}),
+    };
     storage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(record));
     return true;
   } catch {

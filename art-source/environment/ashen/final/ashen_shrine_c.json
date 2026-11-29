@@ -1,0 +1,12 @@
+{
+ "id": "ashen_shrine_c",
+ "category": "landmark",
+ "footprint": {
+  "w": 1,
+  "h": 1
+ },
+ "anchor": {
+  "x": 31,
+  "y": 100
+ }
+}

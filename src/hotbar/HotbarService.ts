@@ -33,13 +33,13 @@ export const HotbarService = {
     return true;
   },
 
-  /** The Q (HP) / W (SP) potion slots. */
+  /** The Q (HP) / E (SP) potion slots. */
   potions(character: CharacterData): PotionSlots {
     return character.potionSlots ?? createPotionSlots();
   },
 
   /**
-   * "Assign Hotkey" on a potion the character owns: an HP potion goes on Q, an SP potion on W, replacing the one
+   * "Assign Hotkey" on a potion the character owns: an HP potion goes on Q, an SP potion on E, replacing the one
    * there. Nothing is used up. null = not a potion / not owned (nothing changed).
    */
   assignPotion(character: CharacterData, itemId: string): PotionSlotKey | null {

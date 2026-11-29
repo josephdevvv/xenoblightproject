@@ -17,8 +17,16 @@ export function isTypingTarget(target: FocusTarget | null | undefined): boolean 
   return tag === 'TEXTAREA' || tag === 'SELECT';
 }
 
+/**
+ * A key meant for the game: without Ctrl / Alt / Meta (browser shortcuts), not composing, and not while typing. A held
+ * key's auto-repeat still counts - the movement keys (W A S D) are held.
+ */
+export function isGameKey(e: Pick<KeyboardEvent, 'ctrlKey' | 'altKey' | 'metaKey' | 'isComposing'> & { target: unknown }, focused: FocusTarget | null): boolean {
+  if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return false;
+  return !isTypingTarget(focused) && !isTypingTarget(e.target as FocusTarget | null);
+}
+
 /** A letter hotkey: a fresh press (no auto-repeat) without Ctrl / Alt / Meta, and not while typing. */
 export function isHotkeyPress(e: Pick<KeyboardEvent, 'repeat' | 'ctrlKey' | 'altKey' | 'metaKey' | 'isComposing'> & { target: unknown }, focused: FocusTarget | null): boolean {
-  if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return false;
-  return !isTypingTarget(focused) && !isTypingTarget(e.target as FocusTarget | null);
+  return !e.repeat && isGameKey(e, focused);
 }

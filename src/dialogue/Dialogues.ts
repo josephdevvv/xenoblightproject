@@ -37,6 +37,10 @@ export const DIALOGUES = {
   jack_gate: lines('jack_gate', 1),
   jack_from_roland: lines('jack_from_roland', 2),
   jack_just_walking: lines('jack_just_walking', 2),
+  // the Vanguard's class-change NPC (ClassChangeTalks): the question, then one reply per answer
+  vanguard_instructor_greeting: lines('vanguard_instructor_greeting', 1),
+  vanguard_instructor_accept: lines('vanguard_instructor_accept', 1),
+  vanguard_instructor_sky: lines('vanguard_instructor_sky', 1),
   roland_auto_monsters: lines('roland_auto_monsters', 1),
   roland_auto_skills: lines('roland_auto_skills', 1),
   roland_auto_options: lines('roland_auto_options', 1),

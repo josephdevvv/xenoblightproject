@@ -2,6 +2,3682 @@
   "version": 1,
   "assets": [
     {
+      "id": "ashen_arch_a",
+      "category": "wall",
+      "footprint": {
+        "w": 1,
+        "h": 3
+      },
+      "anchor": {
+        "x": 60,
+        "y": 105
+      },
+      "groundAnchor": {
+        "x": 0,
+        "y": 1.5
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": -0.13,
+            "y": 0.22,
+            "w": 0.26,
+            "h": 0.6
+          },
+          {
+            "x": -0.13,
+            "y": 2.18,
+            "w": 0.26,
+            "h": 0.6
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": -0.13,
+          "y": 0,
+          "w": 0.26,
+          "h": 3
+        },
+        "fade": true
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_arch_a.png",
+        "width": 112,
+        "height": 128
+      }
+    },
+    {
+      "id": "ashen_arch_b",
+      "category": "wall",
+      "footprint": {
+        "w": 1,
+        "h": 3
+      },
+      "anchor": {
+        "x": 63,
+        "y": 103
+      },
+      "groundAnchor": {
+        "x": 0,
+        "y": 1.5
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": -0.13,
+            "y": 0.16,
+            "w": 0.26,
+            "h": 0.6
+          },
+          {
+            "x": -0.13,
+            "y": 2.24,
+            "w": 0.26,
+            "h": 0.6
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": -0.13,
+          "y": 0,
+          "w": 0.26,
+          "h": 3
+        },
+        "fade": true
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_arch_b.png",
+        "width": 112,
+        "height": 128
+      }
+    },
+    {
+      "id": "ashen_arch_c",
+      "category": "wall",
+      "footprint": {
+        "w": 1,
+        "h": 3
+      },
+      "anchor": {
+        "x": 59,
+        "y": 105
+      },
+      "groundAnchor": {
+        "x": 0,
+        "y": 1.5
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": -0.13,
+            "y": 0.14,
+            "w": 0.26,
+            "h": 0.6
+          },
+          {
+            "x": -0.13,
+            "y": 2.26,
+            "w": 0.26,
+            "h": 0.6
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": -0.13,
+          "y": 0,
+          "w": 0.26,
+          "h": 3
+        },
+        "fade": true
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_arch_c.png",
+        "width": 112,
+        "height": 128
+      }
+    },
+    {
+      "id": "ashen_beams_a",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 30,
+        "y": 42
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_beams_a.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_beams_b",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 30,
+        "y": 42
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_beams_b.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_beams_c",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 32,
+        "y": 47
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_beams_c.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_beams_d",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 32,
+        "y": 49
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_beams_d.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_bell_tower",
+      "category": "landmark",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "anchor": {
+        "x": 80,
+        "y": 221
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_bell_tower.png",
+        "width": 160,
+        "height": 256
+      }
+    },
+    {
+      "id": "ashen_brazier_a",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 32,
+        "y": 50
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_brazier_a.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_brazier_b",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 32,
+        "y": 50
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_brazier_b.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_brazier_c",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 32,
+        "y": 50
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_brazier_c.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_brazier_d",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 32,
+        "y": 50
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_brazier_d.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_burnt_tree_a",
+      "category": "tree",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 48,
+        "y": 106
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_burnt_tree_a.png",
+        "width": 96,
+        "height": 128
+      }
+    },
+    {
+      "id": "ashen_burnt_tree_b",
+      "category": "tree",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 49,
+        "y": 106
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_burnt_tree_b.png",
+        "width": 96,
+        "height": 128
+      }
+    },
+    {
+      "id": "ashen_burnt_tree_c",
+      "category": "tree",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 47,
+        "y": 107
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_burnt_tree_c.png",
+        "width": 96,
+        "height": 128
+      }
+    },
+    {
+      "id": "ashen_burnt_tree_d",
+      "category": "tree",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 49,
+        "y": 105
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_burnt_tree_d.png",
+        "width": 96,
+        "height": 128
+      }
+    },
+    {
+      "id": "ashen_cart_a",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "anchor": {
+        "x": 60,
+        "y": 68
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_cart_a.png",
+        "width": 128,
+        "height": 96
+      }
+    },
+    {
+      "id": "ashen_cart_b",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "anchor": {
+        "x": 64,
+        "y": 65
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_cart_b.png",
+        "width": 128,
+        "height": 96
+      }
+    },
+    {
+      "id": "ashen_cart_c",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "anchor": {
+        "x": 60,
+        "y": 66
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_cart_c.png",
+        "width": 128,
+        "height": 96
+      }
+    },
+    {
+      "id": "ashen_cart_d",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "anchor": {
+        "x": 66,
+        "y": 67
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_cart_d.png",
+        "width": 128,
+        "height": 96
+      }
+    },
+    {
+      "id": "ashen_chapel",
+      "category": "landmark",
+      "footprint": {
+        "w": 5,
+        "h": 9
+      },
+      "anchor": {
+        "x": 231,
+        "y": 281
+      },
+      "groundAnchor": {
+        "x": 2.23,
+        "y": 4.3
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": -0.24,
+            "y": 0.32,
+            "w": 0.35,
+            "h": 7.97
+          },
+          {
+            "x": -0.24,
+            "y": 0.32,
+            "w": 4.94,
+            "h": 0.35
+          },
+          {
+            "x": 4.4,
+            "y": 2.79,
+            "w": 0.3,
+            "h": 1.09
+          },
+          {
+            "x": 4.4,
+            "y": 5.13,
+            "w": 0.3,
+            "h": 3.16
+          },
+          {
+            "x": -0.24,
+            "y": 7.99,
+            "w": 0.9,
+            "h": 0.3
+          },
+          {
+            "x": 0.96,
+            "y": 7.99,
+            "w": 0.95,
+            "h": 0.3
+          },
+          {
+            "x": 3.09,
+            "y": 7.99,
+            "w": 1.61,
+            "h": 0.3
+          },
+          {
+            "x": 1.06,
+            "y": 0.62,
+            "w": 2,
+            "h": 0.9
+          },
+          {
+            "x": 3.06,
+            "y": 0.62,
+            "w": 1.34,
+            "h": 2.2
+          },
+          {
+            "x": 4.4,
+            "y": 0.32,
+            "w": 0.3,
+            "h": 2.47
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": -0.24,
+          "y": 0.32,
+          "w": 4.94,
+          "h": 7.97
+        },
+        "fade": true
+      },
+      "layers": [
+        {
+          "id": "back_left",
+          "crop": {
+            "x": 0,
+            "y": 0,
+            "w": 280,
+            "h": 397
+          },
+          "box": {
+            "x": -0.24,
+            "y": 0.32,
+            "w": 0.35,
+            "h": 7.97
+          },
+          "fade": true
+        },
+        {
+          "id": "back_right",
+          "crop": {
+            "x": 280,
+            "y": 0,
+            "w": 200,
+            "h": 397
+          },
+          "box": {
+            "x": -0.24,
+            "y": 0.32,
+            "w": 4.94,
+            "h": 0.35
+          },
+          "fade": true
+        },
+        {
+          "id": "front_se_0",
+          "crop": {
+            "x": 0,
+            "y": 397,
+            "w": 44,
+            "h": 86
+          },
+          "at": {
+            "x": 315,
+            "y": 226
+          },
+          "box": {
+            "x": 4.4,
+            "y": 2.79,
+            "w": 0.3,
+            "h": 1.09
+          },
+          "fade": false
+        },
+        {
+          "id": "front_se_1",
+          "crop": {
+            "x": 45,
+            "y": 397,
+            "w": 101,
+            "h": 84
+          },
+          "at": {
+            "x": 183,
+            "y": 301
+          },
+          "box": {
+            "x": 4.4,
+            "y": 5.13,
+            "w": 0.3,
+            "h": 3.16
+          },
+          "fade": false
+        },
+        {
+          "id": "front_sw_2",
+          "crop": {
+            "x": 147,
+            "y": 397,
+            "w": 38,
+            "h": 75
+          },
+          "at": {
+            "x": 25,
+            "y": 242
+          },
+          "box": {
+            "x": -0.24,
+            "y": 7.99,
+            "w": 0.9,
+            "h": 0.3
+          },
+          "fade": false
+        },
+        {
+          "id": "front_sw_3",
+          "crop": {
+            "x": 186,
+            "y": 397,
+            "w": 40,
+            "h": 54
+          },
+          "at": {
+            "x": 63,
+            "y": 284
+          },
+          "box": {
+            "x": 0.96,
+            "y": 7.99,
+            "w": 0.95,
+            "h": 0.3
+          },
+          "fade": false
+        },
+        {
+          "id": "front_sw_4",
+          "crop": {
+            "x": 227,
+            "y": 397,
+            "w": 61,
+            "h": 63
+          },
+          "at": {
+            "x": 131,
+            "y": 322
+          },
+          "box": {
+            "x": 3.09,
+            "y": 7.99,
+            "w": 1.61,
+            "h": 0.3
+          },
+          "fade": false
+        }
+      ],
+      "texture": {
+        "path": "assets/environment/ashen/ashen_chapel.png",
+        "width": 480,
+        "height": 483
+      }
+    },
+    {
+      "id": "ashen_dead_tree_a",
+      "category": "tree",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 46,
+        "y": 103
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_dead_tree_a.png",
+        "width": 96,
+        "height": 128
+      }
+    },
+    {
+      "id": "ashen_dead_tree_b",
+      "category": "tree",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 48,
+        "y": 103
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_dead_tree_b.png",
+        "width": 96,
+        "height": 128
+      }
+    },
+    {
+      "id": "ashen_dead_tree_c",
+      "category": "tree",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 47,
+        "y": 102
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_dead_tree_c.png",
+        "width": 96,
+        "height": 128
+      }
+    },
+    {
+      "id": "ashen_dead_tree_d",
+      "category": "tree",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 48,
+        "y": 103
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_dead_tree_d.png",
+        "width": 96,
+        "height": 128
+      }
+    },
+    {
+      "id": "ashen_decor_a",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 24,
+        "y": 27
+      },
+      "collision": "none",
+      "depth": {
+        "fade": false
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_decor_a.png",
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "id": "ashen_decor_b",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 25,
+        "y": 27
+      },
+      "collision": "none",
+      "depth": {
+        "fade": false
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_decor_b.png",
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "id": "ashen_decor_c",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 24,
+        "y": 29
+      },
+      "collision": "none",
+      "depth": {
+        "fade": false
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_decor_c.png",
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "id": "ashen_decor_d",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 24,
+        "y": 27
+      },
+      "collision": "none",
+      "depth": {
+        "fade": false
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_decor_d.png",
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "id": "ashen_decor_e",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 25,
+        "y": 28
+      },
+      "collision": "none",
+      "depth": {
+        "fade": false
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_decor_e.png",
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "id": "ashen_decor_f",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 26,
+        "y": 28
+      },
+      "collision": "none",
+      "depth": {
+        "fade": false
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_decor_f.png",
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "id": "ashen_decor_g",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 25,
+        "y": 26
+      },
+      "collision": "none",
+      "depth": {
+        "fade": false
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_decor_g.png",
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "id": "ashen_decor_h",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 27,
+        "y": 26
+      },
+      "collision": "none",
+      "depth": {
+        "fade": false
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_decor_h.png",
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "id": "ashen_decor_i",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 25,
+        "y": 32
+      },
+      "collision": "none",
+      "depth": {
+        "fade": false
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_decor_i.png",
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "id": "ashen_decor_j",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 24,
+        "y": 30
+      },
+      "collision": "none",
+      "depth": {
+        "fade": false
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_decor_j.png",
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "id": "ashen_decor_k",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 21,
+        "y": 30
+      },
+      "collision": "none",
+      "depth": {
+        "fade": false
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_decor_k.png",
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "id": "ashen_decor_l",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 22,
+        "y": 30
+      },
+      "collision": "none",
+      "depth": {
+        "fade": false
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_decor_l.png",
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "id": "ashen_fallen_column_a",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "anchor": {
+        "x": 63,
+        "y": 65
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_fallen_column_a.png",
+        "width": 128,
+        "height": 96
+      }
+    },
+    {
+      "id": "ashen_fallen_column_b",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "anchor": {
+        "x": 63,
+        "y": 64
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_fallen_column_b.png",
+        "width": 128,
+        "height": 96
+      }
+    },
+    {
+      "id": "ashen_fallen_column_c",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "anchor": {
+        "x": 63,
+        "y": 61
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_fallen_column_c.png",
+        "width": 128,
+        "height": 96
+      }
+    },
+    {
+      "id": "ashen_fallen_column_d",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "anchor": {
+        "x": 64,
+        "y": 64
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_fallen_column_d.png",
+        "width": 128,
+        "height": 96
+      }
+    },
+    {
+      "id": "ashen_fence_a",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 10,
+        "y": 49
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_fence_a.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_fence_b",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 12,
+        "y": 49
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_fence_b.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_fence_c",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 9,
+        "y": 49
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_fence_c.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_fence_d",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 10,
+        "y": 47
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_fence_d.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_fence_e",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 20,
+        "y": 48
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_fence_e.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_fence_f",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 30,
+        "y": 45
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_fence_f.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_furniture_a",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 31,
+        "y": 46
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_furniture_a.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_furniture_b",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 39,
+        "y": 46
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_furniture_b.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_furniture_c",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 37,
+        "y": 46
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_furniture_c.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_furniture_d",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 41,
+        "y": 55
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_furniture_d.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_furniture_e",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 28,
+        "y": 52
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_furniture_e.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_furniture_f",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 33,
+        "y": 45
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_furniture_f.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_furniture_g",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 32,
+        "y": 43
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_furniture_g.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_furniture_h",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 37,
+        "y": 46
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_furniture_h.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_gate_pier_a",
+      "category": "wall",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 42,
+        "y": 104
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_gate_pier_a.png",
+        "width": 80,
+        "height": 128
+      }
+    },
+    {
+      "id": "ashen_gate_pier_b",
+      "category": "wall",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 37,
+        "y": 106
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_gate_pier_b.png",
+        "width": 80,
+        "height": 128
+      }
+    },
+    {
+      "id": "ashen_gate_pier_c",
+      "category": "wall",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 43,
+        "y": 102
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_gate_pier_c.png",
+        "width": 80,
+        "height": 128
+      }
+    },
+    {
+      "id": "ashen_gate_pier_d",
+      "category": "wall",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 41,
+        "y": 107
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_gate_pier_d.png",
+        "width": 80,
+        "height": 128
+      }
+    },
+    {
+      "id": "ashen_grave_a",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 28,
+        "y": 36
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_grave_a.png",
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "id": "ashen_grave_b",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 24,
+        "y": 37
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_grave_b.png",
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "id": "ashen_grave_c",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 23,
+        "y": 37
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_grave_c.png",
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "id": "ashen_grave_d",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 24,
+        "y": 38
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_grave_d.png",
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "id": "ashen_grave_e",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 25,
+        "y": 36
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_grave_e.png",
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "id": "ashen_grave_f",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 24,
+        "y": 38
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_grave_f.png",
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "id": "ashen_grave_g",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 25,
+        "y": 38
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_grave_g.png",
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "id": "ashen_grave_h",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 25,
+        "y": 35
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_grave_h.png",
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "id": "ashen_house_hall",
+      "category": "building",
+      "footprint": {
+        "w": 4,
+        "h": 4
+      },
+      "anchor": {
+        "x": 144,
+        "y": 165
+      },
+      "groundAnchor": {
+        "x": 2.34,
+        "y": 2.22
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": 0.38,
+            "y": 0.28,
+            "w": 0.3,
+            "h": 3.88
+          },
+          {
+            "x": 0.38,
+            "y": 0.28,
+            "w": 3.91,
+            "h": 0.3
+          },
+          {
+            "x": 4.01,
+            "y": 0.28,
+            "w": 0.28,
+            "h": 1.93
+          },
+          {
+            "x": 4.01,
+            "y": 2.79,
+            "w": 0.28,
+            "h": 1.37
+          },
+          {
+            "x": 0.38,
+            "y": 3.88,
+            "w": 1.76,
+            "h": 0.28
+          },
+          {
+            "x": 2.86,
+            "y": 3.88,
+            "w": 1.43,
+            "h": 0.28
+          },
+          {
+            "x": 0.68,
+            "y": 0.58,
+            "w": 1.4,
+            "h": 1
+          },
+          {
+            "x": 2.68,
+            "y": 0.58,
+            "w": 1,
+            "h": 0.5
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": 0.38,
+          "y": 0.28,
+          "w": 3.91,
+          "h": 3.88
+        },
+        "fade": true
+      },
+      "layers": [
+        {
+          "id": "back_left",
+          "crop": {
+            "x": 0,
+            "y": 0,
+            "w": 143,
+            "h": 249
+          },
+          "box": {
+            "x": 0.38,
+            "y": 0.28,
+            "w": 0.3,
+            "h": 3.88
+          },
+          "fade": true
+        },
+        {
+          "id": "back_right",
+          "crop": {
+            "x": 143,
+            "y": 0,
+            "w": 145,
+            "h": 249
+          },
+          "box": {
+            "x": 0.38,
+            "y": 0.28,
+            "w": 3.91,
+            "h": 0.3
+          },
+          "fade": true
+        },
+        {
+          "id": "front_se_0",
+          "crop": {
+            "x": 0,
+            "y": 249,
+            "w": 70,
+            "h": 68
+          },
+          "at": {
+            "x": 198,
+            "y": 128
+          },
+          "box": {
+            "x": 4.01,
+            "y": 0.28,
+            "w": 0.28,
+            "h": 1.93
+          },
+          "fade": false
+        },
+        {
+          "id": "front_se_1",
+          "crop": {
+            "x": 71,
+            "y": 249,
+            "w": 44,
+            "h": 62
+          },
+          "at": {
+            "x": 144,
+            "y": 165
+          },
+          "box": {
+            "x": 4.01,
+            "y": 2.79,
+            "w": 0.28,
+            "h": 1.37
+          },
+          "fade": false
+        },
+        {
+          "id": "front_sw_2",
+          "crop": {
+            "x": 116,
+            "y": 249,
+            "w": 64,
+            "h": 57
+          },
+          "at": {
+            "x": 19,
+            "y": 134
+          },
+          "box": {
+            "x": 0.38,
+            "y": 3.88,
+            "w": 1.76,
+            "h": 0.28
+          },
+          "fade": false
+        },
+        {
+          "id": "front_sw_3",
+          "crop": {
+            "x": 181,
+            "y": 249,
+            "w": 55,
+            "h": 53
+          },
+          "at": {
+            "x": 98,
+            "y": 174
+          },
+          "box": {
+            "x": 2.86,
+            "y": 3.88,
+            "w": 1.43,
+            "h": 0.28
+          },
+          "fade": false
+        }
+      ],
+      "texture": {
+        "path": "assets/environment/ashen/ashen_house_hall.png",
+        "width": 288,
+        "height": 317
+      }
+    },
+    {
+      "id": "ashen_house_small",
+      "category": "building",
+      "footprint": {
+        "w": 3,
+        "h": 3
+      },
+      "anchor": {
+        "x": 112,
+        "y": 164
+      },
+      "groundAnchor": {
+        "x": 1.49,
+        "y": 1.5
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": -0.04,
+            "y": 0.05,
+            "w": 0.3,
+            "h": 2.91
+          },
+          {
+            "x": -0.04,
+            "y": 0.05,
+            "w": 3.06,
+            "h": 0.3
+          },
+          {
+            "x": 2.74,
+            "y": 0.05,
+            "w": 0.28,
+            "h": 2.91
+          },
+          {
+            "x": -0.04,
+            "y": 2.68,
+            "w": 1,
+            "h": 0.28
+          },
+          {
+            "x": 2.04,
+            "y": 2.68,
+            "w": 0.98,
+            "h": 0.28
+          },
+          {
+            "x": 0.26,
+            "y": 0.35,
+            "w": 1.1,
+            "h": 0.8
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": -0.04,
+          "y": 0.05,
+          "w": 3.06,
+          "h": 2.91
+        },
+        "fade": true
+      },
+      "layers": [
+        {
+          "id": "back_left",
+          "crop": {
+            "x": 0,
+            "y": 0,
+            "w": 109,
+            "h": 222
+          },
+          "box": {
+            "x": -0.04,
+            "y": 0.05,
+            "w": 0.3,
+            "h": 2.91
+          },
+          "fade": true
+        },
+        {
+          "id": "back_right",
+          "crop": {
+            "x": 109,
+            "y": 0,
+            "w": 115,
+            "h": 222
+          },
+          "box": {
+            "x": -0.04,
+            "y": 0.05,
+            "w": 3.06,
+            "h": 0.3
+          },
+          "fade": true
+        },
+        {
+          "id": "front_se_0",
+          "crop": {
+            "x": 0,
+            "y": 222,
+            "w": 93,
+            "h": 79
+          },
+          "at": {
+            "x": 114,
+            "y": 132
+          },
+          "box": {
+            "x": 2.74,
+            "y": 0.05,
+            "w": 0.28,
+            "h": 2.91
+          },
+          "fade": false
+        },
+        {
+          "id": "front_sw_1",
+          "crop": {
+            "x": 94,
+            "y": 222,
+            "w": 41,
+            "h": 49
+          },
+          "at": {
+            "x": 16,
+            "y": 131
+          },
+          "box": {
+            "x": -0.04,
+            "y": 2.68,
+            "w": 1,
+            "h": 0.28
+          },
+          "fade": false
+        },
+        {
+          "id": "front_sw_2",
+          "crop": {
+            "x": 136,
+            "y": 222,
+            "w": 40,
+            "h": 42
+          },
+          "at": {
+            "x": 83,
+            "y": 170
+          },
+          "box": {
+            "x": 2.04,
+            "y": 2.68,
+            "w": 0.98,
+            "h": 0.28
+          },
+          "fade": false
+        }
+      ],
+      "texture": {
+        "path": "assets/environment/ashen/ashen_house_small.png",
+        "width": 224,
+        "height": 301
+      }
+    },
+    {
+      "id": "ashen_house_stone",
+      "category": "building",
+      "footprint": {
+        "w": 4,
+        "h": 4
+      },
+      "anchor": {
+        "x": 144,
+        "y": 165
+      },
+      "groundAnchor": {
+        "x": 2,
+        "y": 2.23
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": 0.05,
+            "y": 0.29,
+            "w": 0.3,
+            "h": 3.88
+          },
+          {
+            "x": 0.05,
+            "y": 0.29,
+            "w": 3.91,
+            "h": 0.3
+          },
+          {
+            "x": 3.68,
+            "y": 0.29,
+            "w": 0.28,
+            "h": 1.9
+          },
+          {
+            "x": 3.68,
+            "y": 2.81,
+            "w": 0.28,
+            "h": 1.36
+          },
+          {
+            "x": 0.05,
+            "y": 3.89,
+            "w": 3.91,
+            "h": 0.28
+          },
+          {
+            "x": 0.35,
+            "y": 0.59,
+            "w": 1.4,
+            "h": 1
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": 0.05,
+          "y": 0.29,
+          "w": 3.91,
+          "h": 3.88
+        },
+        "fade": true
+      },
+      "layers": [
+        {
+          "id": "back_left",
+          "crop": {
+            "x": 0,
+            "y": 0,
+            "w": 143,
+            "h": 249
+          },
+          "box": {
+            "x": 0.05,
+            "y": 0.29,
+            "w": 0.3,
+            "h": 3.88
+          },
+          "fade": true
+        },
+        {
+          "id": "back_right",
+          "crop": {
+            "x": 143,
+            "y": 0,
+            "w": 145,
+            "h": 249
+          },
+          "box": {
+            "x": 0.05,
+            "y": 0.29,
+            "w": 3.91,
+            "h": 0.3
+          },
+          "fade": true
+        },
+        {
+          "id": "front_se_0",
+          "crop": {
+            "x": 0,
+            "y": 249,
+            "w": 69,
+            "h": 62
+          },
+          "at": {
+            "x": 199,
+            "y": 128
+          },
+          "box": {
+            "x": 3.68,
+            "y": 0.29,
+            "w": 0.28,
+            "h": 1.9
+          },
+          "fade": false
+        },
+        {
+          "id": "front_se_1",
+          "crop": {
+            "x": 70,
+            "y": 249,
+            "w": 44,
+            "h": 66
+          },
+          "at": {
+            "x": 144,
+            "y": 161
+          },
+          "box": {
+            "x": 3.68,
+            "y": 2.81,
+            "w": 0.28,
+            "h": 1.36
+          },
+          "fade": false
+        },
+        {
+          "id": "front_sw_2",
+          "crop": {
+            "x": 115,
+            "y": 249,
+            "w": 134,
+            "h": 93
+          },
+          "at": {
+            "x": 19,
+            "y": 134
+          },
+          "box": {
+            "x": 0.05,
+            "y": 3.89,
+            "w": 3.91,
+            "h": 0.28
+          },
+          "fade": false
+        }
+      ],
+      "texture": {
+        "path": "assets/environment/ashen/ashen_house_stone.png",
+        "width": 288,
+        "height": 342
+      }
+    },
+    {
+      "id": "ashen_house_timber",
+      "category": "building",
+      "footprint": {
+        "w": 4,
+        "h": 4
+      },
+      "anchor": {
+        "x": 144,
+        "y": 165
+      },
+      "groundAnchor": {
+        "x": 2.1,
+        "y": 2.17
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": 0.14,
+            "y": 0.23,
+            "w": 0.3,
+            "h": 3.88
+          },
+          {
+            "x": 0.14,
+            "y": 0.23,
+            "w": 3.91,
+            "h": 0.3
+          },
+          {
+            "x": 3.78,
+            "y": 0.23,
+            "w": 0.28,
+            "h": 1.99
+          },
+          {
+            "x": 3.78,
+            "y": 2.79,
+            "w": 0.28,
+            "h": 1.32
+          },
+          {
+            "x": 0.14,
+            "y": 3.83,
+            "w": 1.99,
+            "h": 0.28
+          },
+          {
+            "x": 2.87,
+            "y": 3.83,
+            "w": 1.19,
+            "h": 0.28
+          },
+          {
+            "x": 0.44,
+            "y": 0.53,
+            "w": 1.4,
+            "h": 1
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": 0.14,
+          "y": 0.23,
+          "w": 3.91,
+          "h": 3.88
+        },
+        "fade": true
+      },
+      "layers": [
+        {
+          "id": "back_left",
+          "crop": {
+            "x": 0,
+            "y": 0,
+            "w": 143,
+            "h": 249
+          },
+          "box": {
+            "x": 0.14,
+            "y": 0.23,
+            "w": 0.3,
+            "h": 3.88
+          },
+          "fade": true
+        },
+        {
+          "id": "back_right",
+          "crop": {
+            "x": 143,
+            "y": 0,
+            "w": 145,
+            "h": 249
+          },
+          "box": {
+            "x": 0.14,
+            "y": 0.23,
+            "w": 3.91,
+            "h": 0.3
+          },
+          "fade": true
+        },
+        {
+          "id": "front_se_0",
+          "crop": {
+            "x": 0,
+            "y": 249,
+            "w": 72,
+            "h": 69
+          },
+          "at": {
+            "x": 196,
+            "y": 128
+          },
+          "box": {
+            "x": 3.78,
+            "y": 0.23,
+            "w": 0.28,
+            "h": 1.99
+          },
+          "fade": false
+        },
+        {
+          "id": "front_se_1",
+          "crop": {
+            "x": 73,
+            "y": 249,
+            "w": 42,
+            "h": 61
+          },
+          "at": {
+            "x": 144,
+            "y": 166
+          },
+          "box": {
+            "x": 3.78,
+            "y": 2.79,
+            "w": 0.28,
+            "h": 1.32
+          },
+          "fade": false
+        },
+        {
+          "id": "front_sw_2",
+          "crop": {
+            "x": 116,
+            "y": 249,
+            "w": 72,
+            "h": 61
+          },
+          "at": {
+            "x": 19,
+            "y": 134
+          },
+          "box": {
+            "x": 0.14,
+            "y": 3.83,
+            "w": 1.99,
+            "h": 0.28
+          },
+          "fade": false
+        },
+        {
+          "id": "front_sw_3",
+          "crop": {
+            "x": 189,
+            "y": 249,
+            "w": 47,
+            "h": 49
+          },
+          "at": {
+            "x": 106,
+            "y": 178
+          },
+          "box": {
+            "x": 2.87,
+            "y": 3.83,
+            "w": 1.19,
+            "h": 0.28
+          },
+          "fade": false
+        }
+      ],
+      "texture": {
+        "path": "assets/environment/ashen/ashen_house_timber.png",
+        "width": 288,
+        "height": 318
+      }
+    },
+    {
+      "id": "ashen_monument",
+      "category": "landmark",
+      "footprint": {
+        "w": 3,
+        "h": 3
+      },
+      "anchor": {
+        "x": 112,
+        "y": 168
+      },
+      "depth": {
+        "fade": false
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_monument.png",
+        "width": 224,
+        "height": 224
+      }
+    },
+    {
+      "id": "ashen_pillar_a",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 43,
+        "y": 97
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_pillar_a.png",
+        "width": 64,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_pillar_b",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 30,
+        "y": 92
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_pillar_b.png",
+        "width": 64,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_pillar_c",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 31,
+        "y": 93
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_pillar_c.png",
+        "width": 64,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_pillar_d",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 32,
+        "y": 96
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_pillar_d.png",
+        "width": 64,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_rock_a",
+      "category": "rock",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 33,
+        "y": 48
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_rock_a.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_rock_b",
+      "category": "rock",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 32,
+        "y": 44
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_rock_b.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_rock_c",
+      "category": "rock",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 30,
+        "y": 46
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_rock_c.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_rock_d",
+      "category": "rock",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 32,
+        "y": 48
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_rock_d.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_rock_e",
+      "category": "rock",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 32,
+        "y": 45
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_rock_e.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_rock_f",
+      "category": "rock",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 25,
+        "y": 44
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_rock_f.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_rubble_a",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 32,
+        "y": 41
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_rubble_a.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_rubble_b",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 34,
+        "y": 41
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_rubble_b.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_rubble_c",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 33,
+        "y": 41
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_rubble_c.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_rubble_d",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 31,
+        "y": 46
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_rubble_d.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_rubble_e",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 32,
+        "y": 49
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_rubble_e.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_rubble_mound_a",
+      "category": "prop",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "anchor": {
+        "x": 62,
+        "y": 75
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_rubble_mound_a.png",
+        "width": 128,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_rubble_mound_b",
+      "category": "prop",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "anchor": {
+        "x": 66,
+        "y": 75
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_rubble_mound_b.png",
+        "width": 128,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_rubble_mound_c",
+      "category": "prop",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "anchor": {
+        "x": 61,
+        "y": 77
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_rubble_mound_c.png",
+        "width": 128,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_rubble_mound_d",
+      "category": "prop",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "anchor": {
+        "x": 66,
+        "y": 77
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_rubble_mound_d.png",
+        "width": 128,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_ruin_collapsed",
+      "category": "building",
+      "footprint": {
+        "w": 4,
+        "h": 4
+      },
+      "anchor": {
+        "x": 111,
+        "y": 145
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": 0.26,
+            "y": 0.25,
+            "w": 3.47,
+            "h": 3.5
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": 0.26,
+          "y": 0.25,
+          "w": 3.47,
+          "h": 3.5
+        }
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_ruin_collapsed.png",
+        "width": 224,
+        "height": 208
+      }
+    },
+    {
+      "id": "ashen_ruin_hall",
+      "category": "building",
+      "footprint": {
+        "w": 4,
+        "h": 4
+      },
+      "anchor": {
+        "x": 127,
+        "y": 163
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": 0.03,
+            "y": 0.08,
+            "w": 3.94,
+            "h": 3.84
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": 0.03,
+          "y": 0.08,
+          "w": 3.94,
+          "h": 3.84
+        }
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_ruin_hall.png",
+        "width": 256,
+        "height": 224
+      }
+    },
+    {
+      "id": "ashen_shrine_a",
+      "category": "landmark",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 32,
+        "y": 97
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_shrine_a.png",
+        "width": 64,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_shrine_b",
+      "category": "landmark",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 32,
+        "y": 96
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_shrine_b.png",
+        "width": 64,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_shrine_c",
+      "category": "landmark",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 31,
+        "y": 100
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_shrine_c.png",
+        "width": 64,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_shrine_d",
+      "category": "landmark",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 34,
+        "y": 97
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_shrine_d.png",
+        "width": 64,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_sign_a",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 38,
+        "y": 58
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": 0.3,
+            "y": 0.3,
+            "w": 0.4,
+            "h": 0.4
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": 0.3,
+          "y": 0.3,
+          "w": 0.4,
+          "h": 0.4
+        }
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_sign_a.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_sign_b",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 32,
+        "y": 58
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": 0.3,
+            "y": 0.3,
+            "w": 0.4,
+            "h": 0.4
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": 0.3,
+          "y": 0.3,
+          "w": 0.4,
+          "h": 0.4
+        }
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_sign_b.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_sign_c",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 33,
+        "y": 58
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": 0.3,
+            "y": 0.3,
+            "w": 0.4,
+            "h": 0.4
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": 0.3,
+          "y": 0.3,
+          "w": 0.4,
+          "h": 0.4
+        }
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_sign_c.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_sign_d",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 34,
+        "y": 58
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": 0.3,
+            "y": 0.3,
+            "w": 0.4,
+            "h": 0.4
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": 0.3,
+          "y": 0.3,
+          "w": 0.4,
+          "h": 0.4
+        }
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_sign_d.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_sign_e",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 32,
+        "y": 58
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": 0.3,
+            "y": 0.3,
+            "w": 0.4,
+            "h": 0.4
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": 0.3,
+          "y": 0.3,
+          "w": 0.4,
+          "h": 0.4
+        }
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_sign_e.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_sign_f",
+      "category": "decoration",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 33,
+        "y": 56
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": 0.3,
+            "y": 0.3,
+            "w": 0.4,
+            "h": 0.4
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": 0.3,
+          "y": 0.3,
+          "w": 0.4,
+          "h": 0.4
+        }
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_sign_f.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_statue_a",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 32,
+        "y": 96
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_statue_a.png",
+        "width": 64,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_statue_b",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 33,
+        "y": 95
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_statue_b.png",
+        "width": 64,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_statue_c",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 32,
+        "y": 96
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_statue_c.png",
+        "width": 64,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_statue_d",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 32,
+        "y": 96
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_statue_d.png",
+        "width": 64,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_supplies_a",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 32,
+        "y": 50
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_supplies_a.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_supplies_b",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 32,
+        "y": 44
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_supplies_b.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_supplies_c",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 31,
+        "y": 44
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_supplies_c.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_supplies_d",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 30,
+        "y": 49
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_supplies_d.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_supplies_e",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 32,
+        "y": 47
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_supplies_e.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_supplies_f",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 36,
+        "y": 46
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_supplies_f.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_supplies_g",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 31,
+        "y": 47
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_supplies_g.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_supplies_h",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 34,
+        "y": 44
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_supplies_h.png",
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "id": "ashen_tower_stump_a",
+      "category": "wall",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 40,
+        "y": 104
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_tower_stump_a.png",
+        "width": 80,
+        "height": 128
+      }
+    },
+    {
+      "id": "ashen_tower_stump_b",
+      "category": "wall",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 41,
+        "y": 101
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_tower_stump_b.png",
+        "width": 80,
+        "height": 128
+      }
+    },
+    {
+      "id": "ashen_wall_low_a",
+      "category": "wall",
+      "footprint": {
+        "w": 1,
+        "h": 4
+      },
+      "anchor": {
+        "x": 63,
+        "y": 82
+      },
+      "groundAnchor": {
+        "x": 0,
+        "y": 2
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": -0.13,
+            "y": 0,
+            "w": 0.26,
+            "h": 4
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": -0.13,
+          "y": 0,
+          "w": 0.26,
+          "h": 4
+        },
+        "fade": false
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_wall_low_a.png",
+        "width": 128,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_wall_low_b",
+      "category": "wall",
+      "footprint": {
+        "w": 1,
+        "h": 4
+      },
+      "anchor": {
+        "x": 63,
+        "y": 82
+      },
+      "groundAnchor": {
+        "x": 0,
+        "y": 2
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": -0.13,
+            "y": 0,
+            "w": 0.26,
+            "h": 4
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": -0.13,
+          "y": 0,
+          "w": 0.26,
+          "h": 4
+        },
+        "fade": false
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_wall_low_b.png",
+        "width": 128,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_wall_low_c",
+      "category": "wall",
+      "footprint": {
+        "w": 1,
+        "h": 4
+      },
+      "anchor": {
+        "x": 62,
+        "y": 83
+      },
+      "groundAnchor": {
+        "x": 0,
+        "y": 2
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": -0.13,
+            "y": 0,
+            "w": 0.26,
+            "h": 4
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": -0.13,
+          "y": 0,
+          "w": 0.26,
+          "h": 4
+        },
+        "fade": false
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_wall_low_c.png",
+        "width": 128,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_wall_low_d",
+      "category": "wall",
+      "footprint": {
+        "w": 1,
+        "h": 3
+      },
+      "anchor": {
+        "x": 44,
+        "y": 86
+      },
+      "groundAnchor": {
+        "x": 0,
+        "y": 1.5
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": -0.13,
+            "y": 0,
+            "w": 0.26,
+            "h": 3
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": -0.13,
+          "y": 0,
+          "w": 0.26,
+          "h": 3
+        },
+        "fade": false
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_wall_low_d.png",
+        "width": 128,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_wall_mid_a",
+      "category": "wall",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "anchor": {
+        "x": 45,
+        "y": 79
+      },
+      "groundAnchor": {
+        "x": 0,
+        "y": 1
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": -0.13,
+            "y": 0,
+            "w": 0.26,
+            "h": 2
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": -0.13,
+          "y": 0,
+          "w": 0.26,
+          "h": 2
+        },
+        "fade": false
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_wall_mid_a.png",
+        "width": 96,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_wall_mid_b",
+      "category": "wall",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "anchor": {
+        "x": 47,
+        "y": 78
+      },
+      "groundAnchor": {
+        "x": 0,
+        "y": 1
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": -0.13,
+            "y": 0,
+            "w": 0.26,
+            "h": 2
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": -0.13,
+          "y": 0,
+          "w": 0.26,
+          "h": 2
+        },
+        "fade": false
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_wall_mid_b.png",
+        "width": 96,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_wall_mid_c",
+      "category": "wall",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "anchor": {
+        "x": 44,
+        "y": 77
+      },
+      "groundAnchor": {
+        "x": 0,
+        "y": 1
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": -0.13,
+            "y": 0,
+            "w": 0.26,
+            "h": 2
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": -0.13,
+          "y": 0,
+          "w": 0.26,
+          "h": 2
+        },
+        "fade": false
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_wall_mid_c.png",
+        "width": 96,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_wall_stub",
+      "category": "wall",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 56,
+        "y": 80
+      },
+      "groundAnchor": {
+        "x": 0,
+        "y": 0.5
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": -0.13,
+            "y": 0,
+            "w": 0.26,
+            "h": 1
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": -0.13,
+          "y": 0,
+          "w": 0.26,
+          "h": 1
+        },
+        "fade": false
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_wall_stub.png",
+        "width": 96,
+        "height": 112
+      }
+    },
+    {
+      "id": "ashen_wall_tall_a",
+      "category": "wall",
+      "footprint": {
+        "w": 1,
+        "h": 3
+      },
+      "anchor": {
+        "x": 73,
+        "y": 116
+      },
+      "groundAnchor": {
+        "x": 0,
+        "y": 1.5
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": -0.13,
+            "y": 0,
+            "w": 0.26,
+            "h": 3
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": -0.13,
+          "y": 0,
+          "w": 0.26,
+          "h": 3
+        },
+        "fade": true
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_wall_tall_a.png",
+        "width": 128,
+        "height": 160
+      }
+    },
+    {
+      "id": "ashen_wall_tall_b",
+      "category": "wall",
+      "footprint": {
+        "w": 1,
+        "h": 3
+      },
+      "anchor": {
+        "x": 54,
+        "y": 120
+      },
+      "groundAnchor": {
+        "x": 0,
+        "y": 1.5
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": -0.13,
+            "y": 0,
+            "w": 0.26,
+            "h": 3
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": -0.13,
+          "y": 0,
+          "w": 0.26,
+          "h": 3
+        },
+        "fade": true
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_wall_tall_b.png",
+        "width": 128,
+        "height": 160
+      }
+    },
+    {
+      "id": "ashen_wall_tall_c",
+      "category": "wall",
+      "footprint": {
+        "w": 1,
+        "h": 3
+      },
+      "anchor": {
+        "x": 68,
+        "y": 122
+      },
+      "groundAnchor": {
+        "x": 0,
+        "y": 1.5
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": -0.13,
+            "y": 0,
+            "w": 0.26,
+            "h": 3
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": -0.13,
+          "y": 0,
+          "w": 0.26,
+          "h": 3
+        },
+        "fade": true
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_wall_tall_c.png",
+        "width": 128,
+        "height": 160
+      }
+    },
+    {
+      "id": "ashen_wall_tall_d",
+      "category": "wall",
+      "footprint": {
+        "w": 1,
+        "h": 3
+      },
+      "anchor": {
+        "x": 66,
+        "y": 120
+      },
+      "groundAnchor": {
+        "x": 0,
+        "y": 1.5
+      },
+      "collision": {
+        "boxes": [
+          {
+            "x": -0.13,
+            "y": 0,
+            "w": 0.26,
+            "h": 3
+          }
+        ]
+      },
+      "depth": {
+        "box": {
+          "x": -0.13,
+          "y": 0,
+          "w": 0.26,
+          "h": 3
+        },
+        "fade": true
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_wall_tall_d.png",
+        "width": 128,
+        "height": 160
+      }
+    },
+    {
+      "id": "ashen_well_a",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 51,
+        "y": 71
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_well_a.png",
+        "width": 96,
+        "height": 96
+      }
+    },
+    {
+      "id": "ashen_well_b",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 50,
+        "y": 72
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_well_b.png",
+        "width": 96,
+        "height": 96
+      }
+    },
+    {
+      "id": "ashen_well_c",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 47,
+        "y": 69
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_well_c.png",
+        "width": 96,
+        "height": 96
+      }
+    },
+    {
+      "id": "ashen_well_d",
+      "category": "prop",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "anchor": {
+        "x": 50,
+        "y": 73
+      },
+      "texture": {
+        "path": "assets/environment/ashen/ashen_well_d.png",
+        "width": 96,
+        "height": 96
+      }
+    },
+    {
       "id": "dk2_banner_a",
       "category": "decoration",
       "footprint": {

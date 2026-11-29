@@ -1,0 +1,30 @@
+{
+ "id": "ashen_ruin_hall",
+ "category": "building",
+ "footprint": {
+  "w": 4,
+  "h": 4
+ },
+ "anchor": {
+  "x": 127,
+  "y": 163
+ },
+ "collision": {
+  "boxes": [
+   {
+    "x": 0.03,
+    "y": 0.08,
+    "w": 3.94,
+    "h": 3.84
+   }
+  ]
+ },
+ "depth": {
+  "box": {
+   "x": 0.03,
+   "y": 0.08,
+   "w": 3.94,
+   "h": 3.84
+  }
+ }
+}

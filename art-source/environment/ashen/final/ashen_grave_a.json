@@ -1,0 +1,12 @@
+{
+ "id": "ashen_grave_a",
+ "category": "decoration",
+ "footprint": {
+  "w": 1,
+  "h": 1
+ },
+ "anchor": {
+  "x": 28,
+  "y": 36
+ }
+}

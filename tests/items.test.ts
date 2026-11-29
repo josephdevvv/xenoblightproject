@@ -25,7 +25,7 @@ const root = process.cwd();
 const dagger = (): ItemDefinition => itemDefinition(ID)!;
 
 test('the first item is exactly as specified; only it and the starter armor exist', () => {
-  assert.deepEqual([...ITEM_CATALOG.keys()], [ID, 'armor_worn_cloth', 'consumable_red_healing_potion', 'consumable_sp_recovery_potion', 'scroll_power_thrust', 'scroll_heal']);
+  assert.deepEqual([...ITEM_CATALOG.keys()], [ID, 'vanguard_wood_sword_shield', 'vanguard_iron_greatsword', 'vanguard_armor', 'armor_worn_cloth', 'consumable_red_healing_potion', 'consumable_sp_recovery_potion', 'scroll_power_thrust', 'scroll_heal', 'tome_cleaving_strike', 'tome_crescent_slash', 'tome_earthshatter', 'tome_shield_bash', 'tome_sword_tempest', 'tome_shield_shockwave', 'tome_war_cry', 'tome_iron_will']);
   const { icon, ...rest } = dagger();
   assert.deepEqual(rest, {
     id: ID,

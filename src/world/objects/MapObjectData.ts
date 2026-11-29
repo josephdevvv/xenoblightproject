@@ -1,4 +1,5 @@
 import type { MapDefinition, MapObjectPlacement } from '../MapData';
+import type { EntityPlacements } from '../maps/EntityPlacements';
 import { LEGACY_MIRRORED_TYPES } from './MapObjectCatalog';
 import { isBuiltInObject } from './ObjectRegistry';
 
@@ -21,6 +22,10 @@ export interface MapObjectsDocument {
   version: number;
   mapId: string;
   objects: MapObjectPlacement[];
+  /** Where the map's NPCs stand, by NPC id (tile + mirror only; optional - maps/EntityPlacements). */
+  npcs?: EntityPlacements;
+  /** Where the map's portals stand, by portal id. */
+  portals?: EntityPlacements;
 }
 
 /** A placement with every optional field filled in (what "absent" means). */

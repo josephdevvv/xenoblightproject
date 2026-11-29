@@ -70,12 +70,12 @@ test('portal: opened once (never a second one), shown with the arrow until enter
   });
 });
 
-test('portal: leads into Dawnkeep (just inside its gate); 64 x 64 art; one per map; another map = the scene restarts there', () => {
+test('portal: leads into Dawnkeep (just inside its gate); 64 x 128 art; one per map; another map = the scene restarts there', () => {
   const gate = PORTALS.dawnkeep_gate;
   assert.deepEqual(gate.destination, { mapId: 'dawnkeep', col: 47, row: 86 });
-  assert.equal(gate.art.size, 64);
+  assert.deepEqual([gate.art.width, gate.art.height], [64, 128]);
   const png = readPng(path.join(process.cwd(), 'public', gate.art.url));
-  assert.deepEqual([png.width, png.height], [64 * gate.art.frames, 64], 'a 12-frame sheet of 64 x 64 cells');
+  assert.deepEqual([png.width, png.height], [64 * gate.art.frames, 128], 'a sheet of 64 x 128 cells, one per frame');
   assert.equal(png.data[3], 0, 'transparent background');
   const game = read('src/scenes/GameScene.ts');
   const enter = game.slice(game.indexOf('private enterPortal('));
@@ -83,7 +83,7 @@ test('portal: leads into Dawnkeep (just inside its gate); 64 x 64 art; one per m
   assert.ok(enter.includes('if (!PortalService.enter(this.character, portal.definition.id as PortalId)) return;'));
   assert.ok(enter.includes('this.scene.restart({ mapId: dest.mapId, arrival: arrivalPoint(dest) }'), 'another map: entered through a scene restart');
   assert.ok(enter.includes('this.player.teleport(arrivalPoint(dest));'), 'the same map: a teleport');
-  assert.ok(game.includes('const portal = Object.values(PORTALS).find((p) => p.mapId === this.mapId);'), 'built once with the map');
+  assert.ok(game.includes('const portal = portalOnMap(this.mapId);'), 'built once with the map (where it is placed: Portals.portalOnMap)');
 });
 
 test('tracker: after Reach Level 10 - talk to Sonny, then step through the portal, then nothing', () => {
@@ -125,7 +125,7 @@ test('NPC cursor: the uploaded 32 x 14 sheet - frame 1 on hover, frame 2 while p
   assert.equal(c.getState(), 'none', 'leaving the NPC restores the normal cursor');
   const game = read('src/scenes/GameScene.ts');
   assert.match(game, /this\.npcCursor\.update\(over === 'npc'\);/);
-  assert.match(game, /return npc === this\.questNpc\(\) \|\| gateTalkOf\(npc\.definition\.id\) !== null;/, 'talkable NPCs only');
+  assert.match(game, /return npc === this\.questNpc\(\) \|\| gateTalkOf\(id\) !== null \|\| classChangeTalkOf\(id\) !== null \|\| shopOfNpc\(id\) !== null;/, 'talkable NPCs only');
 });
 
 test('dialogue choices: the question step waits for an answer; an answer closes it and runs its branch', () => {

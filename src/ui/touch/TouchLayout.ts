@@ -7,7 +7,7 @@ import type { Point } from '../../core/types';
  *   bottom-left    the virtual joystick (fixed base; a touch anywhere in its grab circle takes it)
  *   bottom-right   the action wheel: the big sword (normal attack) with four hotkey buttons on an arc around its
  *                  upper-left, and a small tab button switching them between slots 1-4 and 5-8
- *   next to it     the HP (Q) and SP (W) potion buttons, side by side, the same size and style as the hotkeys
+ *   next to it     the HP (Q) and SP (E) potion buttons, side by side, the same size and style as the hotkeys
  */
 export interface Circle {
   x: number;
@@ -24,6 +24,12 @@ export const TOUCH = {
   slot: { radius: 31, arc: 100, angles: [175, 215, 255, 295] as const },
   tab: { radius: 16, distance: 64, angle: 330 },
   potion: { radius: 26, gap: 8, fromSword: 167, bottom: 40 },
+  /**
+   * Skill aiming (a ground-targeted skill's button held): the finger's drag from the button's centre is measured
+   * against `radius` (the full radius = the edge of the cast range). The cancel area appears while aiming, up and left of the
+   * wheel (clear of the AUTO badge and the minimap): lifting the finger inside it casts nothing.
+   */
+  aim: { radius: 58, cancelRadius: 26, cancelLeft: 150, cancelAbove: 215 },
 } as const;
 
 /** Hotkey buttons shown at once (two pages: slots 1-4, 5-8). */
@@ -36,6 +42,8 @@ export interface TouchLayout {
   slots: readonly [Circle, Circle, Circle, Circle];
   tab: Circle;
   potions: { hp: Circle; sp: Circle };
+  /** The cancel-cast area (shown only while a skill is being aimed). */
+  cancel: Circle;
 }
 
 export function touchLayout(screenWidth: number, screenHeight: number): TouchLayout {
@@ -53,7 +61,8 @@ export function touchLayout(screenWidth: number, screenHeight: number): TouchLay
   const P = TOUCH.potion;
   const sp = { x: sword.x - P.fromSword, y: screenHeight - P.bottom, r: P.radius };
   const hp = { x: sp.x - 2 * P.radius - P.gap, y: sp.y, r: P.radius };
-  return { joystick, sword, slots, tab, potions: { hp, sp } };
+  const cancel = { x: sword.x - TOUCH.aim.cancelLeft, y: Math.max(TOUCH.aim.cancelRadius + 8, sword.y - TOUCH.aim.cancelAbove), r: TOUCH.aim.cancelRadius };
+  return { joystick, sword, slots, tab, potions: { hp, sp }, cancel };
 }
 
 /** The hotbar slot (0-7) a button of the page shows. */
@@ -92,6 +101,16 @@ export function screenToGround(direction: Point): Point {
  * skill icons end up the same size). */
 export function buttonIconScale(radius: number, iconSize: number): number {
   return Math.max(1, Math.round(((2 * radius - 10) / Math.max(1, iconSize)) * 2) / 2);
+}
+
+/**
+ * The held finger while aiming a skill: its offset from the button's centre as a share of the drag radius (clamped to
+ * the radius; screen space) and where the aim knob is drawn (whole pixels, inside the radius).
+ */
+export function aimDrag(dx: number, dy: number, radius: number = TOUCH.aim.radius): { drag: Point; knob: Point } {
+  const length = Math.hypot(dx, dy);
+  const k = length > radius ? radius / length : 1;
+  return { drag: { x: (dx * k) / radius, y: (dy * k) / radius }, knob: { x: Math.round(dx * k), y: Math.round(dy * k) } };
 }
 
 export function inCircle(c: Circle, x: number, y: number, r = c.r): boolean {

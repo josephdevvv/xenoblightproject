@@ -156,7 +156,7 @@ export function unequipToBag(s: InventoryState, slot: EquipmentSlotId): UnequipR
 }
 
 /** Weapon types whose Physical ATK is melee. */
-const MELEE_WEAPONS = new Set(['dagger']);
+const MELEE_WEAPONS = new Set(['dagger', 'greatsword', 'sword_shield']);
 
 /**
  * Bonuses of the worn equipment, as one source of derived-stat bonuses (added to the formulas' results, which

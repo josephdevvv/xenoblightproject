@@ -27,7 +27,7 @@ plus the loading & performance architecture groundwork and the Character Status 
 | Isometric map | **Ashen Crossroads, expanded into a ruined medieval city**: 30 x 120 diamond tiles (64x32), world 5120 x 2728 px (was 30 x 30 / 2240 x 1288). The original map is kept tile for tile as Zone 1 (rows 90-119, spawn 14,118); 90 new rows (3x its length) extend it towards the screen's upper-right (the -row axis): Zone 2 broken medieval street behind a destroyed city gate (rows 62-89), Zone 3 central ruin plaza with a toppled monument (42-61), Zone 4 collapsed housing district + pilgrim avenue (21-41), Zone 5 (0-20): the outer **city wall** across the far edge (rows 0-1: towers, curtain walls with breaches, a gatehouse with a CLOSED wooden gate at cols 12-17, rows 0-2) reached by a straight approach road with statues and braziers; the ruined chapel and its bell tower west of the road, the collapsed sacristy and the graveyard east of it. Data: `src/world/maps/AshenCrossroads.ts`; pure model `MapLayout` (ground, blocked tiles, props, wall boxes - shared by the game and the navigation tests). Ground: earth, cobbles, broken cobbles, plaza flagstones, stone / wood / rubble floors, vents; flat ground details (moss, weeds, pebbles, debris, roof-tile shards, cracks, chapel steps) placed by hand or seeded scatter. 26 prop types (`MapObjectCatalog`: blocking vs decorative, multi-tile footprints up to 3x3). |
 | Collision + bounds | Blocked tiles from props (every footprint tile); thin wall boxes from structures and free-standing wall runs (open arches never block); map edges are walls; axis-separated sliding, flush contact. Wall boxes are bucketed (4x4-tile grid) so collision stays cheap on the larger map. |
 | Walk-in structures | Built from thin edge walls + corner posts (+ smoking chimneys), floors, rubble decals and interior props. **Type A (enterable)**: `ruined_house` (original, 3x3), `stone_house` / `stone_house_b` (4x3, doorway towards the road), `stone_hall` (5x4, two rooms, fireplace, broken stair), `timber_house` (4x4), `courtyard` (5x5 walled yard), `chapel` (7x12: Gothic walls with lancet windows, open arched doorway + side door, columns, altar; collapsed corner blocked). **Type B (non-enterable)**: `collapsed_house` (3x3 stone), `collapsed_hall` (4x3 timber) - closed walls, interior completely filled with rubble props. Free-standing wall runs (city wall, plaza walls, cloister arcade, graveyard wall). Characters' depth is corrected per frame against nearby wall pieces and large props (monument, bell tower, carts); tall pieces that hide the player fade out. 18 buildings on the map. |
-| Player movement | Left mouse click only: a click on the ground walks there along the found path (3.6 tiles/s, 8 facings, idle/walk state); clicks on monsters / NPCs target / talk as before. **No keyboard movement** (WASD removed 2026-11-23: `KeyboardMovementInput` deleted, `PlayerController` reads no keys; W is the SP potion key). |
+| Player movement | Desktop has two control schemes (see "Desktop control schemes" at the end). **Mouse + Keyboard:** left mouse click only - a click on the ground walks there along the found path (3.6 tiles/s, 8 facings, idle/walk state); clicks on monsters / NPCs target / talk as before; no keyboard movement. **Keyboard Only:** W A S D walk in screen directions through `PlayerController.steer()` (the mobile joystick's path; same speed, collision and locks). `PlayerController` itself reads no keys. |
 | Camera | `StableCameraFollow`: smooth frame-rate independent follow (lerp 0.12 per 60 fps frame, view 24 px above the feet), clamped to world bounds; exact scroll kept, camera drawn at whole pixels, the player drawn at a camera-stable whole pixel - no 1 px back-and-forth while walking. Zoom 1. |
 | Atmosphere | Dithered fog (low + high layers), drifting cloud shadows, smoke from vents and braziers, subtle purple glow on shrine/braziers, vignette. |
 | Game logo & app icons | Transparent logo (`public/icons/XENOBLIGHT_512x512.png`) in the creation-screen header, smoothly pre-scaled at runtime. Browser favicon `XENOBLIGHT_App.ico` (16-256 px), `apple-touch-icon` (256 px PNG) and `manifest.webmanifest` (128/256/512 px). |
@@ -43,9 +43,9 @@ plus the loading & performance architecture groundwork and the Character Status 
 | Tutorial Quest 04 - Potion Training (Roland) | `src/quests/TutorialQuest04` (pure). Quest `tutorial_04_potion_training`: NOT_STARTED > OFFERED (Void Mite hunt turned in: yellow !, dotted path to Roland) > INTRO_DIALOGUE (2 lines) > POTION_TUTORIAL > HOTKEY_ASSIGNED > FINAL_DIALOGUE (dialogues 6-9, the Mutant Wolf idle frame x2 above the window on line 8) > COMPLETED (starts Quest 05). POTION_TUTORIAL steps come from what is open / selected (`potionTutorialStep`): spotlight on the Inventory button > the potion (Roland's line 3) > the item panel (line 4: USE is only explained - every use is refused while this quest is in POTION_TUTORIAL, nothing is consumed; clicking the line records `useExplained`) > ASSIGN HOTKEY (line 5): the click puts the potion on Q (no slot window), the Inventory closes, the Q slot is pointed at for 1.1 s (`ยาแดงอยู่ที่ปุ่ม Q แล้ว`), then the last part opens by itself (`QuestService.hotkeyAssigned`). Roland's line 5 says the potion goes on Q (updated on request; it named keys 1-8 before). Roland's guide lines are non-modal dialogue at the top of the screen (`DialogueWindow` hooks `modal: false`, `position: 'top'`); combat is held while one is open. No EXP, no items. |
 | Tutorial Quest 05 - Mutant Wolf Hunt (Roland) | `src/quests/TutorialQuest05` (pure). Quest `tutorial_05_mutant_wolf_hunt`: NOT_STARTED > HUNTING > READY_TO_TURN_IN (5/5) > TURN_IN_DIALOGUE > COMPLETED. Kills: `QuestService.recordKill` after the existing kill credit, Mutant Wolves only, only while HUNTING, capped at 5 (`กำจัด Mutant Wolf (n/5)` / `Defeat Mutant Wolves (n/5)`); monster EXP unchanged. At 5/5 green check mark and the path back; 2 lines, closing line 2 pays 150 EXP once (`QuestRewards.quest05`); its completion offers Quest 06 at once (Roland: yellow !). |
 | Tutorial Quest 06 - Dark Avian Hunt (Roland) | `src/quests/TutorialQuest06` (pure). Quest `tutorial_06_dark_avian_hunt`: NOT_STARTED > OFFERED (Mutant Wolf hunt turned in: yellow !, dotted path, `ไปพบ Roland`) > INTRO_DIALOGUE (`roland_avian_intro`, 10 lines; line 9 shows the Dark Avian: the top half of its first idle frame, added to the loaded sheet as frame `dialogue_preview`, x3) > SCROLL_TUTORIAL (clicking through line 10 gives Power Thrust Skill Scroll x1, grant id `quest:tutorial_06_dark_avian_hunt`; full bag: notice, nothing given, Roland can be asked again) > SKILL_ASSIGNED > FINAL_DIALOGUE (line 14, `roland_avian_go`) > HUNTING > READY_TO_TURN_IN (10/10) > COMPLETED. Scroll tutorial (GameUIScene; steps from what is really open / selected / learned, `scrollTutorialStep`): spotlight on the Inventory button > the scroll > USE (line 11) > the Skill button (line 12; the Inventory closes once the skill is learned) > Power Thrust > ASSIGN HOTKEY > the slot grid (line 13); Power Thrust put on a slot (`QuestService.skillAssigned`, only once learned) closes the Skill window and opens line 14, whose end starts the hunt (gray arrow, no path). Guide lines 11-13 are non-modal at the top (as in Quest 04); `GameUIScene.isDialogueOpen` now means a MODAL conversation, so the HUD buttons work while a guide line is shown. Kills: Dark Avians only, only while HUNTING, capped at 10 (`กำจัด Dark Avian (n/10)` / `Defeat Dark Avians (n/10)`); monster EXP unchanged. At 10/10: green check mark and the dotted path back; talking to Roland pays 150 EXP once with NO new dialogue (`QuestRewards.quest06`), then no marker, path or tracker. The Heal scroll is not given by any quest. Saves: a cut-off intro starts over (or resumes the tutorial when the scroll was already given), line 14 is asked again, kills clamped; a save in SCROLL_TUTORIAL without the skill gets the scroll once on entering the map. |
-| Consumables & hotbar | Item category `consumable` (`equipmentSlot: null`, `use: { restoreHp }`; never worn). `consumable_red_healing_potion` (ยาแดงฟื้นฟู / Red Healing Potion): stackable, HP +50, icon = the supplied 16x16 PNG unchanged (`public/assets/items/consumables`). Use (`GameScene.useItem`): checked first by `ConsumableUse.useProblem` (alive, not blocked by a tutorial step, one in the bag, HP not full), then ONE is taken out (`InventoryService.consumeOne`) and HP restored, never above max HP (`CombatSystem.healPlayer`); no cooldown. Inventory item panel: consumables get USE + ASSIGN HOTKEY (equipment keeps EQUIP / UNEQUIP). **Hotbar** (`src/hotbar`, pure + `HotbarService`): exactly 8 slots of references `{ type: 'item', itemId }` / `{ type: 'skill', skillId }` (quantity read from the bag; an item sits on one slot - assigning again moves it), saved in the save file (`hotbar`, optional when reading; invalid entries dropped and reported). HUD: 8 slots drawn above the EXP bar in the pack's slot size and colours, centred, numbered 1-8, icon + quantity (`ui/hud/HotbarLayout`; the pack's 10-slot art layer is hidden). Keys: top-row Digit1-Digit8 only (`KeyboardEvent.code`; numpad ignored, held keys do not repeat), also a click on a slot; not while typing, in a conversation, a spotlight or a window. **Potion slots Q / W** (`hotbar/PotionSlots`, pure; `HotbarService.potions` / `assignPotion`): two slots between slot 8 and the Auto Play button (same size, key cap, icon, quantity; the whole row is centred). Q = HP potion, W = SP potion (none exists: W stays empty). Q / W keys (KeyboardEvent.code, not while typing / in a window / spotlight / conversation) and clicks use them by the normal USE rules (nothing at full HP); an empty slot does nothing. The Inventory's ASSIGN HOTKEY puts an HP potion straight on Q (an SP potion on W), replacing, nothing used, no slot window; other consumables still choose 1-8. Saved as `potionSlots`; files from before move their potion from 1-8 onto Q (references only - stacks, counts and instance ids unchanged). Two potions never land together: after one is used another waits 300 ms (Q, USE or Auto Play). Assignment window: 2 rows x 4 (`ui/hotbar/HotbarAssignWindow`), for items and skills alike (`open(entry, name, hotbar)`; icons from `ui/hotbar/hotbarIcons`: items 16 px, skills the passive icon sheet frame). Items and skills share the 8 slots; a learned skill sits on one slot; a skill that is not learned cannot be assigned (`HotbarService.assign`) and is shown dimmed if a file holds one. No direct skill keys (key 1 is just hotbar slot 1). |
+| Consumables & hotbar | Item category `consumable` (`equipmentSlot: null`, `use: { restoreHp }`; never worn). `consumable_red_healing_potion` (ยาแดงฟื้นฟู / Red Healing Potion): stackable, HP +50, icon = the supplied 16x16 PNG unchanged (`public/assets/items/consumables`). Use (`GameScene.useItem`): checked first by `ConsumableUse.useProblem` (alive, not blocked by a tutorial step, one in the bag, HP not full), then ONE is taken out (`InventoryService.consumeOne`) and HP restored, never above max HP (`CombatSystem.healPlayer`); no cooldown. Inventory item panel: consumables get USE + ASSIGN HOTKEY (equipment keeps EQUIP / UNEQUIP). **Hotbar** (`src/hotbar`, pure + `HotbarService`): exactly 8 slots of references `{ type: 'item', itemId }` / `{ type: 'skill', skillId }` (quantity read from the bag; an item sits on one slot - assigning again moves it), saved in the save file (`hotbar`, optional when reading; invalid entries dropped and reported). HUD: 8 slots drawn above the EXP bar in the pack's slot size and colours, centred, numbered 1-8, icon + quantity (`ui/hud/HotbarLayout`; the pack's 10-slot art layer is hidden). Keys: top-row Digit1-Digit8 only (`KeyboardEvent.code`; numpad ignored, held keys do not repeat), also a click on a slot; not while typing, in a conversation, a spotlight or a window. **Potion slots Q / E** (`hotbar/PotionSlots`, pure; `HotbarService.potions` / `assignPotion`): two slots between slot 8 and the Auto Play button (same size, key cap, icon, quantity; the whole row is centred). Q = HP potion, E = SP potion (**E since 2026-11-28, was W** - W walks in Keyboard Only). Q / E keys (KeyboardEvent.code, not while typing / in a window / spotlight / conversation) and clicks use them by the normal USE rules (nothing at full HP); an empty slot does nothing. The Inventory's ASSIGN HOTKEY puts an HP potion straight on Q (an SP potion on E), replacing, nothing used, no slot window; other consumables still choose 1-8. Saved as `potionSlots`; files from before move their potion from 1-8 onto Q (references only - stacks, counts and instance ids unchanged). Two potions never land together: after one is used another waits 300 ms (Q, USE or Auto Play). Assignment window: 2 rows x 4 (`ui/hotbar/HotbarAssignWindow`), for items and skills alike (`open(entry, name, hotbar)`; icons from `ui/hotbar/hotbarIcons`: items 16 px, skills the passive icon sheet frame). Items and skills share the 8 slots; a learned skill sits on one slot; a skill that is not learned cannot be assigned (`HotbarService.assign`) and is shown dimmed if a file holds one. No direct skill keys (key 1 is just hotbar slot 1). |
 | Skill scrolls & skills | Item category `skill_scroll` (`teaches: SkillId`): `scroll_power_thrust` (คัมภีร์ทิ่มสุดแรง / Power Thrust Skill Scroll) and `scroll_heal` (คัมภีร์ฟื้นฟู / Healing Skill Scroll), stackable, each with its own 32x32 icon (`scroll_power_thrust_32x32.png` red seal and blade - offensive; `scroll_heal_32x32.png` green seal and cross - restorative); not given on character creation. Item panel: USE only. USE (`GameScene.useScroll`, rules in `ConsumableUse.scrollProblem`: alive, no modal conversation, one in the bag, skill not known): exactly one is consumed and the skill is learned for good (`skills/SkillService.learn`, notice `เรียนรู้สกิล ... แล้ว`); an already learned skill uses nothing (`เรียนสกิลนี้ไปแล้ว`). Registry `skills/SkillDefinitions`: **Power Thrust** `drifter_lv1` (single target, 200 % ATK through the existing `PLAYER_ATTACKS.drifter_lv1`: dagger_thrust, impact VFX, global hit frame; no cooldown). **Target-select mode** (`SkillDefinitions.needsTarget`): its hotbar key / slot shows the skill cursor (`ui/world/SkillTargetCursor`, `art-source/ui/cursor/skill_target_cursor.png` as delivered: frame 1 ready, frame 2 only while the left button is held; centre hotspot, x2 nearest neighbour); the left click on a monster IS the cast (that monster becomes the target, the skill replaces the next swing); a click beside every monster casts nothing and keeps the mode; Esc, a right click (no browser menu), a window, a conversation or death cancel it; the normal / attack cursors come back after the cast, cancel or leaving the mode and **Heal** `drifter_heal` (self, never target-select mode: cast at once on the player, 30 % of max HP, self_heal_cast, 30 s cooldown on the scene clock - not saved; refused at full HP; while cooling down: `ฟื้นฟู ยังใช้ไม่ได้ (n วินาที)`). Both locked until learned and used from the hotbar only. Learned skills are saved (`skills: { learned }`, optional when reading; unknown / repeated ids dropped). **Skill window** (`ui/skills/SkillWindow` + pure `SkillWindowLayout`, Inventory style, depth 13, modal): the Drifter's skills with learned / locked state (updates at once when a scroll is used), a click shows the details below (name, icon, description, effect, cooldown; a locked skill names its scroll) and ASSIGN HOTKEY for a learned skill (opens the assignment window above). Opened by the HUD's 4th menu slot (book glyph, tooltip `สกิล (K)`) or K; one modal window at a time; Esc / K / CLOSE close it. **Self-Heal animation lock (2026-11-27):** casting Heal holds the character in the cast clip until its last frame is over (`combat/CastLock`, pure: a clock of the clip's own length, 8 x 100 ms = 800 ms - the same for appearances without combat art). While held: no walking (the character halts; `player.update` is skipped), no basic attack (the attack loop keeps its target and waits - `CombatSystem.setActionLocked`), no other cast, no NPC talk - one gate, `GameScene.canPerform`, so clicks, the joystick, the sword / skill buttons and Auto Combat (`canAct`) are all held; potions, chat and windows stay free; monsters still attack. The heal itself resolves at the cast as before (amount, SP, cooldown, cast frame and clip length unchanged). The lock always runs out by the clock (no stuck animation or input), a held joystick walks on by itself afterwards, and death clears it at once (also respawn / a new scene). Checked in the game on PC and mobile. |
-| Tutorial Quest 07 - Reach Level 10 (Roland) | `src/quests/TutorialQuest07` (pure). The Dark Avian turn-in is now a 6-line talk (`roland_avian_done`, TH exact + EN): clicking through line 1 pays 150 EXP + the Heal Skill Scroll (grant id, once; full bag: the talk stops, nothing paid, the turn-in waits); the last line accepts `tutorial_07_reach_level_10` with 80 HP + 50 SP potions (one grant each, never twice). A talk cut after the reward leaves Quest 07 OFFERED (yellow !): Roland repeats lines 2-6. ACTIVE: gray arrow, tracker `Lv n/10` (live on every status change). **Turn-in:** from Lv 10 Roland shows the green check mark, the tracker says Return to Roland and the dotted path leads to him; his 4-line talk (`roland_level10_done`, TH exact + EN): clicking through line 1 pays 1,000 Gold (the REWARDED step is taken once - never twice, also after loading; "+1,000 Gold" over the head), the last line completes the quest (TURN_IN_DIALOGUE > REWARDED > COMPLETED; cut before the reward = back to ACTIVE, after it = lines 2-4 again). Completed: the tracker says to head north and talk to Sonny at the gate and the dotted path leads to Sonny - see Dawnkeep gate. Then two spotlight tutorials, each recorded once in the save: SP potion onto W (Inventory button > SP potion > ASSIGN HOTKEY - straight to W > CLOSE) and Auto Combat (AUTO button > monsters, skills, combat, range, recovery - a non-modal Roland line each, click to go on, placed away from the panel > START, which starts Auto Play and closes the window). Steps come from what is open / assigned; a closed window or a reload never softlocks (the information lines restart). |
+| Tutorial Quest 07 - Reach Level 10 (Roland) | `src/quests/TutorialQuest07` (pure). The Dark Avian turn-in is now a 6-line talk (`roland_avian_done`, TH exact + EN): clicking through line 1 pays 150 EXP + the Heal Skill Scroll (grant id, once; full bag: the talk stops, nothing paid, the turn-in waits); the last line accepts `tutorial_07_reach_level_10` with 80 HP + 50 SP potions (one grant each, never twice). A talk cut after the reward leaves Quest 07 OFFERED (yellow !): Roland repeats lines 2-6. ACTIVE: gray arrow, tracker `Lv n/10` (live on every status change). **Turn-in:** from Lv 10 Roland shows the green check mark, the tracker says Return to Roland and the dotted path leads to him; his 4-line talk (`roland_level10_done`, TH exact + EN): clicking through line 1 pays 1,000 Gold (the REWARDED step is taken once - never twice, also after loading; "+1,000 Gold" over the head), the last line completes the quest (TURN_IN_DIALOGUE > REWARDED > COMPLETED; cut before the reward = back to ACTIVE, after it = lines 2-4 again). Completed: the tracker says to head north and talk to Sonny at the gate and the dotted path leads to Sonny - see Dawnkeep gate. Then two spotlight tutorials, each recorded once in the save: SP potion onto E (Inventory button > SP potion > ASSIGN HOTKEY - straight to E > CLOSE) and Auto Combat (AUTO button > monsters, skills, combat, range, recovery - a non-modal Roland line each, click to go on, placed away from the panel > START, which starts Auto Play and closes the window). Steps come from what is open / assigned; a closed window or a reload never softlocks (the information lines restart). |
 | Gold | `economy/GoldService` (0 for new characters, whole numbers 0..999,999,999, saved as `gold` - older files load with 0, bad values repaired) and `progression/MonsterGoldRewards` (Void Mite 1, Mutant Wolf 3, Dark Avian 5), paid in `CombatSystem.onKill` right after the EXP under the same once-per-life kill credit, with a "+N Gold" popup. Coin icon `public/assets/ui/gold/gold_coin_32x32.png` (pixel art after the supplied reference - rose emboss; generator `art-source/ui/gold/make_gold_coin.mjs`) its 16 x 16 reduction and a 12 x 12 version drawn on its own grid (`art-source/ui/gold/make_gold_coin_12.mjs`; `ui/hud/GoldIcon`). Display: `ui/hud/GoldDisplay` (+ pure `goldDisplayLayout`) - 12-px coin, 3-px gap, amount in the small role with its digits centred on the coin, whole pixels; shown in the status block's top-right corner (the coin fills the name row, the amount as far from the right border as the name from the left) and in the Inventory header's top-right corner (centred on the title row, right-aligned with the item panel's padding) - both fed from GoldService on every change; the status block's HP bar is green; the menu bar (see Menu bar). No shops or spending yet. |
 | Menu bar | Top-right, 6 slots (`ui/hud/MenuBarArt`, pure): the pack PNG's slots sat off-centre, so the bar's inside is repainted in code with the art's own colours and 6 frames (19 x 15, 1-px border, top highlight line) drawn centred with 7-px gaps between them and to both ends. Left to right: Status, Passive Tree, Skills, Inventory, a placeholder with the pack's three-bar icon (art only - no click, no function yet), Settings (new pixel-art gear, opens Settings). `HudLayout.MENU_SLOT` maps each button to its slot. |
 | First-entry hint | `tutorial/TutorialHints` (pure: `showClickToMoveHint` - shown while Tutorial Quest 01 is NOT_STARTED / FIND_MATEUS and the hint is not finished; `HintService.complete` records it once; saved as `hints`, optional when reading, unknown entries dropped and repaired). `GameScene.talkTo` finishes it the moment Mateus's first conversation begins. shown as the persistent top banner of `ui/tutorial/BannerStack` (+ pure `HintBannerLayout`; see Banners & feature locks): upper-centre banner (~22 % down, sized to the text) - translucent dark box, thin gold frame with brighter corners, pixel mouse icon with the left button lit gold, localized text (TH "กดคลิกซ้าย เพื่อเดินและคุยกับ NPC" / EN "Left-click to move and talk to NPCs."). Graphics + Text only, nothing interactive: world clicks pass through, no close button, no timeout; fades out (450 ms) when its rule ends; never shown again after Manual Save/Load. |
@@ -53,10 +53,10 @@ plus the loading & performance architecture groundwork and the Character Status 
 | Banners & feature locks | **Banners** (`ui/tutorial/BannerStack`, layout / timing / icons in pure `HintBannerLayout`): upper-centre, the reference style (translucent dark box, thin gold frame with brighter corners, a small pixel icon - mouse, padlock, quest page, check). Persistent tutorial hints stay on top; temporary notices stack below them (4-px gap, never overlapping), stay 3 s (scene clock), fade out in 0.4 s, and the ones below glide up once one is gone; the same notice again restarts its 3 s instead of stacking; at most 4 notices. Graphics + Text only: clicks pass through. **Quest notices**: "ได้รับภารกิจ: <name>" / "Quest accepted: <name>" when a quest is accepted (`quests/QuestNotices`: after the giver's talk, never twice, nothing for what a loaded save already had) and "สำเร็จภารกิจ: <name>" / "Quest completed: <name>" on `QuestService.onCompleted` (Reach Level 10 now announces its completion too). **Feature locks** (`features/FeatureIds` pure + `FeatureUnlocks`): Navigate unlocks with its tutorial (Mateus's last quest COMPLETED), Auto Combat with its tutorial (Reach Level 10 ACTIVE after the potion hotkey tutorial, or later); until then the AUTO button and Navigate are gray, and a click on them or X shows "ต้องผ่าน Tutorial ก่อนถึงจะกดใช้ได้" / "Complete the tutorial to unlock this feature.". Unlocks are saved (`unlocks`, optional when reading); older saves unlock from their quest progress. |
 | Dawnkeep gate | **Gate guards** (`dialogue/GateTalks`, always talkable): Sonny - 2 lines, the question with two answers (`DialogueWindow` hook `choices`: answer boxes above the window, the window waits for an answer), then a 2-line branch; "ข้ามาตามคำแนะนำของ Roland" opens the portal when it ends (once), "เดินเล่นเฉยๆ" only talks. **Until Roland's Reach Level 10 quest (Quest 07) is actually completed** (turned in - Level 10 alone is not enough) Sonny says only "ไปไหนก็ไป เจ้าตัวเหม็น!" (`sonny_not_yet`, TH exact + EN): a click closes it, no question, no portal (`gateTalkMode`). Loading a save that has the gate portal open without Quest 07 completed closes it again (`portalsAllowed` in `CharacterStatusService.restore`). Jack - the same question at once, two 2-line branches, flavour only (no quest, no reward). TH exact + EN. **Portal** (`world/Portals` data + saved state LOCKED > UNLOCKED > ENTERED, `world/PortalEntity`): `dawnkeep_gate` on tile (14, 3) of ashen_crossroads (in front of the closed city gate, between Jack and Sonny), 64 x 64 art made with PixelLab, now a 12-frame seamless loop (PixelLab animation of the same object; `public/assets/world/portal/portal_loop_64x12.png`, 768 x 64, 10 fps; both portals use it; sources in `art-source/world/portal`), hidden until opened, the quest marker arrow floats above it until the first entry; **walking onto it warps at once** (every portal is drawn 28 px to the right of its tile centre - sprite, animation and arrow, `PORTAL_VISUAL_OFFSET_PX` - and the step-on trigger is a 0.7-tile circle centred on that drawn spot, which still includes the tile centre) (no click-to-use; a click on the portal just walks onto it) - never while Auto Play / Auto Combat runs, and standing on it when Auto Play stops does not warp until the player steps off and on again (`stepWarps`); the player lands on the destination tile 15 px to the right on screen (`arrivalPoint`, both directions). It leads into Dawnkeep (see Dawnkeep); a portal to another map restarts the game scene on that map at the destination. Saved as `portals` (optional when reading); never opened twice. After Reach Level 10 the dotted path / Navigate / tracker lead to Sonny, then to the portal ("เข้าไปในประตูมิติ"), then nothing. **NPC cursor** (`ui/world/NpcCursor`, the delivered 32 x 14 sheet `npc_talk_cursor.png`, two 16 x 14 frames, x2, hotspot = fingertip): frame 1 while hovering an NPC that can be talked to, frame 2 while pressing on it, the normal cursor elsewhere; it hands over with the monster cursor by the same rule as a click. |
 | Resolution & UI scale | **Resolution** (`platform/MobileViewport` desktopGameSize / mobileGameSize, pure): the game takes the browser window's (mobile: the screen's) shape at the world scale FIT always gave (min(width / 960, height / 480)) - never smaller than 960 x 480, more world instead of black bars; ENVELOP scaling covers the window exactly (whole game pixels cannot match every shape: under half a game pixel per edge is cut, no bars), mouse mapping by Phaser's scale manager. The desktop window is followed while it is resized (`platform/DesktopViewport`, `setGameSize`); cameras follow, menus stay centred, the in-game UI rebuilds at once with the open windows, an open conversation (same line, same callback - `DialogueWindow.snapshot / restore`) and the tutorial guide state carried over (only the death screen and the leave dialog wait). **UI Scale** (in-game Settings only - not the main menu / character creation): "ขนาด UI / UI Scale" from 100 % in steps of 5, no upper limit; **default by the platform detected at startup: mobile 120 %, desktop 100 %** (`DEFAULT_UI_SCALE` / `defaultUiScale` in `ui/layout/UiScale`, pure) until the player picks a value; the choice is saved with the language (`settings/UiScaleSetting`, `PlayerSettings.uiScale`, null = never chosen; settings record version 2 - a version 1 record's 100 was written automatically, so it counts as never chosen, other values are kept), applied at once without a reload. The in-game UI scene has three cameras (`ui/layout/UiLayers`): the HUD camera (HUD, banners, notices, touch controls) zooms by exactly the chosen scale (no cap; pieces stay anchored to their edges, and up to the HUD's room - 640 x 320, touch 800 x 400 - they never touch), the window camera (all windows, dialogue, death screen) by the scale as long as a full-size window (744 x 428) fits, the screen camera (1x) draws the spotlight; each object is drawn and hit-tested by one of them (cameraFilter by depth / tag, set before every frame), text is re-rendered at its zoom (sharp), layouts read their layer's room (`uiView`), the pointer and spotlight rectangles go through the object's own camera. Windows stay inside the view at every scale; the Settings row says when they stop growing ("windows grow up to N % on this screen"). World, characters and the world camera are never scaled. Tests: `uiScale.test`. |
-| Mobile (landscape, touch) | **Decided once at startup** (`platform/DeviceMode`, pure: coarse primary pointer, or touch points + a mobile browser; a touch-screen laptop stays desktop; `?mobile=1` / `?mobile=0` force it) - the desktop version runs no touch code path (HUD, hotbar, keys, mouse, cursor, pointers unchanged). **Landscape only** (`platform/OrientationGate`): in portrait a full-screen notice "กรุณาหมุนหน้าจอเป็นแนวนอนเพื่อเล่นเกม" / "Please rotate your device to landscape to play."; the game is created only in landscape, and turning the device mid-game pauses it (`game.pause()`) and resumes it on turning back - no reload, nothing lost. **Page** (`platform/TouchPage`, `html.touch` CSS in index.html): no scrolling / pinch / double-tap zoom / selection / callouts, the game area inset by the safe areas (notch, home bar); **Resolution** (`platform/MobileViewport`, pure): the game takes the screen's shape inside the safe areas - 480 high on phones wider than 2:1 (e.g. 932 x 430 -> 1040 x 480), never narrower than 960 on squarer screens (16:9 -> 960 x 540, 4:3 -> 960 x 720), up to 1280 wide - so FIT fills it with no bars, stretching or cropping; smoothed below 1x, pixel-sharp above. Viewport changes (browser bars, split screen, another landscape size after turning) resize it (`setGameSize`, landscape only); cameras follow, the HUD scene rebuilds for the new size at the next safe moment (no conversation / guide line, alive, no leave dialog; open windows close, the Auto tutorial step carries over), creation and the main menu stay centred (`ui/layout/CenteredDesign`), the loading screen and vignette cover the view. Desktop stays 960 x 480. 4 active pointers (desktop: 1). **HUD** (`DungeonHud` `touch` option): the hotbar row and Q / W slots hidden; AUTO under the map name, the notices below it; the top-right menu bar 1.5x by default (`TOUCH_MENU.scale`; 2x until 2026-11-27, then 25 % smaller - frame, slots, icons, spacing, pips and touch areas alike; tutorial spotlights measure the scaled buttons; desktop untouched) (`TOUCH_MENU`: its frame cut from the map layer art, slots, icons, pips and touch areas in one container scaled from the bar's top-right corner; the map block under it moves down 23 px so the gap stays); item notices left-aligned under the quest tracker (the right side holds the action wheel); everything else the desktop HUD. **Touch controls** (`ui/touch/TouchControls`, layout + joystick math pure in `TouchLayout`): sized like a reference mobile MMO HUD (share of the screen height: joystick ~26 %, attack ~16 %, skills ~13 % on a ~20 % arc, potions ~11 %; icons ~48 px, the centre left free): virtual joystick bottom-left (dead zone, knob clamped, screen direction -> isometric ground direction; steers `PlayerController` directly with the same speed / collision, a push replaces a walk / target / approach, Auto Play waits while it is held); bottom-right the sword (normal attack on the selected target) with four hotkey buttons on an arc and a 1-4 / 5-8 tab; **talk button**: with an NPC that has something to say within talking range (1.5 tiles, the click-to-talk range; `nearestInRange`), the sword turns into a speech bubble on a gold rim - a tap opens the conversation with the nearest one (never an attack: the target is dropped), and the sword comes back out of range (updated every frame); the HP (Q) and SP (W) potion buttons side by side, same size and style - the hotbar's own icons, quantities, dimmed empty / used-up slots and cooldown sweep; every control follows its own finger (joystick + buttons together). **Targeting** (`combat/TouchTargeting`, pure): the nearest living monster within 3 tiles is selected by itself (name highlighted), kept while valid, dropped when dead / out of range; a monster being fought stays selected; target skills (Power Thrust) go off on it (none in range: "No monster in range"). **Target HUD** (`ui/touch/TargetHud`, layout pure): top-centre name + green HP bar, no numbers, only while a monster is selected. **Tutorials**: `touch.<key>` overrides in th / en (`setTouchWording`): tap instead of click, no key letters, the HP / SP buttons instead of Q / W; the move hint shows a joystick icon; the potion spotlight points at the HP button, the Auto one at the moved AUTO button. Tests: `mobileTouch.test`. **Edge to edge / installed app (2026-11-27):** the black borders of the home-screen app came from the page itself - the game container was inset by every safe area (notch / cutout, home indicator), so the canvas stopped short of the screen, and the manifest's `standalone` kept the system bars. Now the container covers the whole dynamic viewport (`inset: 0`, `100dvh`), the manifest is `fullscreen` (+ `display_override`, `orientation: landscape`), iOS gets the web-app tags (`black-translucent` status bar), and the game size follows any landscape shape exactly (no 4:3 floor any more). The safe area is measured with every fit (`#safe-area-probe` + `TouchPage.updateSafeArea` -> `platform/SafeArea`, game pixels) and only the in-game UI keeps to it: the HUD and window cameras get the safe rectangle as their viewport (`installUiLayers(..., safe)`; `uiView`, UI-scale fit and every layout follow), the world, the spotlight shade and the death screen cover the whole screen; a change of insets alone (the phone turned the other way) rebuilds the UI like a resize. Character creation is centred in the safe area and drawn smaller when it would reach under a cutout (`keepCentered(..., { fitSafe: true })`); the main menu is centred in it. Taps beside the cutout reach the world only while no window / dialog is open. The joystick and scroll areas now read the pointer through their camera (`pointerIn`): the stick centre was off at any HUD zoom but 1 (mobile's default 120 %). Desktop: no insets, nothing changes. Checked in an emulated phone (simulated notch 44 / 21 CSS px, flipped sides) and at 16:9, 4:3 and 2.16:1; a real installed app on iOS / Android was not available here. |
+| Mobile (landscape, touch) | **Decided once at startup** (`platform/DeviceMode`, pure: coarse primary pointer, or touch points + a mobile browser; a touch-screen laptop stays desktop; `?mobile=1` / `?mobile=0` force it) - the desktop version runs no touch code path (HUD, hotbar, keys, mouse, cursor, pointers unchanged). **Landscape only** (`platform/OrientationGate`): in portrait a full-screen notice "กรุณาหมุนหน้าจอเป็นแนวนอนเพื่อเล่นเกม" / "Please rotate your device to landscape to play."; the game is created only in landscape, and turning the device mid-game pauses it (`game.pause()`) and resumes it on turning back - no reload, nothing lost. **Page** (`platform/TouchPage`, `html.touch` CSS in index.html): no scrolling / pinch / double-tap zoom / selection / callouts, the game area inset by the safe areas (notch, home bar); **Resolution** (`platform/MobileViewport`, pure): the game takes the screen's shape inside the safe areas - 480 high on phones wider than 2:1 (e.g. 932 x 430 -> 1040 x 480), never narrower than 960 on squarer screens (16:9 -> 960 x 540, 4:3 -> 960 x 720), up to 1280 wide - so FIT fills it with no bars, stretching or cropping; smoothed below 1x, pixel-sharp above. Viewport changes (browser bars, split screen, another landscape size after turning) resize it (`setGameSize`, landscape only); cameras follow, the HUD scene rebuilds for the new size at the next safe moment (no conversation / guide line, alive, no leave dialog; open windows close, the Auto tutorial step carries over), creation and the main menu stay centred (`ui/layout/CenteredDesign`), the loading screen and vignette cover the view. Desktop stays 960 x 480. 4 active pointers (desktop: 1). **HUD** (`DungeonHud` `touch` option): the hotbar row and Q / W slots hidden; AUTO under the map name, the notices below it; the top-right menu bar 1.5x by default (`TOUCH_MENU.scale`; 2x until 2026-11-27, then 25 % smaller - frame, slots, icons, spacing, pips and touch areas alike; tutorial spotlights measure the scaled buttons; desktop untouched) (`TOUCH_MENU`: its frame cut from the map layer art, slots, icons, pips and touch areas in one container scaled from the bar's top-right corner; the map block under it moves down 23 px so the gap stays); item notices left-aligned under the quest tracker (the right side holds the action wheel); everything else the desktop HUD. **Touch controls** (`ui/touch/TouchControls`, layout + joystick math pure in `TouchLayout`): sized like a reference mobile MMO HUD (share of the screen height: joystick ~26 %, attack ~16 %, skills ~13 % on a ~20 % arc, potions ~11 %; icons ~48 px, the centre left free): virtual joystick bottom-left (dead zone, knob clamped, screen direction -> isometric ground direction; steers `PlayerController` directly with the same speed / collision, a push replaces a walk / target / approach, Auto Play waits while it is held); bottom-right the sword (normal attack on the selected target) with four hotkey buttons on an arc and a 1-4 / 5-8 tab; **talk button**: with an NPC that has something to say within talking range (1.5 tiles, the click-to-talk range; `nearestInRange`), the sword turns into a speech bubble on a gold rim - a tap opens the conversation with the nearest one (never an attack: the target is dropped), and the sword comes back out of range (updated every frame); the HP (Q) and SP (W) potion buttons side by side, same size and style - the hotbar's own icons, quantities, dimmed empty / used-up slots and cooldown sweep; every control follows its own finger (joystick + buttons together). **Targeting** (`combat/TouchTargeting`, pure): the nearest living monster within 8 tiles (`TARGET_LOCK_RANGE`; 3 until 2026-11-28; also the desktop Keyboard Only target lock) is selected by itself (name highlighted), kept while valid, dropped when dead / out of range; a monster being fought stays selected; target skills (Power Thrust) go off on it (none in range: "No monster in range"). **Target HUD** (`ui/touch/TargetHud`, layout pure): top-centre name + green HP bar, no numbers, only while a monster is selected. **Tutorials**: `touch.<key>` overrides in th / en (`setTouchWording`): tap instead of click, no key letters, the HP / SP buttons instead of Q / W; the move hint shows a joystick icon; the potion spotlight points at the HP button, the Auto one at the moved AUTO button. Tests: `mobileTouch.test`. **Edge to edge / installed app (2026-11-27):** the black borders of the home-screen app came from the page itself - the game container was inset by every safe area (notch / cutout, home indicator), so the canvas stopped short of the screen, and the manifest's `standalone` kept the system bars. Now the container covers the whole dynamic viewport (`inset: 0`, `100dvh`), the manifest is `fullscreen` (+ `display_override`, `orientation: landscape`), iOS gets the web-app tags (`black-translucent` status bar), and the game size follows any landscape shape exactly (no 4:3 floor any more). The safe area is measured with every fit (`#safe-area-probe` + `TouchPage.updateSafeArea` -> `platform/SafeArea`, game pixels) and only the in-game UI keeps to it: the HUD and window cameras get the safe rectangle as their viewport (`installUiLayers(..., safe)`; `uiView`, UI-scale fit and every layout follow), the world, the spotlight shade and the death screen cover the whole screen; a change of insets alone (the phone turned the other way) rebuilds the UI like a resize. Character creation is centred in the safe area and drawn smaller when it would reach under a cutout (`keepCentered(..., { fitSafe: true })`); the main menu is centred in it. Taps beside the cutout reach the world only while no window / dialog is open. The joystick and scroll areas now read the pointer through their camera (`pointerIn`): the stick centre was off at any HUD zoom but 1 (mobile's default 120 %). Desktop: no insets, nothing changes. Checked in an emulated phone (simulated notch 44 / 21 CSS px, flipped sides) and at 16:9, 4:3 and 2.16:1; a real installed app on iOS / Android was not available here. |
 | Skill name box | `ui/world/SkillNameBox` (layout / fade pure): when a skill really goes off (`GameScene.activateSkill`: SP paid - Power Thrust at its swing, Heal at once; hotkeys and Auto Play alike) its name in the current language appears in a small black box with a thin light frame, centred above the player's head (above the 54-px figure; the name / HP / SP stack under the feet is untouched), for 1.2 s, then fades out in 0.3 s. Graphics + Text in the world, whole pixels; reusable for other casters (it only needs a feet point). |
-| Dawnkeep (first town) | `world/maps/Dawnkeep` (data, registered in `MapRegistry`; one of the six small cities, the Vanguard's town - no NPCs, quests, shops or class change yet). **96 x 96 tiles.** A walled town after a disaster: outer ring of curtain walls and towers (rows / cols 5-6 and 89-90, every third piece broken, fitted by `fitWallRun`), the **main gate** on the lower-left wall (cols 46-48) between two intact gate towers. **Zones:** gate / arrival; **plaza** (cols 36-59, rows 37-59: well, broken market stalls, toppled monument, braziers); **castle** (top corner, cols / rows 10-32: an intact inner ring of walls and 12 intact towers, the keep facing its gate, four barracks houses, knight statues, crimson banners - nothing broken); **church** (right corner: the church with its bell tower in a flagstone courtyard with pillars, a walled graveyard); **residential** west / south / east / north: a **street grid** (streets 2-3 wide along cols 19-20, 33-35, 46-48, 60-61, 74-75, 87-88 and rows 33-34, 47-48, 60-61, 74-75, 87-88 / 20-22, 35-36 / 28-29, 41-43) around 22 **town blocks** (`TOWN_BLOCKS`): every door in the art faces +x or +y, so each block's houses stand on its +x edge (burned / intact houses) and +y edge (cottages / shells) with the door and front lot on the street, the back corner a yard (a ruined blueprint house or a fenced plot with debris), one free tile between neighbours; the gate square below the plaza stays open. 85 town buildings, 74 ruined = 82 % of all 90 incl. the citadel's 5. Roads: gate avenue -> plaza; plaza -> north road -> castle road; plaza -> church road; the street grid through the quarters. **Warp:** the Ashen gate portal lands at tile **(47, 86)** just inside the gate (looking up the avenue to the plaza); the way back (portal `dawnkeep_exit`, always open) stands right outside the gate on tile (47, 91) - its neighbours (46, 91) and (48, 91) are invisible blocked tiles (`MapDefinition.blocked`: no movement, no paths), so the gate opens onto the portal - and leads to Ashen (14, 5) just below the gate portal. **No warp loops:** after an arrival portals stay shut for 1 s and, if the player arrived within a portal's reach, until they stepped out of it once (`WARP_GUARD`); both arrivals are placed outside the other portal's reach; a save made in Dawnkeep loads there (`startMapId`); death respawns at the map's own start (the arrival). **Building scale (judged by the door):** the building sprites are drawn at a reduced render `scale` (`DawnkeepArt.scale` -> `HandmadeArt` -> `ObstacleDefinition` -> `setScale` in `IsometricMap`; nearest-neighbour, the files are unchanged) so a main door is ~1.15x the 54-px player (door x scale ~ 62 px): keep 0.69, intact house 0.70, roofless shell 0.75, roof-torn cottage 0.85; the burned house (door 1.11x) and the church (tower door 0.93x) stay at 1x - only ever scaled down. Anchors stay in image px (footprint centre); footprints fit the scaled art (burned house 6 x 6, cottage and shell 5 x 5, intact house and keep 4 x 4, church 4 x 6); occlusion fading uses the scaled bounds. **Ground collision:** a building whose art has a walkable lot baked in (`MapObjectSpec.ground`) blocks only its walls' base and the baked-in boulders - the burned house's stone slab and the cottage's front yard are walkable, the intact house's body is 3.9 x 3.9 - while the whole footprint stays reserved (no prop or building on it); it depth-sorts and fades by its walls' box. Entrances (`DawnkeepArt.entrance`): keep, intact house, burned house, church on the +x face; the cottage on the +y face. **Grounded houses** (2026-11-25): no house stands on a raised base - the cottage's raised yard block (dirt sides, path stones, yard grass; 21 image px high) was trimmed off its art (pixel-exact, same file and anchor) and the house lowered onto the map ground, walls 4.1 x 3.3 at the back of its 5 x 5 plot, the open ground in front of its door walkable (ground details scatter there); the roofless stone shell (raised base) was removed (files deleted) and its +y street places taken by ruined blueprint houses that open onto the street (timber house / stone hall / courtyard). **Market stall:** canopy raised 24 px so it reads above the player's head - a pixel-exact edit of the existing sprite (128 x 96 -> 128 x 120: the canopy, its side flap and the post tops moved up, the posts and the drape lengthened by repeating their own pixel rows, the air above the table left open; base, table and crates untouched, anchor 63 / 87 so it stands where it did); only its stone base collides (it was offset from the 2 x 1 footprint) and it depth-sorts by that base, no fading. **Art:** PixelLab (isometric, transparent, palette from the city wall set) in `public/assets/environment/dawnkeep` (sources in `art-source/environment/dawnkeep`): keep, castle tower, gate tower, church + bell tower, intact house, two ruined houses (burned / roof torn open), market stall, well, barricade, banner pole, knight statue (`world/objects/DawnkeepArt`); ruined blueprint houses, rubble, carts, fences, tombstones and the city wall / towers (mirrored for the other axis: `city_wall_y`) are reused. Collision: every building, wall and prop footprint is solid; props are only placed off roads; the town is enclosed except the gate; the minimap is baked from the map like Ashen's. |
-| Auto Play (attack only) | `src/autoplay/`: `AutoPlaySettings` (pure, saved as `autoPlay`, optional when reading, repaired: monster types, skill order + switched-off skills, retaliate, counter-attack, range `map` / `radius` 4-18 tiles step 1, **recovery**: HP Potion, SP Recovery and Heal Skill, each on/off with its own threshold 5-95 % step 5 - files from before keep their old potion setting as the HP Potion rule), `AutoPlayRules` (pure: target = the attacker (retaliate, any type / range, 4 s) > the nearest monster already fighting the player (counter-attack) > the current target (no switching mid-fight, manual choices kept) > the NEAREST living selected type inside the hunting circle; attack rotation = ONLY the hotbar's learned ATTACK skills, never potions or Heal, in drag order; heal skill = the chosen learned self-heal skill, else the first learned), `AutoPlayController` (pure, port to the game, decides every 150 ms: recovery first, one action per tick - the Heal skill when HP <= its threshold (learned, off cooldown, not refused by the game), else ONLY the potion on Q when HP <= its threshold (at most once a second; Q empty or none left = skipped, the bag is never searched), else ONLY the potion on W when SP <= its threshold (prepared: the game has no SP pool, SP cost or SP item yet, so it never acts); a tick that recovered queues no attack skill; target via the normal `CombatSystem.attack` loop (approach, basic attacks, reach); the first ready attack skill is queued on it (same 200 % Power Thrust as manual); nothing to fight -> stands still, walks back to the circle's centre only when outside it; a manual click / WASD pauses it 1.5 s), `AutoPlayService` (settings + running flag - never saved, always starts off). GameScene: `castSelfSkill` / `castAttackSkill` / `skillReady` are shared by hotkeys, the target click and Auto Play; `CombatSystem.onPlayerAttacked` feeds retaliation; death turns Auto Play off; the radius is drawn as a red dotted circle (`ui/world/AutoPlayRangeView`) around where it was switched on. UI: AUTO button right of W - a round 35-px badge drawn pixel by pixel (`ui/hud/AutoButtonArt`, canvas textures): dark disc, gold ring, two gold circular arrows, "AUTO"; looks normal / hover (brighter) / on (bright gold, warm disc, the arrows turn - 8 crisp phases from the clock) / disabled (gray while dead or in a conversation); (the quest panel's former AUTO tag is now Navigate - see Quest navigation), a click opens `ui/autoplay/AutoPlayWindow` (pure `AutoPlayLayout`; monsters of the map with icons cropped from their idle frame, All / None; hotbar skills without key numbers, drag to sort, box to switch off; toggles; range mode + slider; recovery rows (toggle + slider each; the heal skill picker cycles learned self-heal skills; the Heal row is disabled while none is learned); bag n/100; START / STOP). **X** toggles Auto Play anywhere (window open or not, not while typing). START closes the window once Auto Play has started (also in the Roland tutorial, which is finished first). Switching it off (STOP or X) stops everything it started at once: target, pending swing and queued skill cleared (nothing lands, nothing is paid), path dropped, the character stands idle; it remembers no attacker, so nothing retargets until it is started again; manual clicks work immediately; settings are untouched. Removed by design: quest turn-in, party follow, don't-steal, retreat, sit, weight. Bag capacity 100 slots. |
+| Dawnkeep (first town) | `world/maps/Dawnkeep` (data, registered in `MapRegistry`; one of the six small cities, the Vanguard's town - one NPC: the Vanguard Instructor, the class-change NPC by the fountain; no quests or shops yet). **96 x 96 tiles.** A walled town after a disaster: outer ring of curtain walls and towers (rows / cols 5-6 and 89-90, every third piece broken, fitted by `fitWallRun`), the **main gate** on the lower-left wall (cols 46-48) between two intact gate towers. **Zones:** gate / arrival; **plaza** (cols 36-59, rows 37-59: well, broken market stalls, toppled monument, braziers); **castle** (top corner, cols / rows 10-32: an intact inner ring of walls and 12 intact towers, the keep facing its gate, four barracks houses, knight statues, crimson banners - nothing broken); **church** (right corner: the church with its bell tower in a flagstone courtyard with pillars, a walled graveyard); **residential** west / south / east / north: a **street grid** (streets 2-3 wide along cols 19-20, 33-35, 46-48, 60-61, 74-75, 87-88 and rows 33-34, 47-48, 60-61, 74-75, 87-88 / 20-22, 35-36 / 28-29, 41-43) around 22 **town blocks** (`TOWN_BLOCKS`): every door in the art faces +x or +y, so each block's houses stand on its +x edge (burned / intact houses) and +y edge (cottages / shells) with the door and front lot on the street, the back corner a yard (a ruined blueprint house or a fenced plot with debris), one free tile between neighbours; the gate square below the plaza stays open. 85 town buildings, 74 ruined = 82 % of all 90 incl. the citadel's 5. Roads: gate avenue -> plaza; plaza -> north road -> castle road; plaza -> church road; the street grid through the quarters. **Warp:** the Ashen gate portal lands at tile **(47, 86)** just inside the gate (looking up the avenue to the plaza); the way back (portal `dawnkeep_exit`, always open) stands right outside the gate on tile (47, 91) - its neighbours (46, 91) and (48, 91) are invisible blocked tiles (`MapDefinition.blocked`: no movement, no paths), so the gate opens onto the portal - and leads to Ashen (14, 5) just below the gate portal. **No warp loops:** after an arrival portals stay shut for 1 s and, if the player arrived within a portal's reach, until they stepped out of it once (`WARP_GUARD`); both arrivals are placed outside the other portal's reach; a save made in Dawnkeep loads there (`startMapId`); death respawns at the map's own start (the arrival). **Building scale (judged by the door):** the building sprites are drawn at a reduced render `scale` (`DawnkeepArt.scale` -> `HandmadeArt` -> `ObstacleDefinition` -> `setScale` in `IsometricMap`; nearest-neighbour, the files are unchanged) so a main door is ~1.15x the 54-px player (door x scale ~ 62 px): keep 0.69, intact house 0.70, roofless shell 0.75, roof-torn cottage 0.85; the burned house (door 1.11x) and the church (tower door 0.93x) stay at 1x - only ever scaled down. Anchors stay in image px (footprint centre); footprints fit the scaled art (burned house 6 x 6, cottage and shell 5 x 5, intact house and keep 4 x 4, church 4 x 6); occlusion fading uses the scaled bounds. **Ground collision:** a building whose art has a walkable lot baked in (`MapObjectSpec.ground`) blocks only its walls' base and the baked-in boulders - the burned house's stone slab and the cottage's front yard are walkable, the intact house's body is 3.9 x 3.9 - while the whole footprint stays reserved (no prop or building on it); it depth-sorts and fades by its walls' box. Entrances (`DawnkeepArt.entrance`): keep, intact house, burned house, church on the +x face; the cottage on the +y face. **Grounded houses** (2026-11-25): no house stands on a raised base - the cottage's raised yard block (dirt sides, path stones, yard grass; 21 image px high) was trimmed off its art (pixel-exact, same file and anchor) and the house lowered onto the map ground, walls 4.1 x 3.3 at the back of its 5 x 5 plot, the open ground in front of its door walkable (ground details scatter there); the roofless stone shell (raised base) was removed (files deleted) and its +y street places taken by ruined blueprint houses that open onto the street (timber house / stone hall / courtyard). **Market stall:** canopy raised 24 px so it reads above the player's head - a pixel-exact edit of the existing sprite (128 x 96 -> 128 x 120: the canopy, its side flap and the post tops moved up, the posts and the drape lengthened by repeating their own pixel rows, the air above the table left open; base, table and crates untouched, anchor 63 / 87 so it stands where it did); only its stone base collides (it was offset from the 2 x 1 footprint) and it depth-sorts by that base, no fading. **Art:** PixelLab (isometric, transparent, palette from the city wall set) in `public/assets/environment/dawnkeep` (sources in `art-source/environment/dawnkeep`): keep, castle tower, gate tower, church + bell tower, intact house, two ruined houses (burned / roof torn open), market stall, well, barricade, banner pole, knight statue (`world/objects/DawnkeepArt`); ruined blueprint houses, rubble, carts, fences, tombstones and the city wall / towers (mirrored for the other axis: `city_wall_y`) are reused. Collision: every building, wall and prop footprint is solid; props are only placed off roads; the town is enclosed except the gate; the minimap is baked from the map like Ashen's. |
+| Auto Play (attack only) | `src/autoplay/`: `AutoPlaySettings` (pure, saved as `autoPlay`, optional when reading, repaired: monster types, skill order + switched-off skills, retaliate, counter-attack, range `map` / `radius` 4-18 tiles step 1, **recovery**: HP Potion, SP Recovery and Heal Skill, each on/off with its own threshold 5-95 % step 5 - files from before keep their old potion setting as the HP Potion rule), `AutoPlayRules` (pure: target = the attacker (retaliate, any type / range, 4 s) > the nearest monster already fighting the player (counter-attack) > the current target (no switching mid-fight, manual choices kept) > the NEAREST living selected type inside the hunting circle; attack rotation = ONLY the hotbar's learned ATTACK skills, never potions or Heal, in drag order; heal skill = the chosen learned self-heal skill, else the first learned), `AutoPlayController` (pure, port to the game, decides every 150 ms: recovery first, one action per tick - the Heal skill when HP <= its threshold (learned, off cooldown, not refused by the game), else ONLY the potion on Q when HP <= its threshold (at most once a second; Q empty or none left = skipped, the bag is never searched), else ONLY the potion on E when SP <= its threshold (prepared: the game has no SP pool, SP cost or SP item yet, so it never acts); a tick that recovered queues no attack skill; target via the normal `CombatSystem.attack` loop (approach, basic attacks, reach); the first ready attack skill is queued on it (same 200 % Power Thrust as manual); nothing to fight -> stands still, walks back to the circle's centre only when outside it; a manual click / WASD pauses it 1.5 s), `AutoPlayService` (settings + running flag - never saved, always starts off). GameScene: `castSelfSkill` / `castAttackSkill` / `skillReady` are shared by hotkeys, the target click and Auto Play; `CombatSystem.onPlayerAttacked` feeds retaliation; death turns Auto Play off; the radius is drawn as a red dotted circle (`ui/world/AutoPlayRangeView`) around where it was switched on. UI: AUTO button right of E - a round 35-px badge drawn pixel by pixel (`ui/hud/AutoButtonArt`, canvas textures): dark disc, gold ring, two gold circular arrows, "AUTO"; looks normal / hover (brighter) / on (bright gold, warm disc, the arrows turn - 8 crisp phases from the clock) / disabled (gray while dead or in a conversation); (the quest panel's former AUTO tag is now Navigate - see Quest navigation), a click opens `ui/autoplay/AutoPlayWindow` (pure `AutoPlayLayout`; monsters of the map with icons cropped from their idle frame, All / None; hotbar skills without key numbers, drag to sort, box to switch off; toggles; range mode + slider; recovery rows (toggle + slider each; the heal skill picker cycles learned self-heal skills; the Heal row is disabled while none is learned); bag n/100; START / STOP). **X** toggles Auto Play anywhere (window open or not, not while typing). START closes the window once Auto Play has started (also in the Roland tutorial, which is finished first). Switching it off (STOP or X) stops everything it started at once: target, pending swing and queued skill cleared (nothing lands, nothing is paid), path dropped, the character stands idle; it remembers no attacker, so nothing retargets until it is started again; manual clicks work immediately; settings are untouched. Removed by design: quest turn-in, party follow, don't-steal, retreat, sit, weight. Bag capacity 100 slots. |
 | NPC quest markers | `src/quests/QuestMarkers` (pure): `npcQuestMarker` derives one marker per NPC from the quest state, nothing is stored. Yellow `!` available, gray arrow in progress, green check mark objectives completed, hidden otherwise; several quests of one NPC: check mark (still pending) before `!` before the arrow before a kept check mark. A new quest adds an entry to `QUEST_MARKER_SOURCES`. Mateus: `!` (Quest 01) > arrow (passive tutorial) > `!` (Quest 02) > arrow (equipment tutorial) > check mark (dagger worn, until turned in) > arrow (EXP received, Status tutorial) > `!` (Quest 03) > arrow (hunting) > check mark (5/5, until turned in) > nothing. Roland: `!` (potion training offered) > arrow (training, wolf hunt) > check mark (5/5) > `!` (Dark Avian hunt offered, until its intro ends) > arrow (scroll tutorial, line 14, hunt) > check mark (10/10) > nothing. `completedKept` (a resolved quest that keeps its check mark) is supported but unused. `ui/world/QuestMarker` + `QuestMarkerArt` (1:1 pixel art, drawn in code, whole-pixel floating): one image above `NpcDefinition.head`, under the name labels, not interactive. GameScene asks every drawn frame. |
 | Item notices | `src/ui/notifications/`: `NotificationQueue` (pure: 3000 ms visible, 500 ms fade, at most 5 stacked, the rest wait with their full time) + `ItemNotifications` ("ได้รับ [icon] มีดสนิม x1" under the minimap's map name, icon at its own 16 px, no input, above dialogue, below the death screen). Fed by `InventoryService.onGained`, i.e. only for items that were really given and saved. |
 | Tutorial spotlight | `src/ui/tutorial/`: `SpotlightOverlay` (reusable, any control) + `SpotlightGeometry` (pure, unit-tested). 70 % black over the whole screen except a cutout around the target, pale outline with a slow pulse, a label near it; fades in / out (180 ms) and glides between steps (220 ms). The target's rectangle is read every frame - Phaser objects through the UI camera (`rectOfObject`), DOM elements through the canvas scale (`rectOfElement`, ready; no DOM target exists yet) - so it follows moving, resizing, FIT scaling and browser zoom; nothing is hardcoded. Input: four rendered blockers AROUND the target take every click there (they stay registered for good - Phaser drops an object whose input is removed and set again in one frame), nothing lies on the target, and world clicks are ignored (`isPointerOverUi`); WASD, P, Esc and the tree's own keys keep working. No available target = no overlay and nothing blocked, so it cannot lock the game. Used by the Passive Tree tutorial (menu button > center node > UNLOCK, `tutorialStep`) and the equipment tutorial (`GameUIScene.spotlightTarget`), advancing only with the real state. Off during dialogue, dying / dead / respawning and while Status or Settings is open; returns by itself; gone for good when the tutorial is done. It replaces the old red pulsing guides. Depth 25: above the windows, below dialogue (30) and the death screen (40). **Alignment (2026-11-26):** every target is measured where it is drawn now: controls by their rendered bounds (`rectOfObject`: size, origin, scale, every parent container), window areas through the window container's world transform (`rectInContainer` + pure `transformRect`; Status stats / CONFIRM, Inventory detail, Assign Hotkey slots, Auto Play panels - no stored window coordinates). `throughCamera` now follows Phaser's exact camera matrix (origin, scroll, zoom) instead of `worldView`, which Phaser centres whatever the camera origin - the UI cameras zoom from their top-left, so before the fix every spotlight was off its control at any UI scale but 100 %. The rectangle is read every frame (UI scale, resize, rotation, layout changes). The label is on the screen layer (above open windows) at the HUD's UI scale, its text rendered at that resolution (`TEXT_RESOLUTION_KEY`). Checked: PC 150 %, mobile 740x360 at 120 / 150 / 200 % (2x menu bar, touch potion, window panels; a tap through the hole works, outside it is blocked). **Guide lines (2026-11-26):** whenever Roland's non-modal guide line is open with a step (potion training, skill scroll, Auto Combat information - any step), its box is lit and clickable together with the control (`SpotlightTarget.also`, `DialogueWindow.guideArea`, measured where drawn); the blockers cover the rest of the screen around every lit area (pure `outside(holes)`), so everything else stays blocked and the step goes on only by the line or the control. If the line would cover the control (it is drawn above the HUD - e.g. a phone at 200 %), it moves to the other screen edge when that one is free (`keepGuideOff`, `DialogueWindow.moveGuide`, kept across a UI rebuild). The label stays off the line when it can. Checked: PC 150 %, mobile 740x360 at 120 % and 200 % (line + control clickable, outside blocked). |
@@ -421,6 +421,35 @@ level 50+ mutation subclasses.
 - In game: a Twin Buns Black character created with Trial Outfit on Basic entered the world in the Drifter outfit. For all 30 female hair sets (6 hairstyles x 5 colours): standing + walk sheets load (256x128 / 384x512) and all 6 combat sheets with their 24 facing animations (720 in total) have the exported frame counts.
 - Save > load: a save with Long Side Part Silver was parsed, restored and entered the game with that look and its combat set; thrust and heal frames drawn on the character. No console errors.
 
+## Attack animation lock (2026-11-27)
+
+**Problem:** a target that stepped out of reach during a swing was chased at once - the walk took the sprite back and cut the attack clip. A click, the joystick, a new target or switching Auto Play off cut it too.
+
+**Rule now** (`combat/AttackLock`, pure, unit-tested; every class, weapon clip and attack - basic and attack skills):
+- A swing that has started plays to the end of its last frame. From its first frame the character is held: no chase, no turn, no step, no other clip, no second swing.
+- The lock is a clock on the combat clock, like the hit timing (never the playback): swing clip length / ASPD time scale (800 ms at authored speed; shorter when the attack interval is shorter - it never outlasts the interval, so attack speed is unchanged). It always runs out; appearances without combat art are held just as long.
+- When it ends the target's distance is looked at afresh (`targetStep`): still out of reach = chase (re-planned on that frame, not after the 350 ms re-plan interval); back in reach = no chase, the next swing follows by the attack interval.
+- Hit frame 4, damage, MISS when out of reach on the hit frame, impact / red stab VFX, attack interval, SP and skill cooldowns are untouched.
+
+**What waits for the swing instead of cutting it** (nothing is thrown away):
+- A walk (click, portal, Auto Combat's walk back) and the joystick: `PlayerController.hold()` keeps the path / direction and follows it when the hold ends; a joystick let go meanwhile does nothing.
+- Another target: the swing still lands on the monster it was aimed at (`clearTarget` no longer drops the pending hit or resets the clip; a kill by that swing keeps the new target), then the new target is approached.
+- An NPC: `NpcInteraction` takes a `free` check - the walk / conversation start after the last frame.
+- Self-Heal: `castSelfSkill` returns `'queued'` (nothing paid yet); `CombatSystem.onSwingEnd` casts it before the next swing by the normal rules, then its own cast lock holds. For Auto Combat a queued heal counts as that tick's recovery.
+- Auto Play switched off: target, queued skill and path are dropped; a swing already playing ends first.
+- Power Thrust already replaced the NEXT swing - unchanged, and its swing is locked like any other.
+
+**Death overrides:** `defeat()` and `respawnAt()` drop the swing at once (`dropSwing`: pending hit, effect, lock, hold); a queued heal is dropped; a conversation drops only the pending hit (the clip ends by itself). Being held never protects the player - monsters hit as before.
+
+**Tests:** 548/548, typecheck, build. New `tests/attackLock.test.ts`: lock length for every appearance / attack / clip / attack speed (hit frame inside the lock, lock never longer than the interval), the clock (ends once, odd frame times, clear), `targetStep`, a frame-by-frame loop with a moving monster (leaves and stays away: held, then chase; leaves and returns: never chased, interval unchanged), one swing at a time at 5 attack speeds, death, an NPC request during a swing, wiring. Updated: Auto Play stop wiring, red stab cleanup, heal port.
+
+**Verified in the dev server** (game stepped at 16 ms frames, Mohawk Blonde, unarmed punch; Void Mites):
+- Basic attack, target moved 4 tiles away 200 ms in: all 8 frames shown over 800 ms, no step, no path, MISS on the hit frame; chase started on the frame the lock ended. Target back in reach before the end: never chased, swings 1408 ms apart (interval 1400).
+- Power Thrust: 8 frames, hit at 304 ms (11 damage vs 5), red stab shown, target out of reach 350-500 ms: no chase.
+- In a swing: ground click (hit landed at 304 ms, walk began at 800 ms, destination reached), another monster targeted (hit on the first, then walked to the second), joystick held (walk began at 800 ms) and let go early (no walk), Self-Heal (SP and HP unchanged during the swing, cast 800-1600 ms with all 8 cast frames, next swing at 1600 ms).
+- Death 200 ms into a swing: lock, hold, pending hit and clip gone at once; respawn clean.
+- Auto Combat, 60 s + 90 s against wandering / chasing monsters (in the second run a target was knocked 2.5 tiles away during every third swing): 76 swings, every one played all 8 frames for 800 ms, 0 frames with movement in a swing, hold and lock always in step; a target out of reach during a swing 14 times - chased 9 of 9 times it was still out of reach at the end, 0 of 5 when it was back. Level 1 > 3, never stuck; switching Auto Play off left the character idle with no target. No console errors.
+
 ## Map object system upgrade: per-instance mirroring, hi-res environment assets, import pipeline, editor (2026-11-28)
 
 **Root cause of the old mirroring limit:** orientation belonged to the object TYPE, never to the placement. `MapObjectPlacement` was `{ type, col, row }` and nothing else, and `MapLayout.placeObject` read footprint, collision and depth box straight from `MAP_OBJECTS[type]` with no transform. A mirrored look therefore needed a second id (`city_wall_y`) written by hand in four closed, compile-time tables: `TextureKeys.objects` (the id union), `MAP_OBJECTS` (footprint swapped by hand: 3 x 2 -> 2 x 3), `OBJECT_ART` (fallback size) and `HANDMADE_OBJECT_ART` (`flipX` + a hand-mirrored `anchorX`). The engine had no rule for what a mirror does to a footprint, a mask, an anchor or a depth box - so a building with a walkable lot, an off-centre anchor or an asymmetric shape could not be mirrored at all.
@@ -442,7 +471,7 @@ level 50+ mutation subclasses.
 
 **Import pipeline:** `node tools/import-environment-asset.mjs <png> [--id --category --footprint WxH --anchor x,y --display WxH --mirror --collision --variant id=png --dir --sidecar --dry-run]` copies the PNG byte for byte and upserts its definition (defaults measured from the pixels; a sidecar JSON - the hand-over format for PixelLab / Environment Forge exports - wins over them); `--check` validates the catalog against the files. A map's manifest requests the textures of the environment assets it places (`environmentArtAssets`). No engine change per asset.
 
-**Map object editor** (developer tool, `world/editor/*`; dev builds or `?debug`; F4 or `?mapeditor`; its own chunk, loaded on demand): Place / Walk modes, Original / Mirrored, variant, live preview that depth-sorts against the player like a placed object, per-instance offset and scale, definition editing for environment assets (display scale, anchors, footprint, clickable collision mask, depth box, bias, fade, mirror mode), overlays (footprint, collision, depth box, anchor), undo, Load PNG (drafts an asset), copy / download / load the map objects document, copy the asset definition. Placeholder assets (32 x 32 crate, 96 x 160 tree with an overhead canopy layer, L-shaped 256 x 224 house, 512 x 512 keep, a signpost with a dedicated mirrored texture) are painted at runtime in the editor only - never files, never in the catalog. No browser storage, nothing saved by itself.
+**Map object editor** (developer tool, `world/editor/*`; since moved to the password-protected `/map-editor/` page - see the last section): Place / Walk modes, Original / Mirrored, variant, live preview that depth-sorts against the player like a placed object, per-instance offset and scale, definition editing for environment assets (display scale, anchors, footprint, clickable collision mask, depth box, bias, fade, mirror mode), overlays (footprint, collision, depth box, anchor), undo, Load PNG (drafts an asset), copy / download / load the map objects document, copy the asset definition. Placeholder assets (32 x 32 crate, 96 x 160 tree with an overhead canopy layer, L-shaped 256 x 224 house, 512 x 512 keep, a signpost with a dedicated mirrored texture) are painted at runtime in the editor only - never files, never in the catalog. No browser storage, nothing saved by itself.
 
 **Tests:** 566/566 (548 + 18 in `tests/mapObjects.test.ts`), typecheck, build. Covered: mirror maths; `city_wall` mirrored == legacy `city_wall_y` (spec, drawing, texture); both maps' object lists, blocked tiles and quarter-tile collision samples equal to hashes recorded BEFORE the change; asymmetric mask original vs mirrored (exact blocked set, point-for-point transposed collision); fractional boxes, anchor and depth box mirrored; directional variants and `mirror: none`; 32 x 32 .. 512 x 512 validation and decoupled display size; visuals (flip origin, offsets, scale, layers); pathfinding round buildings in both orientations and into mask notches; runtime add / remove restores the grid exactly; depth relation from every side; save / load round trips (both real maps), legacy v1 data, malformed data refused; the import tool end to end with a generated 512 x 512 PNG in a temp folder; editor model; wiring.
 
@@ -523,3 +552,786 @@ Screenshots (native 960 x 540): `review/dawnkeep-v2/01..17_*.png`.
 - The town is denser than before (1:1 sprites are larger than the old 0.7x ones): some eaves overlap a neighbour's
   roof on screen; depth order is by ground position, so it reads correctly, but it is tight in the citadel.
 - No NPCs, shops or quests were added (unchanged scope); monsters do not spawn in Dawnkeep.
+
+## Map Object Editor moved to a standalone, password-protected page (2026-11-28)
+
+The editor is no longer part of the game. Not committed, not deployed.
+
+- **Game runtime:** the F4 shortcut, the `?mapeditor` flag, the on-demand import and every editor line were removed
+  from `GameScene` (it has no reference to the editor). Nothing under `src/` outside `src/world/editor/` imports it,
+  so the production build - one input, `index.html` - contains no editor code or page (checked: no editor chunk, no
+  editor strings and no password in `dist/`).
+- **Page:** `http://localhost:5173/map-editor/` (dev server only). `map-editor/index.html` +
+  `src/world/editor/standalone.ts` boot the game through its own entry, open a map directly (`?map=<id>` or the
+  selector in the top bar: map, Reload, **Logout**) and attach the existing `MapObjectEditor` to the running game
+  scene from outside (its world clicks go to the editor first; it is updated after each frame; it re-attaches after a
+  map change or a warp). The editor itself is unchanged apart from its close button, which the page hides.
+- **Authentication, server-side** (`tools/map-editor/auth.mjs`, a Vite `configureServer` middleware with
+  `apply: 'serve'`): the password is the `MAP_EDITOR_PASSWORD` environment variable (`.env.local`, ignored by Git;
+  `.env.example` has the name only; no `VITE_` prefix, so it never reaches client code). `POST
+  /map-editor/api/login` compares digests in constant time, answers with a random 256-bit session token in an
+  HttpOnly, SameSite=Strict cookie, and locks a client out for 30 s after five wrong tries. Without a valid session:
+  the page route returns the login screen (401; `tools/map-editor/login.html` - logo, the game's palette, no editor
+  code), every editor module (`src/world/editor/**`, also via `/@fs/`) and every `/map-editor/api/*` route returns
+  401. `POST /map-editor/api/logout` forgets the session; sessions also end after 8 h or a dev-server restart. No
+  password configured = closed (503).
+- **Tests:** 571/571, typecheck, build. New `tests/mapEditorAuth.test.ts` (password check, lock-out, expiry, logout;
+  guarded paths; the gate with and without a session; no secret in any served / built / committed file and
+  `.env.local` untracked; the game holds no editor).
+- **Verified in the dev server:** game page - plays as before, F4 and `?mapeditor` do nothing, editor modules 401,
+  game modules 200. Editor page - login screen; a wrong password is refused ("Wrong password."), the right one opens
+  the editor (cookie not readable by script); Dawnkeep loaded with the panel and overlays; a real click placed an
+  object in Place mode (the player stayed), Walk mode walked; map document v2; switching to Ashen re-attached the
+  editor; Logout returned to the login screen and the modules answered 401 again; the game page works without a
+  session. Browser storage untouched.
+- **Limits:** the editor exists only on the dev server (there is no hosted editor); sessions live in the dev server's
+  memory; the game's source modules are served unauthenticated by the dev server as always - only the editor's are
+  gated.
+
+## Map Object Editor: Select mode; no gameplay interface on the editor page (2026-11-28)
+
+Upgrade of the standalone editor (`/map-editor/`). Not committed, not deployed. Authentication unchanged.
+
+- **Select mode** (`MapObjectEditor`, modes Place / Select / Walk): a click selects an object on the map (front-most
+  sprite pixel under the pointer; a building faded by the game is seen through; else the footprint under the
+  pointer) and highlights it (tint + outlined footprint, blocked tiles, depth box, ground point). Dragging moves it
+  on the tile grid - the same whole-tile snapping as placing; it lands only where it fits, else it goes back.
+  Orientation (Original / Mirrored, variant) and Instance (offset X / Y, scale) edit the selected object; a mirror
+  keeps the ground point, and mirroring twice returns the object to its tiles. Delete button and Delete key remove
+  it; Escape (or Deselect) deselects, and during a drag puts the object back.
+- **How an edit is applied** (`world/editor/ObjectEditing.ts`, pure): the object is taken off the map and its changed
+  placement is placed through the map's own add / remove, so collision, footprint, ground anchor and depth sorting
+  are rebuilt by the code that places any object. An edit that does not fit restores the object exactly. The history
+  is data (`add` / `remove` / `change` with placements), so **Undo** covers placement, deletion, movement and every
+  property change, and a step that can no longer be undone changes nothing. Save / Load is the existing map objects
+  document: it writes the placements as they are after the edits.
+- **No gameplay interface in the editor** (`core/GameplayUi.ts`, `world/editor/editorRuntime.ts`): the editor page
+  calls `disableGameplayUi()` before the game's entry is evaluated. `GameScene` then never launches `GameUIScene`
+  (status panel, hotbar, minimap, menu buttons, Status / Inventory / Equipment / Skills / Passive Tree / Auto Play /
+  Settings windows, quest tracker, tutorials, dialogue and all their shortcuts), creates no name plate (`GameHud`),
+  begins no tutorial quest and registers no Esc handler - prevented at initialization, not hidden. A capture-phase
+  key listener on the page stops every key before the game's keyboard handling (typing in the panel still works);
+  Delete and Escape are the editor's. The game never calls `disableGameplayUi()` (asserted by a test), so the normal
+  game is unchanged.
+- **The Status-window bug** (switching maps opened Status with no way to close it): the gameplay interface no longer
+  exists on the editor page, so nothing can be opened by a click or key there, on any map change.
+- **Also fixed while testing:** a click on the map now takes the keyboard from the panel's fields (the canvas never
+  takes focus by itself), so Delete works right after typing a scale / offset.
+- **Tests:** 578/578, typecheck, build (no editor code in `dist/`). New `tests/mapEditorSelect.test.ts`, against the
+  real map model: move (grid snapping, collision / footprint / anchor / depth box follow, old lot freed), moves that
+  do not fit change nothing, mirror / variant on the same ground point, scale / offset change the drawing and never
+  the collision, delete + undo, a whole session undone step by step, Save -> Load equals the edited map; and the
+  wiring of the gameplay-interface switch.
+- **Verified in the dev server** (real clicks and keys): editor page - only `GameScene` runs, `GameUIScene` is never
+  started, no HUD; T / I / K / P / X / 1-3 / Esc / Tab / Enter open nothing; six map switches in a row (Dawnkeep <->
+  Ashen) never start the UI; Select mode: select + highlight, drag-move of a blocking barricade (old tiles free, new
+  tiles blocked, depth updated), a move onto another object refused, mirror (2 x 1 -> 1 x 2, collision transposed),
+  scale and offset typed in the fields, Delete key and Delete button, Undo of each, Escape (also mid-drag), map
+  document copied and loaded back with the edits; Walk mode walks. Game page - HUD, quest tracker, hotbar, minimap;
+  I / K / P / T open their windows and Esc closes them; no editor. Editor modules still answer 401 without a
+  session. Browser storage untouched.
+
+## Map Object Editor: Save to project - edited maps load in the game (2026-11-28)
+
+Not committed, not deployed. No map layout was changed: the saved-maps file is empty.
+
+- **File:** `src/world/maps/data/savedMapObjects.json` - for each saved map, its complete list of map-level objects
+  (a map objects document), one object per line. Committed like source; bundled into the game build.
+- **Game** (`world/maps/SavedMapObjects.ts`, `MapRegistry`): a map that is in the file is played with its saved
+  objects, any other map with the layout its definition builds; the textures requested follow the objects actually
+  played. Saved objects that cannot be played are never loaded (built-in layout + a logged reason). The game only
+  reads the file.
+- **Editor:** **Save to project** and **Remove saved** (asked twice) in the Map data section, with a line saying
+  whether the game loads saved objects for the open map. The page saves through `POST /map-editor/api/save-map` /
+  `discard-map` and then tells the running page what the file holds, so Reload / a map change in the editor shows
+  the saved map without a page reload. A map with editor placeholders, or one the game could not load, is refused
+  before anything is written.
+- **Dev server** (`tools/map-editor/savedMaps.mjs`, wired in `auth.mjs` and `vite.config.ts`, `apply: 'serve'`): the
+  routes exist for a logged-in editor session only (401 otherwise); the document is rebuilt field by field, the file
+  is replaced whole (temp file + rename), other maps in it are kept, and a file the server cannot read is never
+  overwritten. The server's own write does not hot-reload the open pages; any other change to the file does.
+- **Tests:** 586/586, typecheck, build. New `tests/savedMapObjects.test.ts`: the game plays saved / unsaved maps
+  correctly and falls back on unplayable data; strict reading of the file; the file in the project holds only real,
+  playable maps without placeholders; the server store (format, replace one map, discard, refusals); the routes with
+  and without a session; an editing session on the real Dawnkeep saved through the store and loaded by the game;
+  wiring.
+- **Verified in the dev server:** Dawnkeep - a barricade moved and mirrored in Select mode, Save to project (real
+  click): 699 objects written, the editor page not reloaded; Reload in the editor and a full page reload both open
+  the saved map; the game page plays it (object at its new tiles, flipped, collision moved, HUD normal); Remove
+  saved (two clicks) empties the file and the built-in layout is back; both routes answer 401 without a session.
+- **Limits:** saving exists on the dev server only; an open game page reads the new file on its next reload; once a
+  map is saved, edits to its object list in code (`Dawnkeep.ts`) are not played until "Remove saved"; the
+  code-layout tests (`tests/dawnkeep.test.ts`) keep testing the built-in layout, the saved one is checked for being
+  loadable.
+
+## Desktop control schemes: Mouse + Keyboard / Keyboard Only; 8-tile target lock (2026-11-28)
+
+Not committed, not deployed. Built on top of the uncommitted attack-lock and map-object work (untouched).
+
+**Selection.** The first time the game is entered on desktop a modal window asks: **Mouse + Keyboard** or **Keyboard
+Only** (`ui/ControlSchemeWindow`, layout in `ui/ControlSchemeLayout`; the player cannot be fought while it is open,
+Esc / window hotkeys / the tutorial spotlight wait for the choice). The choice is saved in the local settings record
+(`xenoblight.settings.v1`, field `controlScheme`, still version 2; missing = never chosen) and restored on later
+visits. In-game Settings has a **Controls** row (desktop only) that changes it at once - no restart: the UI scene is
+rebuilt like a UI-scale change, so labels, hints and their icons follow. Never shown, read or offered on mobile.
+Rules: `settings/ControlScheme` (pure), state: `settings/ControlSchemeSetting`.
+
+**Controls**
+
+| | Mouse + Keyboard | Keyboard Only |
+|---|---|---|
+| Move | left click on the ground (path) | W up, A left, S down, D right (screen directions; two keys = diagonal) |
+| Target | click a monster | automatic: nearest living monster within 8 tiles (name highlighted) |
+| Basic attack | click a monster | Space on the locked monster |
+| Talk to an NPC | click the NPC | Space with the NPC in talking reach (as the mobile action button) |
+| Target skill (Power Thrust) | key 1-8, then click the monster (target-select mode) | key 1-8: goes off on the locked monster |
+| Self skill (Heal) | key 1-8 | key 1-8 |
+| HP Potion / SP Potion | Q / E | Q / E |
+| Windows | T, I, K, P, X (Auto), Esc | the same |
+
+The SP potion key moved from **W to E** in both schemes (`hotbar/PotionSlots`; labels, tutorials and the Auto Combat
+window say E). In Keyboard Only the mouse still works where it always did (windows, dialogue buttons, world clicks).
+
+**Keyboard Only movement** (`input/KeyboardControls`, pure): the held keys (KeyboardEvent.code, so any layout) become
+one ground unit direction (`screenInputToGroundVector`) handed to `GameScene.steer()` every frame - the joystick's
+own path, so speed (3.6 tiles/s, a diagonal is not faster), collision, the attack-swing hold
+(`PlayerController.hold`) and the Self-Heal cast lock (`steerAfterCast`) are the walk's own. Opposite keys cancel.
+Keys are read by `GameUIScene` only in Keyboard Only, never while typing (`isGameKey`), with Ctrl / Alt / Meta, or
+with a window, a conversation, the leave dialog or a tutorial spotlight in front; they let go on blur / pause.
+
+**Automatic target lock** (`combat/TouchTargeting`, shared by mobile and Keyboard Only): `TARGET_LOCK_RANGE` = **8
+tiles** for both (was 3 on mobile). Nearest living monster acquired; kept while alive and inside the radius; another
+taken when it dies, disappears or leaves; a monster being fought stays the lock. Selecting never attacks or casts.
+The radius is only an acquisition radius: the weapon reach and skill cast ranges are their own.
+
+**Skill targeting is data** (`skills/SkillTargeting`, pure; `targeting` / `castRange` on every skill definition):
+`enemy` uses the locked monster, `direction` faces it first, `ground` takes its tile, `self` / `self_area` need
+none. `resolveLockedCast` refuses a cast without a living locked monster or beyond the skill's own `castRange`
+before anything is paid (no SP, no cooldown; notices "No monster in range" / "Target is out of skill range"). Only
+Power Thrust (`enemy`, no cast range: delivered by the normal attack, which walks into weapon reach) and Heal
+(`self`) exist; no directional / ground skill, no Earthshatter, no Class 1 skill was added - a future one states
+its mode and range in its definition and is cast in the marked branch of `GameScene.useSkill`.
+
+**Wording** (`i18n`): `keyboard.<key>` overrides `<key>` in Keyboard Only (like `touch.<key>` on mobile, which
+wins) - the move hint becomes "Use W A S D to move. Press Space near an NPC to talk." with a key-caps icon; TH + EN.
+
+**Tests:** 594/595 (see below), typecheck, build. New `tests/controlScheme.test.ts` (9 tests): scheme rules, the
+settings record (round trip, restart, kept by language / UI scale), W A S D directions / diagonals / unit speed /
+cancelling, key conflicts and typing, the 8-tile lock, data-driven skill targeting and refusals, wording in both
+languages, the window layout, scene wiring. Updated: `mobileTouch` (8 tiles, lock wiring), `potionSlots` (E),
+`featureLocks` (hint icon), `uiScale` (settings shape), two test titles.
+The one failing test is `tests/dawnkeep.test.ts` "Dawnkeep: ... registered": `savedMapObjects.json` now holds a
+Dawnkeep saved from the map editor (2026-11-28 18:08), so the registry no longer returns the code layout the test
+compares with. Not part of this task and not touched.
+
+**Verified in the dev server** (game stepped at 16.67 ms frames, Ashen Crossroads, Void Mites; browser storage left
+as found):
+- Desktop, empty storage: the selection window (TH and EN); choosing saves the scheme, a reload does not ask again.
+- Keyboard Only: W / A / S / D and the four diagonals move in the right screen direction at exactly 3.6 tiles/s
+  each, stop on release, W + S stands still; an obstacle stops the walk (footprint stays free); lock acquired
+  inside 8 tiles with no attack (target HP unchanged after 1 s); Space walked into weapon reach (1.23 / 1.25 tiles)
+  and swung; W held during a swing: 0 movement for the swing's 46 frames, then walking; the lock moved to another
+  monster when the target died, without attacking it; Q drank the HP potion, E the SP potion, W none; key 1 (Power
+  Thrust) queued on the locked monster 4.5 tiles away, SP paid and cooldown started only when the swing went off in
+  reach; key 2 (Heal) with D held: 0 movement during the cast, walking on after it; nothing within 8 tiles: key 1
+  and Space say "No monster in range", SP and cooldown untouched; Space next to the quest NPC opened the
+  conversation, W A S D do nothing while talking, with Settings open, in a focused text field or with Ctrl held;
+  a blur lets the keys go.
+- Settings > Controls switched to Mouse + Keyboard without a restart: hint and icon back to the mouse, lock
+  released, W A S D / Space do nothing, E drinks the SP potion (W does not), key 1 enters target-select mode, a
+  ground click walks, a monster click attacks.
+- Mobile (`?mobile=1`), with a saved desktop scheme and with empty storage: no selection window, no Controls row,
+  touch wording, keys do nothing, joystick and sword as before; the lock now reaches 8 tiles (acquired at 7.9).
+
+**Limits / notes:** conversations and windows are still advanced with the mouse in Keyboard Only (only movement,
+targeting, combat and talking to an NPC are keyboard-driven); the mobile target HUD (name + HP) is not shown on
+desktop - the highlighted name is the indicator; mobile drag-to-aim for ground skills is not implemented.
+
+## Background music: Main Menu and Dawnkeep tracks; sound settings (2026-11-28)
+
+**What existed before:** nothing - no audio code, no sound files, no volume / mute settings (`src/` had no audio,
+sound or music module and the settings record held only language, UI scale and control scheme). This task therefore
+added the minimum: a music (BGM) system on Phaser's own sound manager and three sound settings in the existing
+settings record. No sound effects, no new music, nothing else.
+
+**Tracks and rules** (`src/audio/BgmRules.ts`, pure):
+
+| Track | Plays | File (runtime) |
+| --- | --- | --- |
+| `main_menu` | Main Menu and Character Creation - one track across both, it never restarts between them | `public/assets/audio/bgm/main_menu.ogg` |
+| `dawnkeep` | The Dawnkeep map only (`MAP_BGM`); every other map (Ashen Crossroads) is silent | `public/assets/audio/bgm/dawnkeep.ogg` |
+
+- Each screen says what it is: `playSceneBgm(SCENES.MainMenu)` / `(SCENES.CharacterCreation)` in their `create()`,
+  `playSceneBgm(SCENES.Game, this.mapId)` in `GameScene.create()` (every start of the scene: a new game, a loaded
+  save, a portal to another map, a restart). `bgmForScene` turns that into a track or silence. A new map's music is
+  one line in `MAP_BGM`.
+- `BgmDirector` (pure state machine) decides what the **one** music voice does: load the wanted track, wait until
+  the browser allows sound, fade the old track out over `BGM_FADE_MS` = 1000 ms, stop it, start the new one and fade
+  it in over 1000 ms. Asking for the track that already plays changes nothing; a track that is fading out when it is
+  asked for again fades back in from where it is. A track that fails to load stays silent and is tried again the next
+  time a screen asks. Death / respawn do not restart the scene, so the music is untouched.
+- Never two voices: the director starts a voice only when none exists, and the player stops any voice before it
+  creates one (voices are created in one place).
+
+**Player** (`src/audio/Bgm.ts`, installed once by `installBgm(game)` in `main.ts`; the standalone map editor never
+installs it and stays silent): uses Phaser's `WebAudioSoundManager` - its audio context, its unlock after the first
+key / click / touch (`locked`), its pause while the game is in the background, and its master stage.
+Chain: looping `AudioBufferSourceNode` (`loop = true`: the Web Audio loop is sample-exact) -> fade gain -> music
+channel gain (Music Volume) -> Phaser's master stage (Master Volume / Mute; later sound effects will follow these
+too). Fades are linear ramps scheduled on the audio clock, so a busy frame (a map being built) cannot make them
+stutter; volume / mute changes settle within about 30 ms (no click). Without Web Audio there is no music and no
+error. Tracks are fetched and decoded when a screen first asks (also before the unlock, so the music starts at the
+first gesture) and dropped when no longer wanted - three minutes of decoded stereo is about 70 MB, so at most the
+wanted track and the one fading out are in memory.
+
+**Sound settings** (new - there were none): `src/settings/AudioLevels.ts` (pure) and `AudioSetting.ts` (live value,
+change listeners), saved in the same record (`xenoblight.settings.v1`) as an optional `audio` field
+`{ master, music, muted }` - absent until the player changes something, so older records and the other settings'
+tests are unchanged. Master Volume and Music Volume: 0-100 % in steps of 10, defaults 100 % / 70 %; the gain is the
+square of the percentage (perceptual). Mute silences the master stage. `SettingsWindow` shows three rows on every
+screen (Main Menu, Character Creation, in game; desktop and mobile): Master Volume `- 100% +`, Music Volume
+`- 70% +`, Sound On / Muted (TH + EN: `settings.masterVolume`, `musicVolume`, `soundLabel`, `soundOn`,
+`soundMuted`). The window is 84 px taller (tallest: 398 of the 428 px a window may use).
+
+**Files and encoding**
+
+- Sources (never shipped, never edited): `art-source/audio/bgm/MainMenuBGM.wav` (32.5 MB, 177.48 s) and
+  `DawnKeepBGM.wav` (33.7 MB, 184.00 s), both 48 kHz 16-bit stereo PCM, byte-identical copies of the files the
+  project owner supplied. Details: `art-source/audio/bgm/README.md`.
+- `node tools/encode-bgm.mjs` (ffmpeg with libvorbis; `FFMPEG=` points to the executable) rebuilds the runtime
+  files. This machine has no ffmpeg on PATH; the copy bundled with Streamlabs OBS (ffmpeg n7.1.1) was used.
+- Runtime: OGG Vorbis, 48 kHz stereo, libvorbis VBR `-q:a 6`: `main_menu.ogg` 3.74 MB (about 177 kbit/s, 177.33 s),
+  `dawnkeep.ogg` 3.85 MB (about 176 kbit/s, 183.85 s). Decoded length is exact to the sample.
+- Fallback: `main_menu.m4a` 4.11 MB and `dawnkeep.m4a` 4.26 MB (AAC-LC 192 kbit/s). Safari on iOS / macOS before
+  18.4 cannot decode OGG Vorbis; there (`game.device.audio.ogg` false), or when an OGG fails to decode, the `.m4a` is
+  loaded instead (`bgmFormats`). A browser that plays OGG never downloads it.
+- Loop preparation, the only change to the music: the masters start with about 0.2 s of silence and end on a
+  non-zero sample (a faint tick if looped as is), so the encoder cuts the first 0.15 s (silence only), fades the
+  first 5 ms in and the last 20 ms out. No normalisation, no resampling, no crossfade.
+
+**Tests:** 605/606, typecheck, build. New `tests/bgm.test.ts` (11 tests): scene / map rules; the director (nothing
+before the unlock, Main Menu <-> Character Creation keeps the voice, 1 s fade out then fade in, fade back in without a
+restart, failed loads, 4000 random requests / unlocks / loads / time steps never give a second voice and never keep
+an unneeded track in memory); sound levels and the settings record (round trip, kept when another setting is saved,
+absent when never changed); the shipped files (OGG Vorbis + M4A under `public/`, no WAV there, sources in
+`art-source/`); scene / player / settings-window wiring. No existing test was changed.
+The one failing test is still `tests/dawnkeep.test.ts` "Dawnkeep: ... registered" (`savedMapObjects.json` holds a
+Dawnkeep saved from the map editor) - not part of this task and not touched.
+
+**Verified in the dev server** (the signal was measured at the master output with an analyser, and every started /
+stopped buffer source was counted independently of the game; browser storage left as found - empty):
+- Main Menu: the track starts by itself with a 1 s fade-in. Main Menu <-> Character Creation three times: one voice,
+  never restarted, playback position continuous (drift 0).
+- Looping: the live voice was recorded across its real loop point (177.33 s): the level falls into the track's own
+  ending (-28 -> -50 dB), continues into the intro (-51 -> -40 dB over 2 s) with no silent gap and no step (largest
+  sample step near the loop 0.0009, against 0.013-0.063 elsewhere in the music); still the same voice. Both tracks,
+  OGG and M4A, rendered offline through the loop point with the same mechanism: step at the wrap <= 0.00035, exact
+  sample counts (8 511 840 / 8 824 800 frames).
+- Entering the world (Ashen Crossroads): the output falls smoothly from -26 dB to silence in about 1.1 s while the
+  map loads, then the voice stops and its data is dropped. Ashen -> Dawnkeep: the Dawnkeep track starts and fades in,
+  keeps playing; death and respawn in Dawnkeep: same voice; Dawnkeep -> Ashen: fades out, silence; a restart on the
+  same map: untouched; seven map changes 300 ms apart: never more than one voice, ends on the right track; back to
+  the Main Menu from Dawnkeep: Dawnkeep fades out, stops, the menu track starts in the same instant.
+- Settings while playing (real clicks): Music 70 -> 40 %: -27 -> -37 dB; Master 100 -> 80 %: -39 dB; Muted: silent,
+  the voice keeps running; unmuted and restored: -28 dB. Saved at once as
+  `{"version":2,"language":"th","audio":{...}}`.
+- Autoplay: with the audio context suspended and Phaser locked (as a browser does before the first gesture) nothing
+  started for 4 s (track already loaded, no error); the first click started the wanted track with its fade-in.
+- Mobile (`?mobile=1`): the same unlock, menu <-> creation, world, Dawnkeep, Ashen and back to the menu - one voice
+  throughout; a suspended context came back with the same voice on a `touchend`.
+- Fallback: with every `.ogg` request failing, the game fetched `dawnkeep.m4a`, decoded it to the same length and
+  played it.
+
+**Not verified / limits:** nobody listened - levels, fades and loop points were measured, not heard. No real iOS or
+Android device: the autoplay lock was simulated in a desktop browser, and whether Safari honours the AAC priming /
+padding exactly at the loop point is unknown (both ends of the tracks are silent there, so at most a few
+milliseconds of extra silence). The loop is technically seamless, but the music itself ends with a fade and begins
+with a soft intro - it is not a bar-to-bar loop. Phaser pauses all audio while the window is in the background
+(its default). The two WAV sources add 66 MB to the repository when committed.
+
+## Class level cap: Drifter Lv.10 (2026-11-28)
+
+**Rule** (`progression/ClassLevelCaps`, pure, unit-tested): one table decides how far a class levels - `drifter` 10, every other class 50 (`ADVANCED_CLASS_LEVEL_CAP`, the Class 1 cap; a class gets its own entry when it needs another). Never above the game maximum.
+- Every EXP source goes through `CharacterStatusService.awardExp` (kills in `CombatSystem.onKill`, quest rewards in `QuestRewards`; `gainExp` is the same call). Below the cap it levels up as before; the EXP that would cross the cap is discarded; at the cap nothing is gained or stored (EXP stays 0, the status is not even touched) - so no level-up, stat point or passive point follows. A kill at the cap shows no "+EXP"; Gold, drops and quest kill counts are unchanged.
+- EXP bar: full, with `MAX LEVEL` (`hud.expMax`).
+- Announcement: `CharacterStatusService.onLevelCapReached` fires for the one award that reaches the cap (never when a save that is already there is loaded). `ui/notifications/CenterAnnouncement` shows it in the middle of the screen in the selected language (`notices.levelCap`, class name from `classes.*`) for 5 s with a smooth fade in / out (`AnnouncementTiming`: 400 ms in, 600 ms out). Same look as the banners; Graphics + Text only, so it takes no input - movement and combat go on.
+- Save / load: unchanged format. A capped character loads as Lv.10 / 0 EXP and stays capped. A file holding more EXP than its level needs levels up only to the cap. A Drifter saved above Lv.10 before caps existed keeps its level and points, holds 0 EXP and gains nothing more (never lowered).
+- Class change (`classes/ClassChange`, added later - see the Vanguard Instructor section): only the class id decides the cap, so a Lv.10 Drifter with 0 EXP who becomes a Class 1 character goes on from Lv.10 / 0 EXP towards Lv.50 with nothing to convert.
+
+**Tests:** 613/613, typecheck, build. New `tests/levelCap.test.ts` (caps table, award rule incl. overflow and nonsense amounts, a Drifter through the service - announced once, nothing changes afterwards, Gold goes on -, save / load incl. older saves and a changed class id, bar and texts in Thai / English, announcement timing and layout, wiring: the only EXP callers).
+
+**Verified in the dev server** (desktop, Thai): Lv.9 at 99.67 % killed a Void Mite: "+20 EXP", "LEVEL 10!", the bar reads MAX LEVEL, 27 stat points, passive reward level 10, the announcement on screen while move / attack stay allowed, gone after 5 s. Further manual kill and 40 s of Auto Combat (5 kills) at the cap: only "+1 Gold" shown, level / EXP / points unchanged, no second announcement. A quest-sized award (150) at the cap: 0 gained. Save > load: Lv.10 / 0 EXP, capped, no announcement. Not checked in the browser: the English text on screen and the mobile layout (both covered by unit tests only).
+
+## Vanguard - Class 1 foundation, assets, passive tree, skills, buffs, Retaliation (2026-11-28)
+
+Full notes, the status audit, the balance comparison, the missing assets and the open design decisions: `docs/vanguard.md`.
+
+**Scope kept:** no class change (no NPC, dialogue, quest, menu), no Vanguard weapon item, no skill scroll, no Skill EXP, no
+Lv.50+ progression, no Mutation / boss skills, no new art, Sprite Forge untouched, no PixelLab. A Vanguard exists only as a
+code-made test character (`src/dev/VanguardFixture.ts` - nothing in the game imports it). Normal play is unchanged.
+
+**Assets** (`tools/export-vanguard.mjs`, reads the forge only): 57 approved looks (26 male, 31 female: every approved hairstyle
+x 5 colours + Bald), each with static 8 directions, walk 6x8 and 14 combat sheets (7 Greatsword, 7 Sword & Shield) - 912 PNG
+assembled 1:1 from 4,106 approved manifest records (latest revision, SHA-256 checked); 9 approved VFX (18 sheets; Earthshatter
+r2). Frame counts, frame times, impact / reaction frames, anchors, offsets, draw order and facing rows come from the forge
+metadata (`src/assets/vanguardAssets.generated.json`); male and female share one timing.
+
+**Class** (`classes/ClassDefinitions`): Vanguard = Class 1, Lv.10-50, Greatsword / Sword & Shield, Base Status of the design
+(HP 480, SP 75, ATK 30, DEF 15, MDEF 6, HIT 106, FLEE 103, ASPD 12 / 15) as the class constants of the GLOBAL formulas - the
+Drifter's old constants became its class base, the formulas are unchanged. No per-level growth was added (the game already
+gives 3 stat points per level and +2 HIT / FLEE). Level cap 50; 1 passive point per level (10 at Lv.10, 50 at Lv.50, nothing
+beyond). MAX LEVEL bar and the cap announcement are the existing ones. Save files accept any registered class.
+
+**Passive tree** (`passives/VanguardTree`): all 64 nodes with the design's names, effects, rank limits and level
+requirements, one shared pool, the 64 supplied icons (atlas in `public/assets/ui/passive_tree/vanguard/`). Prerequisites: only
+what the design states (root; weapon sides from their Mastery; basic / buffs from the root; levels) - none invented. The
+existing Passive Tree window draws it as a 19 x 7 grid (Greatsword left, Sword & Shield and Retaliation right, Martial Mastery
+above the root, buffs below), with ranks, requirements, effect texts, points left and spent. Weapon nodes act only with their
+weapon in hand; ranks stay through weapon switches. Effects are data: derived-stat bonuses (now also percent of a stat) and
+modifier keys (`skills/SkillMods`: damage, crowd bonus, SP cost, cooldown, ignore DEF, hit count, cast range, area, buff
+duration / strength, counter, damage reduction).
+
+**Skills** (`skills/VanguardSkillData`, `SkillMath`): the 8 skills with the exact Lv.1-5 tables; weapon requirement; single /
+front band / leap / around; skill levels 1-5 stored with the learned skills (nothing raises them yet). In combat a skill is its
+own swing: its approved clip at authored speed, the animation lock for the whole clip, the hit on the clip's approved impact
+frame, the VFX on its approved frame - all on the combat clock; SP and cooldown are paid only when the swing starts; invalid
+casts (wrong weapon, out of range, blocked leap, no target) are refused first. Areas: 3x1 -> 3x2 (Grand Crescent / Grand
+Tempest), 3x3 -> 5x5 (Cataclysm / Grand Shockwave), Earthshatter range 3 -> 4 (Titan's Leap) - range and area are separate.
+Earthshatter leaps along a checked straight line (never through or into collision) and lands on the impact frame; its VFX is
+anchored at the landing. VFX follow the footprint (own 3x2 / 5x5 sheets where approved, Earthshatter x 5/3 about its anchor,
+Crescent Slash on both rows); the character and weapon are never scaled.
+
+**Buffs** (`combat/Buffs`, `BuffService`): War Cry (+% Melee ATK) and Iron Will (+% DEF / MDEF), 15 SP / 120 s / 30 s, level
+values and passive duration / strength bonuses; never stacked with themselves, both at once, kept through weapon switches,
+ended by the clock. Auras (`BuffAuraLayer`): three looping pieces around the character at the approved per-stance offsets,
+following it, removed when the buff ends.
+
+**Retaliation** (`combat/Retaliation`): Sword & Shield only; a direct hit that took HP and did not kill; attacker within one
+tile; shared internal cooldown (1.5 s, 1 s with the final node); chance from the branch; counters the attacker only, no SP, no
+recursion; its own damage. With the animation lock free it is a Sword & Shield basic-attack swing landing on its impact frame;
+during another swing or a cast it never cuts in. Iron Fortress reduces incoming direct damage after DEF.
+
+**Controls / Auto Combat:** skills go through the existing paths (target cursor, locked target for Keyboard Only and mobile -
+ground skills take the locked monster's tile inside the skill's own cast range, hotbar slots, Auto Combat). Auto Combat keeps
+buffs up and uses weapon skills in the hotbar order.
+
+**Tests:** 634/634, typecheck, build. New `tests/vanguard.test.ts` (21 tests: assets on disk for all 57 looks, clip timing,
+VFX placement / timing / footprint art, class base and levels, 64 nodes and totals, allocation rules, repair of tampered data,
+window layout, skill tables Lv.1-5 and the Lv.5 build table, areas, leap, buffs, auras for 16 stances, Retaliation, save /
+load, fixture isolation, wiring). Updated: skill-id lists, level-cap table, a few wiring patterns.
+
+**Verified in the dev server** (code-made test characters; game stepped at 16 ms frames where timing matters):
+- Male Mohawk Silver Lv.50, Greatsword: basic attack 8 frames, hit at frame 5 (29); Cleaving Strike Lv.5 149 at frame 5, VFX
+  from frame 4, 8 SP, 2 s cooldown; Crescent Slash hit the 3 monsters in the band, not the one behind; Earthshatter: airborne
+  from frame 3, landed and hit on frame 6, 3x3 around the landing, VFX fixed at the slam point; refused out of range and
+  through a blocked line with nothing paid; Cataclysm 5x5 with the VFX at x 1.667, Titan's Leap 4 tiles.
+- Sword & Shield: basic attack, Shield Bash (113, VFX on frame 5), Sword Tempest 3x1 then 3x2 with its own sheet, Shield
+  Shockwave 5x5 (10 frames, hit on frame 6, own 5x5 sheets); Greatsword skills refused.
+- War Cry / Iron Will: ATK 30.3 > 37.8, DEF 15 > 19.5, 3 + 3 aura sprites layered behind / under / over the character,
+  following a walk, kept through a weapon switch, not doubled on re-cast, gone on expiry.
+- Retaliation: counter swing landing on frame 5, cooldown respected, no clip change during Shield Bash, none with the
+  Greatsword, none on the lethal hit.
+- Auto Combat 2 x 60 s (female Ponytail Red): 13 and 20 kills, every swing complete, no step during a swing.
+- Passive Tree and Skill windows on desktop and at 740x360 mobile (touch skills on the locked target, buff aura).
+- Not checked by eye: every hairstyle / colour in the game (covered by file and registry tests), audio, real phones.
+
+**Balance warning:** measured against a real Lv.10 Drifter the Vanguard's offence is about +34 %, but survivability about
+4.5x (480 vs 110 HP, DEF 15 vs 8) - far above "slightly stronger". Values are the design's and provisional; see `docs/vanguard.md`.
+
+## Gold Warp Portal - SE / SW art replaces the portal sprites (2026-11-28)
+
+- **Art** (supplied pack `Xenoblight_Gold_Warp_Portal_SE_SW_64px.zip`, copied unchanged - renamed only - into `public/assets/world/portal/gold/`; `import.json` holds each file's SHA-256): per facing a loop sheet (8 x 64x64, 512x64) and a summon sheet (12 x 64x64, 768x64) plus the pack's `portal_animation.json`. Binary alpha, transparent background; SW is the exact mirror of SE (checked pixel by pixel). No art was generated or edited.
+- **Metadata is the source** (`world/Portals.ts` reads the two JSON files): 64 px cells, ground anchor SE (31, 58) / SW (32, 58), loop 8 x 100 ms, summon 12 frames (90 / 75 x5 / 105 / 70 x3 / 85 / 105 ms), "after the summon: the loop".
+- **Both facings registered**: `PORTAL_ART.SE` / `PORTAL_ART.SW` (`PortalArt` with its `summon` clip), `portalSheets(art)` for loading, and `portalFacingAcross('rows' | 'columns')` - a gate stands across its way: a way along the rows (one column) = SW, along the columns = SE. Every `PortalDefinition` now has a `facing` and takes its art from it; a new portal only states its facing.
+- **Placements**: both existing portals stand on a north-south road (the Ashen gate road, column 14; Dawnkeep's gate road, column 47) - both use SW. Tiles, destinations, the 28 px visual offset, the step-on trigger, collision (none) and the warp rules are untouched.
+- **Drawing** (`world/PortalEntity.ts`): the art's own ground anchor on the drawn spot (origin = anchor / 64, whole pixels, scale 1, never flipped - each facing has its own sheet); depth from its ground spot as before; the quest arrow sits just above the cell. An open portal loops; a portal opened in front of the player (LOCKED > UNLOCKED on that map) plays the summon clip once, then the loop - never on a map load.
+- **Frame timing fix found here**: Phaser shows a frame with a `duration` for exactly that long (`frame.duration || msPerFrame`), not for msPerFrame + duration - so each frame is given its exact time. (The older player VFX code - impact, red stab, heal - builds its frames as "base + extra" and is therefore shown faster than its metadata says; not changed in this task.)
+- The old blue portal sheets (`portal_loop_64x12.png`, `dawnkeep_gate_portal_64.png`) are no longer referenced; the files were left in place.
+
+**Tests:** 638/638, typecheck, build. New `tests/goldPortal.test.ts` (sheet sizes, frame counts and times against the pack metadata, anchors, binary alpha, byte-identical copies, SW = mirror of SE, facing rule, unchanged placements, wiring). Updated: the two tests that named the old 12-frame sheet.
+
+**Verified in the dev server:** Ashen gate portal: hidden while locked; unlocked in front of the player it played the 12 summon frames at 90 / 75 ... / 105 ms and then looped 8 x 100 ms; sprite at (4380, 448) = its ground point, origin (32, 58), scale 1; the player is drawn behind it from the north side and in front of it from the south. Dawnkeep exit portal: SW loop on its ground point outside the gate, no arrow. Walking onto it warped to Ashen Crossroads at the usual arrival point. No console errors. Not checked: mobile view (the portal code has no platform branch).
+
+## Vanguard Instructor - the class-change NPC in Dawnkeep (2026-11-28)
+
+- **NPC** `vanguard_instructor` ("Vanguard Instructor" - a working name, none was given): Dawnkeep, tile (47, 51) - beside the fountain (footprint cols 46-48, rows 47-49), two tiles in front of its near-left side, as in the placement reference; facing SE (out over the plaza). Open ground on the generated map and on the saved (played) map; NPCs do not block.
+- **Art**: the supplied 64 x 64 picture used as it is (`public/assets/npcs/vanguard_instructor/VanguardInstructor.png`, source copy in `art-source/npcs/vanguard_instructor/`; meta `src/npcs/art/vanguard_instructor.json`: one frame, feet anchor (30, 57), head row 8). No idle animation: `IdleCycle` now simply stands when an NPC has no play frames.
+- **Class change rules** (`src/classes/ClassChange.ts`, pure): `CLASS_CHANGES` = Drifter -> Vanguard at Lv.10; `checkClassChange` ('ok' / 'class' / 'level' / 'look'), `changeClass`. The change keeps level, EXP, status points, inventory, equipment, skills, quests and gold, and switches: class id (Vanguard Base Status, ASPD, level cap 50 - EXP counts again), outfit (same gender / hair / colour; every creatable look has Vanguard art), passive tree (Vanguard tree active with its 10 one-time points, +1 per level; the Drifter tree stays saved; no first-point tutorial again). Nothing is given: no weapon, no skill.
+- **Talk** (`src/dialogue/ClassChangeTalks.ts`, data): greeting "สวัสดี มีอะไรให้ข้าช่วย" with two answers - "ข้าอยากเป็น Vanguard" -> "ได้สิ เจ้าได้เป็น Vanguard แล้ว" -> end -> class changed; "วันนี้ท้องฟ้าสวยดี" -> "ข้าไม่เห็นว่ามันจะสวยตรงไหน" -> end. Thai as written, English added. The Vanguard answer is only offered to a player who may change now (a Lv.10 Drifter); anyone else (already a Vanguard, a lower level) gets the greeting with the sky answer only. A longer class-change story later swaps the dialogue ids / adds answers in this file.
+- **Scene** (`GameScene.classChangeTalk` / `reenterMap`): the NPC is always talkable; when the accepting reply ends the class is changed and the map is entered again on the same spot, so the Vanguard art, combat set, HUD and windows are rebuilt from the character.
+- **Known gap (unchanged scope)**: there is still no Vanguard weapon item and no skill scroll, so a converted Vanguard has no Greatsword / Sword & Shield and none of its 8 skills; the Drifter's dagger stays equipped.
+
+**Tests:** 646/646, typecheck, build. New `tests/classChange.test.ts` (rule, every look, what is kept / switched, Save / Load, placement against the fountain, art, talk data and texts, wiring). Updated: `npc.test` (the one-frame sheet), `vanguard.test` (the "no class change" line), `gatePortal.test` (talkable NPCs).
+
+**Verified in the dev server:** a Lv.10 Drifter in Dawnkeep: the NPC stands by the fountain's left corner as in the reference; click -> greeting with both answers; the sky answer -> its reply -> closed, still a Drifter; the Vanguard answer -> its reply -> the map reloads on the same tile as a Vanguard (outfit, HP 480 / SP 75, EXP bar instead of MAX LEVEL, Vanguard tree active); talking again shows only the sky answer. No console errors. Not checked: mobile view (no platform branch in this code).
+
+## Golden Warp Portal 64 x 128 - replaces the 64 x 64 gold portal (2026-11-28)
+
+Supersedes the "Gold Warp Portal - SE / SW art" section above: same portal system, new art.
+
+- **Art** (supplied pack `Xenoblight_Golden_Warp_Portal_SE_SW_64x128.zip`, the four sprite sheets and `portal_animation.json` copied unchanged - sheets renamed only - into `public/assets/world/portal/golden/`; `import.json` holds each file's SHA-256): per facing a loop sheet (12 x 64x128, 768x128) and an opening sheet (14 x 64x128, 896x128). Binary alpha, transparent background, frames left to right; SW is the exact mirror of SE; the opening's last frame is the loop's first. No art was generated or edited. The pack's single frames, GIF / WebP previews were not imported (the sheets hold the same frames, checked).
+- **Metadata is the source** (`world/Portals.ts` reads `portal_animation.json`): cell 64 x 128, ground anchor SE (30, 118) / SW (33, 118), loop 12 x 90 ms, opening 14 frames (75 / 65 x5 / 75 / 100 / 75 / 70 / 70 / 65 / 65 / 90 ms), "opens into loop".
+- **Code**: `PortalArt` now has `width` / `height` instead of the square `size` (`portalSheets`, `PortalEntity` origin = anchor / cell, GameScene's spritesheet load); `PORTAL_ART.SE` / `.SW` are both registered as before, the opening clip is the existing `summon` clip. Nothing else in the portal system changed.
+- **Placements unchanged**: both portals stand across a north-south road - SW (`portalFacingAcross('rows')`). Tiles, destinations, the 28 px visual offset, the step-on trigger, collision (none), depth by the ground spot and the warp rules are untouched.
+- The 64 x 64 gold sheets (`public/assets/world/portal/gold/`) are no longer referenced; the files were left in place.
+
+**Tests:** 646/646, typecheck, build. `tests/goldPortal.test.ts` rewritten for the new pack (sheet sizes, frame counts and times against the pack metadata, anchors on the gate's base, binary alpha, byte-identical copies, SW = mirror of SE, opening ends on the loop's first frame, placements, wiring); `gatePortal.test` / `dawnkeep.test` sheet sizes updated.
+
+**Verified in the dev server:** Dawnkeep exit portal: 64 x 128 at scale 1, origin (33, 118), on its ground point outside the gate, loop frames 0-11 at 90 ms each, seamless; the player north of it sorts behind it; stepping on it warped to Ashen Crossroads. Ashen gate portal: hidden while locked; unlocked in front of the player it played the 14 opening frames at the metadata times, then the loop; the quest arrow sits above the gate. No console errors. Not checked: mobile view (no platform branch in the portal code); no SE placement exists yet, so the SE sheets were checked by tests only.
+
+**Facing changed to SE (2026-11-28, on request):** both portals now use the SE sheets. The rule was turned round - `portalFacingAcross('rows')` = SE (a gate across a way that runs along the rows), `'columns'` = SW - so the two placements and any future one follow it. Positions, destinations, triggers and warp rules are unchanged. Tests updated (`goldPortal.test`, `dawnkeep.test`).
+
+## Skill targeting and AoE preview - Mouse + Keyboard, Keyboard Only, mobile (2026-11-29)
+
+One targeting system for every control scheme; only a ground-targeted skill is ever aimed.
+
+- **Targeting types** (`skills/SkillTargeting.ts`, data-driven from a skill's `targeting`): `single_target` (Cleaving Strike, Shield Bash, Power Thrust), `instant_directional_aoe` (Crescent Slash, Sword Tempest), `ground_targeted` (Earthshatter), `instant_self_aoe` (Shield Shockwave), `self_buff` (War Cry, Iron Will, Heal). `castFlow(type, 'pointer' | 'lock')` says what a press does; a new class's skill only states its `targeting`.
+- **Mouse + Keyboard**: single target - the skill cursor, a click on a monster casts (walks into weapon reach, as before). Directional AoE - at once on the hotkey: turned to the monster being fought, else in the facing the character has; no target, no click, no walking. Ground-targeted - aiming mode: the cast range outline around the character and the footprint under the cursor (a monster under it: its tile), live; left click on a valid tile casts, an invalid one (out of range / blocked) is shown grey and refused with the usual notice; right click or Esc cancels. Self AoE and buffs - at once.
+- **Keyboard Only**: the existing 8-tile target lock is unchanged and stays separate from every range. Single target - the locked monster. Directional - at once, turned to the locked monster (any distance), or the current facing without one. Ground-targeted - the locked monster's tile, refused beyond the skill's own range (Earthshatter 3 tiles, 4 with Titan's Leap). Self AoE / buffs - at once. No mouse needed.
+- **Mobile**: a ground-targeted skill's button is held to aim - the range outline and the footprint appear, dragging moves the destination (the drag radius, 58 px, reaches the edge of the cast range in the drag's screen direction; always a tile inside the range), letting go casts there. A cancel area (a round X, up-left of the wheel, clear of AUTO and the minimap) appears while aiming: it turns red under the finger, the footprint turns grey, and lifting there casts nothing. A plain tap (no drag) casts on the locked monster's tile, as on Keyboard Only. The joystick and the aiming finger are independent pointers. Every other skill is a single tap.
+- **Preview look** (`combat/AoePreview.ts` `AOE_PREVIEW`, drawn by `combat/vfx/AoePreviewLayer.ts`): affected tiles as faint red blocks (fill 12 %, a 1 px red edge at 42 %, each tile edge once), exactly on the 64 x 32 tile grid, on the ground layer (above terrain, below characters / monsters / objects). The cast range is a thin pale unfilled outline - never red. No circles on tiles, no glow. Single-target skills and buffs show nothing.
+- **Wind-up flash**: every area cast shows its tiles from the moment its swing starts until its impact frame (then a 140 ms fade) - no key press, no added delay; approved clips, impact frames and VFX timing are untouched.
+- **One footprint calculation**: `skillFootprintTiles(shape, skillArea(def, mods), ...)` gives the tiles; the aim preview shows them, the cast flashes them, and the impact frame damages the monsters standing on them (`CombatSystem` keeps the tiles of the swing it started; `targetsIn`). VFX scale and Auto Combat's "in my area" use the same `skillArea`. Dynamic: Crescent Slash / Sword Tempest 3x1 -> 3x2, Earthshatter / Shield Shockwave 3x3 -> 5x5, Earthshatter range 3 -> 4 (range never changes the footprint).
+  - **Behaviour change**: area damage is now by tile (a monster is hit when its tile is in the footprint, measured from the caster's tile) instead of a continuous band / square around the caster's exact position - this is what makes preview and damage identical.
+- **Validation**: range, weapon, SP, cooldown, collision (a leap never crosses or lands in blocked terrain) and the animation lock are the cast's own checks; `skillUsable` refuses before aiming starts; a refused or cancelled cast pays nothing. Aiming and previews end on cast, cancel, death, an open window / conversation, a control scheme change and a map change.
+- **Auto Combat**: unchanged commands, never enters aiming; its directional casts still go for the monster first (`approach`).
+
+**Tests:** 656/656, typecheck, build. New `tests/skillTargeting.test.ts` (types, cast flows, locked casts and ranges, exact tiles per shape and upgrade, one-calculation wiring, preview style, ground-aim validity, drag aiming, cancel area, scene wiring). Updated: `controlScheme.test`, `mobileTouch.test`, `vanguard.test` (the lines that named the old code).
+
+**Verified in the dev server** (Vanguard test character, Ashen Crossroads):
+- Mouse + Keyboard: Crescent Slash at once with 3 tiles flashed in front; Earthshatter aiming (range outline, footprint following the cursor, grey on a blocked / out-of-range tile, click refused there), a valid click cast it (SP paid, leap, the monster on the footprint died); Esc and right click cancelled with no SP / cooldown; Cleaving Strike entered target pick with no preview; Shield Shockwave 3x3 and Sword Tempest 3x1 at once, 5x5 and 3x2 with the upgrade nodes; War Cry / Iron Will at once.
+- Keyboard Only: switching scheme while aiming cleared the aim; Earthshatter refused at 3.45 tiles (no SP), cast on the locked monster's tile at 2.4; Crescent Slash turned to the locked monster 3 tiles away without moving; Cleaving Strike went for the locked monster and paid when its swing started.
+- Mobile (`?mobile=1`, pointer events simulated on the touch controls): hold showed range + footprint while the joystick kept walking; drag moved the destination; release cast there; release over the cancel area cast nothing (no SP, no cooldown); a tap cast on the locked monster's tile; Crescent Slash, War Cry, Cleaving Strike were single taps.
+- Not checked: real multi-touch on a phone; Auto Combat in the browser (covered by tests only); the Arena of Valor reference image was not attached to the request, so the mobile interaction follows the written description.
+
+## Vanguard starter weapons - given with the class change (2026-11-29)
+
+- **Items** (`items/ItemCatalog.ts`, names / descriptions in th + en): `vanguard_wood_sword_shield` "ดาบและโล่ไม้" / "Wooden Sword and Shield" - weapon, type `sword_shield`, Lv 10, ATK +5, DEF +5; `vanguard_iron_greatsword` "ดาบใหญ่เหล็ก" / "Iron Greatsword" - weapon, type `greatsword`, Lv 10, ATK +10. Not stackable. They are the first real Vanguard weapons: with one in hand the class's weapon skills, base ASPD and combat art of that weapon apply.
+- **Icons** (`public/assets/items/weapons/`, 32 x 32, loaded by the generic item icon loader): `iron_greatsword_icon_32x32.png` - the uploaded greatsword picture (32 x 35, already transparent), its three empty bottom rows cropped, pixels unchanged; `wood_sword_shield_icon_32x32.png` - the uploaded sword-and-shield picture (on white): the 423 pure-white background pixels connected to the border made transparent, the art untouched. Binary alpha, no resampling. **Note:** the request listed "icon 1" for the Sword + Shield and "icon 2" for the Greatsword, but upload 1 shows a greatsword and upload 2 a sword with a shield - each picture was given to the item it shows.
+- **Class-change reward** (`classes/ClassChange.ts`): the Drifter -> Vanguard rule has `rewards`; `changeClass` puts one of each straight into the bag with the change - no quest, shop or claim. Once per character: a grant id per item (`class_change:vanguard:<item>`, kept in the save), so a repeated flow, a reload or a lost item never pays again. All or nothing: while the bag has no room for both, `checkClassChange` is `'bagFull'` - the Vanguard answer is still offered, choosing it shows the "bag full" notice before the NPC agrees, and nothing is changed or given.
+- **Fix found by the tests**: a weapon's Physical ATK only counted as Melee ATK for daggers (`MELEE_WEAPONS`), so a greatsword's ATK would have gone to Ranged ATK - greatsword and sword_shield are melee weapons now.
+- The Drifter's worn weapon stays on after the change; the two new weapons are in the bag to be equipped by hand. Still no skill scrolls: a converted Vanguard has weapons but none of the 8 skills.
+
+**Tests:** 661/661, typecheck, build. New `tests/vanguardStarterItems.test.ts` (definitions and names, icon size / transparency / hard edges / no white left, granted with the change exactly once incl. Save / Load and a forced second change, full bag refuses everything, stats when worn and swapped, level requirement). Updated: `classChange.test`, `vanguard.test`, and the three tests listing the whole catalog.
+
+**Verified in the dev server:** a Lv.10 Drifter talked to the Vanguard Instructor and chose Vanguard: after the map reloaded both items were in bag slots 1-2 with their icons on a transparent background; the detail panel showed name, type, level and stats; equipping the Iron Greatsword gave Melee ATK +10 (30 -> 40), the Wooden Sword and Shield ATK +5 / DEF +5 with the greatsword back in the bag. No console errors. Not checked: mobile view; the full-bag case in the browser (tests only).
+
+## Vanguard Armor - third class-change reward (2026-11-29)
+
+- **Item** `vanguard_armor` "เกราะ Vanguard" / "Vanguard Armor" (`items/ItemCatalog.ts`): equipment, armor slot, Lv 10, DEF +8, not stackable; description in th + en.
+- **Icon** `public/assets/items/armor/vanguard_armor_icon_32x32.png`: the uploaded picture (33 x 32, already transparent) with its one empty right-hand column cropped - 32 x 32, pixels unchanged, binary alpha.
+- **Reward**: added to the Drifter -> Vanguard rule's `rewards` (`classes/ClassChange.ts`) after the two starter weapons - the same once-per-character grant (`class_change:vanguard:vanguard_armor`) and the same all-or-nothing rule: the change now needs three free bag slots, otherwise "bag full" and nothing changes. It goes to the bag; the old cloth armor stays worn until the player swaps it.
+
+**Tests:** 663/663, typecheck, build. `tests/vanguardStarterItems.test.ts` extended (the armor's definition, names, icon size / transparency, granted with the weapons exactly once, DEF +8 when worn, swap with the cloth armor, level requirement); catalog lists and the reward list in four other tests updated.
+
+**Verified in the dev server:** after the class change the armor was in bag slot 3 next to the two weapons, its icon on a transparent background; the detail panel showed "เกราะ Vanguard", armor, Lv 10, DEF +8; equipping it put the cloth armor back in the bag and DEF went 16 -> 23 (+8 instead of the cloth armor's +1). No console errors. Not checked: mobile view.
+
+## Vanguard Passive Tree - roomy layout, zoom and pan (2026-11-29)
+
+A visual layout and navigation upgrade of the existing Passive Tree window. Nodes, prerequisites, effects, level requirements, icons and the rules are untouched; the Drifter's 10-node tree is not moved.
+
+- **Layout** (`ui/passiveTree/PassiveTreeLayout.ts` `TREE_GRID`): the same 19 x 7 grid cells, drawn 60 px apart sideways and 54 px between rows (was 34 / 34: 1 px between frames, now 27 / 21 px clear). Branch rows of one side are 108 px apart. The tree is about 1113 x 357 px at 1x in a 682 x 271 panel - it is no longer squeezed in; the root sits on the panel's middle. Every node shows `rank/max` beside its lower right corner (clear of the icon and of the connectors); connectors are the same 1-px lines and cross no node and no rank number (tested).
+- **View** (`ui/passiveTree/PassiveTreeView.ts`, pure): zoom steps 0.5 / 1 / 1.5 / 2 / 3 (1x on open). Zooming keeps the point under the anchor in place; panning stops with a 30 px margin at the tree's edges and a tree smaller than the panel is centred, so every node stays reachable and the tree can never be lost. Offsets are whole pixels. At the half-size overview the 1-px lines and frames are drawn 2 px thick (one screen pixel) and the rank numbers are left out.
+- **Window** (`PassiveTreeWindow.ts`): the tree (lines, nodes, selection ring) is its own container over the chrome, clipped to the tree panel - only it is moved and scaled. The frame, class name, points, hint line, detail strip, unlock / reset / close buttons and the zoom buttons are fixed. Rank numbers are re-rendered at the zoom (sharp text).
+  - Desktop: wheel up = zoom in, down = out, towards the cursor (only over the tree panel); a press that moves more than 6 px pans - from empty space or from a node.
+  - Mobile: two compact + / - buttons fixed in the panel's top-left corner (they work with a mouse too) zoom on the panel's middle; a finger drag pans.
+  - A press that became a pan selects nothing (and hides the tooltip); a node takes input only while its whole frame is inside the panel, so nothing can be clicked through the header or the detail strip. The modal blocker keeps wheel and drag from the world.
+  - First open: centred on the class root at 1x; afterwards the view stays as it was left. Arrow-key selection brings the selected node into view.
+  - The help line (top-right of the panel): "wheel zoom / drag pan" on desktop, "+ / - zoom / drag pan" on mobile.
+
+**Tests:** 672/672, typecheck, build. New `tests/passiveTreeView.test.ts` (spacing between every pair of nodes, branch rows, connectors never crossing a node or a rank, zoom steps and limits, zoom-at-cursor, pan limits and reachability of every node at every zoom, first-open centring, zoom buttons, window wiring, Drifter tree unchanged). Updated: the layout test in `vanguard.test`.
+
+**Verified in the dev server** (Vanguard test character): desktop 960 x 720 - the tree opens centred on the root with clear spacing, clipped to the panel; wheel up zoomed 1x -> 1.5x at the cursor; dragging from a node and from empty space panned without selecting anything and without moving the character; clicking nodes at 1x and 1.5x selected the right node, Unlock spent the point, the - button stepped down to the 0.5x overview (whole tree visible, lines intact). Mobile landscape 960 x 480 (`?mobile=1`) - + button zoomed, a drag starting on the root panned and selected nothing, the buttons stayed in place, tapping nodes selected them, Unlock and Reset worked as before. No console errors. Not checked: a real phone's touch input (mouse-emulated here), other resolutions than these two.
+
+## Game camera zoom (75 % - 125 %) and MiniMap zoom 150 % (2026-11-29)
+
+- **Camera zoom** (`render/CameraZoom.ts`, pure): the level is a factor on the world camera's normal zoom - 100 % is the view the game always had, limits 75 % and 125 %. The camera eases to the chosen level (`approachZoom`, frame-rate independent, arrives exactly); the existing follow keeps the player in the middle and the view inside the map at every level (Phaser's own bound clamp accounts for the zoom). The level is kept for the session (a map change keeps it); it is not a saved setting.
+- **World only**: `GameScene` zooms its own camera (`baseZoom x level`). The HUD, windows and touch controls are another scene with their own cameras and are untouched. The screen vignette, which is fixed to the world camera, is drawn 1 / zoom as large so it still covers exactly the view.
+- **Desktop**: mouse wheel up = in, down = out, 5 % a notch (through exactly 100 %). Ignored while the pointer is over the HUD or a window, or while a window blocks the world - the Passive Tree and the Inventory keep the wheel for themselves.
+- **Mobile**: two fingers on the WORLD pinch. Reversed from the usual pinch, as specified: fingers apart = zoom OUT, fingers together = zoom IN. Fingers on the joystick, a skill button (incl. hold-to-aim) or any HUD control are never part of a pinch. The second finger orders nothing, and the walk / attack / talk the first finger's tap ordered is taken back when the pinch starts. A third finger is ignored; the pinch ends when a finger lifts.
+- World input was already read through the camera (`pointer.positionToCamera`), so clicks, targeting, skill aiming and the AoE preview are right at any zoom.
+- **MiniMap** (`ui/hud/MinimapZoom.ts`): `MINIMAP_ZOOM` 2.5 -> 3.75 (150 %): a tile is 7.5 x 3.75 px, about 13 tiles across instead of 19. The frame keeps its size; the map is baked at the new scale (not stretched) and the player / monster markers use the same projection, so positions stay exact; still centred on the player and independent of the camera zoom. (The minimap has player and monster markers only - there were no NPC or portal markers to preserve.)
+
+**Tests:** 681/681, typecheck, build. New `tests/cameraZoom.test.ts` (range, wheel steps, reversed pinch, the pinch gesture, smooth easing, session level, the player centred and the view inside the map at 75 / 100 / 125 %, scene wiring, minimap zoom). Updated: one line each in `mobileTouch.test` (vignette) and `uiScale.test` (the world camera's zoom is its own).
+
+**Verified in the dev server:** desktop 960 x 720 - wheel down to 75 %, up to 125 %, stopping at both limits; the player stayed in the middle (camera midpoint = player, 24 px above the feet as before), HUD and hotbar unchanged; at 75 % a click on a monster targeted that monster; at 75 % and 125 % the Earthshatter aim footprint sat on the tile under the cursor (at 125 % exactly the expected tile); wheel over the open Inventory and over the open Passive Tree left the camera alone (the tree zoomed itself). Mobile landscape 960 x 480 (`?mobile=1`, fingers simulated on the real pointer objects) - one finger ordered a walk, the second started a pinch and the walk was dropped; apart 100 -> 125 px gave 80 %, together gave 125 %, far apart stopped at 75 %; a finger on the joystick or a skill button plus one on the world did not pinch; touch controls kept their size. MiniMap shows the closer view with the player marker in place. No console errors. Not checked: a real phone's touch screen; the minimap against every map (Ashen Crossroads only).
+
+## Vanguard shared cast animations - integration report (2026-11-29)
+
+**Exported from the Sprite Forge (read only; nothing written there, no asset regenerated):**
+
+| Game clip | Forge animation | Weapon | Frames | Cast frame | Genders approved |
+|---|---|---|---|---|---|
+| `greatsword_cast` | `war_cry` (the War Cry stomp) | Greatsword | 8 x 100 ms, no loop | 5 | male |
+| `sword_shield_cast` | `sword_shield_cast` (sword-to-shield tap) | Sword & Shield | 8 x 100 ms, no loop | 5 | male |
+
+- 52 new sheets: `public/assets/characters/male/vanguard/<look>/combat/{greatsword_cast,sword_shield_cast}.png` for all 26 male looks (Bald + 5 hairstyles x 5 colours), each 512 x 256 (8 frames x rows SE SW NE NW), assembled 1:1 from the 208 registered records (latest revision, SHA-256 checked against the manifest). The 930 files already exported were re-checked byte / pixel identical; the 14 combat animations in the export are unchanged.
+- `src/assets/vanguardAssets.generated.json`: new `casts` (frame count, frame time, loop, cast frame, rows, approved genders - all from the forge metadata) and `missingCasts`; `source.manifestRecords` 4106 -> 4314.
+- `tools/export-vanguard.mjs` exports a cast set for every gender whose set is approved and reports the others.
+
+**MISSING APPROVED ASSETS (reported by the export, nothing was invented):**
+- **Female Vanguard `greatsword_cast` (forge `war_cry`)** - no approved animation metadata, 0 records in the manifest.
+- **Female Vanguard `sword_shield_cast`** - no approved animation metadata, 0 records in the manifest.
+- Effect: a female Vanguard casts War Cry / Iron Will with no clip - at once, as before. When the female sets are approved in the Sprite Forge, re-running `node tools/export-vanguard.mjs <forge> .` adds them; no code change is needed (the game reads `genders` from the export).
+
+**Game integration:**
+- Registry (`characters/combat/VanguardCombatArt.ts`): `VANGUARD_CASTS`, `vanguardCastFor(weapon, gender)` (Greatsword -> `greatsword_cast`, Sword & Shield -> `sword_shield_cast`; null with no Vanguard weapon in hand or no approved set), `vanguardCastMs`, `vanguardCastFrameMs`. The loader (`PlayerCombatAssets.vanguardSheets`) registers the cast sheets and their four per-facing animations with the 14 others; hairstyle and colour only choose the sheet.
+- Animator (`VanguardCombatAnimator`): action `cast` plays the named shared clip when the look has its sheet; a hit reaction never cuts it; it returns to the weapon's combat idle. Same canvas root (32, 57) and body scale as every combat clip - F1 and F8 are the weapon's stance pixel for pixel, so nothing pops.
+- Casting (`CombatSystem.castBuff` / `processQueuedBuff`): War Cry and Iron Will both use the clip of the weapon in hand. The cast waits for a swing in progress (the global animation lock), pays SP / starts the cooldown when its clip starts, holds the character in the lock for the whole clip (800 ms), and applies the buff on the cast frame (400 ms) on the combat clock. The aura follows the buff (`BuffService` change -> `BuffAuraLayer.sync`), so it appears on the cast frame as well. Death drops a cast in progress with the swing.
+- Buff skills carry no clip of their own: any future cast skill that goes through `castBuff` (or `vanguardCastFor`) reuses the weapon's shared clip unless it is given a dedicated one. Manual play and Auto Combat use the same call. Attack and skill clips, skill numbers and balance are untouched.
+
+**Tests:** 687/687, typecheck, build. New `tests/vanguardCast.test.ts` (timing and cast frame from the export, weapon / gender selection, every sheet on disk with binary alpha, exact mirrors and F1 = F8 = the stance, coverage and the reported missing sets, casting wiring, exporter). Updated two lines in `vanguard.test` (manifest count, death cleanup).
+
+**Verified in the dev server** (frame-stepped on the game clock):
+- Assets: both cast textures and their SE / SW / NE / NW animations registered for the tested looks (male spike red, male side-swept silver).
+- Greatsword: War Cry and Iron Will each played `greatsword_cast` frames 1-8 at 100 ms; buff active from frame 5 (400 ms); aura pieces appeared on the same frame; lock released at 800 ms; SP 15 paid; the character did not move.
+- Sword & Shield: the same with `sword_shield_cast`.
+- Cast pressed during a basic attack: queued, nothing paid; the cast clip started and SP was paid when the swing ended.
+- Auto Combat: cast War Cry, then Iron Will, each with the clip and the buff on frame 5, then went on fighting.
+- Female Vanguard (bob black): no cast sheets loaded; War Cry applied at once with no lock - the fallback.
+- Hair alignment: checked on screen for one look mid-cast; pixel-exact stance frames for all 26 looks by test. No game console errors. Not checked: mobile view (no platform branch in this code).
+
+## Ashen zone BGM - shared by the Ashen map category (2026-11-29)
+
+- **Track** `ashen_zone`: master kept at `art-source/audio/bgm/AshenZoneBGM.wav` (byte-identical to the supplied file, 48 kHz 16-bit stereo, 189.68 s; not shipped); runtime files `public/assets/audio/bgm/ashen_zone.ogg` (OGG Vorbis q6, 3.74 MB) and `ashen_zone.m4a` (AAC 192k, 4.40 MB - only for browsers without OGG Vorbis, e.g. older iOS Safari). Encoded with `node tools/encode-bgm.mjs ashen_zone` (new: track names on the command line encode only those tracks) and the ffmpeg n7.1.1 used for the other tracks; `main_menu` and `dawnkeep` files are untouched (SHA-256 checked before / after). No lead-in is cut for this master (it starts on the music); 5 ms / 20 ms edge fades as for the others.
+- **Map category**: `MapManifest.category` in `world/loading/MapRegistry.ts` (`MAP_CATEGORIES` = `ashen`; Ashen Crossroads has it) and `CATEGORY_BGM` in `audio/BgmRules.ts` (`ashen` -> `ashen_zone`). `bgmForMap`: a map's own track (`MAP_BGM`, Dawnkeep) first, else its category's, else silence. A future Ashen map only states `category: 'ashen'` in the registry.
+- **Behaviour** (the existing director, unchanged): maps that share a track ask for the track that already plays, so it goes on without a restart or a fade; entering / leaving the category uses the usual 1 s fade out, then fade in; one voice only; sample-exact Web Audio loop; Master Volume, Music Volume and Mute act on the same gain stages as before.
+
+**Tests:** 689/689, typecheck, build. `tests/bgm.test.ts`: two new tests (category registration and a future Ashen map; one voice across Ashen maps, fades when the category is left / entered / re-entered mid-fade) and the lines that called Ashen Crossroads a silent map updated.
+
+**Verified in the dev server** (audio context running): menu -> Ashen Crossroads faded the menu track out and `ashen_zone` in (1 voice, duration 189.68 s); entering an Ashen map again kept the same voice playing on (no start / stop, position continued); Ashen -> Dawnkeep and back faded out / in with one voice at every moment; Music Volume 30 %, Master 50 % and Mute changed the gains while the track kept playing, and restoring them worked; the decoded OGG is 189.68 s with first / last samples at about zero (no click at the loop). Not checked: listening by ear, a real iOS device (the .m4a fallback path), and playing through a full 3-minute loop point in real time.
+
+## Sound effects - 30 supplied sounds integrated (2026-11-29)
+
+**Count:** the request says 29; the pack (and the request's own list) holds **30** files - all 30 are imported.
+
+**Assets.** Sources kept unchanged in `art-source/audio/sfx/source/` (original Thai names). `tools/import-sfx.mjs` copies each file byte for byte to `public/assets/audio/sfx/<id>.mp3` (English ids; MP3 plays on desktop and mobile browsers, so nothing is re-encoded and no quality is lost; 0.9 MB in all) and writes measurements to `src/audio/sfxAssets.generated.json` (length, onset, loudest moment, audible end, peak). Mapping table: `art-source/audio/sfx/README.md`.
+
+**New setting: SFX Volume.** The project had Master Volume, Music Volume and Mute only - there was no SFX Volume to reuse, so it was added (`AudioLevels.sfx`, default 80 %, steps of 10, saved with the other settings; a fourth sound row in Settings, th / en). Older saved settings get the default.
+
+**Player** (`src/audio/Sfx.ts`): voice -> SFX channel (SFX Volume) -> limiter -> the same master stage as the music (Master Volume, Mute). Independent of the music channel. All 30 sounds are decoded at start; nothing plays (or is queued) before the browser allows sound. Only the audible part of a file is played (lead-in and tail silence skipped).
+
+**Rules** (`src/audio/SfxRules.ts`, pure, data-driven):
+- Level: each sound's gain brings its peak to about 0.55 (supplied peaks range 0.13 - 1.0; boost at most x2.5), plus the limiter - no clipping.
+- Distance (monsters, NPCs): full within 3 tiles, fading (squared) to silence at 13 tiles; the player's own sounds are never attenuated.
+- Polyphony: per-sound voice limits (default 3; the player's voice, heal, stomp 1), a repeat guard per source (default 60 ms; hit voice 350 ms), 16 voices in total. A dropped play is never queued.
+- Sync: `sfxCue(id, 'peak' | 'onset', msUntilEvent)` - impact sounds are started early by their own lead-in so their loudest moment lands on the animation's frame (trimmed when a fast swing leaves less time); cries and effects start on the event. Animation timing is never changed.
+
+**Sound events (mapping and synchronisation):**
+
+| Event | Sound | When |
+| --- | --- | --- |
+| Monster attack / hit / death (Void Mite, Dark Avian, Mutant Wolf, Mutant Boar) | `monster_<x>_attack` / `_hit` / `_death` | first frame of its attack animation / when damaged and alive (a miss is silent) / once in `die()` |
+| Unarmed Punch, dagger, Greatsword, Sword & Shield basic attack | `attack_unarmed` / `attack_dagger` / `attack_greatsword` / `attack_sword_shield` | by the clip of the weapon in hand; the sound's peak on the clip's hit frame (scaled with ASPD like the hit) |
+| Retaliation counter | `attack_sword_shield` | only when the counter's swing animation plays; peak on its impact frame |
+| Player hit reaction | `hit_male` / `hit_female` | when damage is really taken (not on a miss) |
+| Power Thrust | `skill_power_thrust` | replaces the basic sound of that swing; peak on the hit frame |
+| Self Heal | `heal` (shared `HEAL_SFX`) | when the heal skill is cast - never potions or regeneration |
+| Cleaving Strike, Crescent Slash, Earthshatter, Shield Bash, Sword Tempest | `skill_<name>` | peak on the clip's approved impact frame (400 ms; Earthshatter 550 ms) |
+| Shield Shockwave | `skill_shield_shockwave_slam` + `skill_shield_shockwave_lightning` | slam: peak on the impact frame (500 ms); lightning: when the VFX layer starts (frame 6) - two separate events |
+| War Cry / Iron Will (and any future skill using the shared cast clips) | `cast_stomp` (Greatsword) / `shield_tap` (Sword & Shield) | peak on the cast clip's cast frame (frame 5, 400 ms), once per cast; a character without an approved cast clip (female Vanguard for now) gets the sound at the moment the buff goes off |
+| Jack / Sonny shield taps | `shield_tap` | Jack frames 4 and 9, Sonny frames 3 and 8 (the contact flash in their art): twice per idle sequence |
+| Party buff | `party_buff` | registered, reserved - nothing plays it |
+
+Combat sounds wait on the combat clock with the swing's other effects, so a swing dropped before its sound moment (death) takes the sound with it; a refused or unpaid cast never reaches a sound.
+
+**Tests:** 699/699, typecheck, build. New `tests/sfx.test.ts` (10 tests: assets byte-identical to the sources, levels, every mapping against the supplied file names, sync maths against the approved impact / cast frames, NPC contact frames checked against the art and a simulated idle sequence, distance, polyphony, wiring). `tests/bgm.test.ts` updated for the SFX Volume setting.
+
+**Verified in the dev server** (sound unlocked, play log read from the SFX player):
+- Monsters: Void Mite, Mutant Wolf, Dark Avian, Mutant Boar each logged their attack, hit and death sound in a real fight; one death sound per death.
+- Basic attacks: unarmed, dagger, Greatsword, Sword & Shield - the right sound per weapon, its peak within about one frame of the hit (e.g. dagger: started 139 ms into the swing from 414 ms of the file, peak at ~309 ms; hit at ~311 ms).
+- Hit reaction: `hit_male` on a male character, `hit_female` on a female one.
+- Drifter: Power Thrust played its own sound instead of the dagger's; Self Heal played `heal`.
+- Vanguard: Cleaving Strike, Crescent Slash, Earthshatter, Shield Bash, Sword Tempest each on its impact frame; Shield Shockwave logged the slam (peak ~508 ms) and the lightning (~521 ms, VFX start) separately.
+- Casts (male): War Cry and Iron Will with the Greatsword -> `cast_stomp` at ~410 ms; with Sword & Shield -> `shield_tap` (peak ~417 ms); once per cast. A cast on cooldown made no sound. Female (no cast clip): the weapon's cast sound with the buff.
+- NPCs: over two idle sequences Jack and Sonny each tapped exactly twice per sequence, each tap as its contact frame appeared (8 taps, no others).
+- Distance: the same monster sound at 1 / 6 / 10 / 14 tiles played at gain 0.89 / 0.42 / 0.08 / not at all.
+- Levels: SFX Volume 30 % and 100 % changed only the SFX channel, Music Volume only the music; Mute silenced the master stage; all restored. Eight different sounds played together; duplicates of one were dropped; the BGM kept its single voice.
+- Not checked: listening by ear (levels and timing are measured, not auditioned); Auto Combat and the Keyboard Only / mobile controls in the browser (they call the same combat functions - covered by tests only); a real phone.
+
+## Female Vanguard cast animations - export (2026-11-29, user: "Export to Game Project")
+
+- The female shared cast clips approved in the Sprite Forge (War Cry stomp -> `greatsword_cast`, sword-to-shield tap -> `sword_shield_cast`; 8 x 100 ms, cast frame 5, the same timing as the male clips) are exported for all 31 female Vanguard looks (bald + 6 hairstyles x 5 colours): 62 new sheets `public/assets/characters/female/vanguard/<look>/combat/{greatsword_cast,sword_shield_cast}.png`, rows SE SW NE NW, assembled 1:1 from the approved per-direction assets (SHA-256 checked). The 982 files already in the game were checked pixel-identical and left as they were.
+- `src/assets/vanguardAssets.generated.json` re-generated: `casts.*.genders` = male + female, `missingCasts` empty, manifest records 4562; animations, variants and VFX unchanged.
+- `tools/export-vanguard.mjs`: the cast metadata lookup also accepts the female file name (`female_bald_none_vanguard_war_cry_metadata.json`; the male one is `..._greatsword_war_cry_...`). No game code change: the cast wiring already plays a clip for every gender listed in `genders`, so a female Vanguard now casts War Cry / Iron Will with the clip of the weapon in hand.
+- Tests updated to the export: `tests/vanguardCast.test.ts` (every creatable male and female look has both cast clips, nothing reported missing, manifest count per gender's looks), `tests/vanguard.test.ts` (manifest 4562). `npm test` 699/699, `tsc --noEmit` clean. Not committed, not pushed.
+
+## Ashen environment set; Ashen Crossroads rebuilt with it (2026-11-29)
+
+Awaiting review. Not committed, not deployed. Review screenshots: `review/ashen/`.
+
+- **The set** (`src/world/objects/AshenSet.ts`, 132 assets `ashen_*` in `environmentAssets.json`, files in
+  `public/assets/environment/ashen/`, source and build in `art-source/environment/ashen/`): generated with PixelLab
+  (39 calls, 420 generations), one 42-colour palette, one style anchor, dim directionless light so every object can
+  be mirrored. Nothing is scaled: every sprite is drawn at the size it was made for the 64 x 32 tile grid.
+  Families: walk-in houses (4), sealed ruins (2), landmarks (monument, bell tower, 4 shrines), wall pieces (4 low,
+  3 mid + a stub, 4 tall), arches (3), gate piers / tower stumps (6), dead trees (4), burnt trees (4), rocks (6),
+  rubble (5), beams (4), rubble mounds (4), supplies (8), furniture (8), carts (4), fences (6), signposts (6),
+  graves (8), braziers (4), pillars (4), statues (4), fallen columns (4), wells (4), ashland decor (12).
+- **Walk-in ruins** - `ashen_house_stone`, `ashen_house_timber`, `ashen_house_hall` (4 x 4) and `ashen_house_small`
+  (3 x 3): a floor to stand on, breaches in the front walls as doorways (never blocked), one collision box per wall
+  segment, depth layers for the two back walls and for every front wall segment. `ashen_ruin_collapsed` and
+  `ashen_ruin_hall` are sealed. One small engine addition for them: an asset layer may be a slice stored elsewhere
+  in the image (`at`), so a house's front walls are drawn a second time in front of whoever stands inside.
+- **Ashen Crossroads** (`src/world/maps/AshenCrossroads.ts`): every prop is a member of the set on the tile the old
+  one stood on (same collision), the 19 house structures are 10 walk-in houses, 6 sealed ruins, one house fallen to
+  heaps and two walled yards, and the 13 wall runs are wall pieces on the same tile edges with the same gaps. Added:
+  signposts where roads meet, two dry wells, burnt trees, flat ground clutter. Ground, roads, zones, spawn, NPCs,
+  monsters and portals are unchanged. Roland stands at (8, 77) inside the stone house on lot (7..10, 75..78); its
+  breach is the doorway tile (11, 77). Houses were kept clear of every monster spawn's ring.
+- **Not replaced yet:** the chapel (still the old structure blueprint with its procedural walls) and the far city
+  wall and gate (hand-made sprites). The old procedural prop textures are still generated at boot although Ashen
+  Crossroads no longer uses them (the chapel's interior props do).
+- **Tests:** 707/707, typecheck, build. New `tests/ashenSet.test.ts` (the set is valid and unscaled; every walk-in
+  house, as drawn and mirrored: floor, open doorway, no way in with the doorway shut, wall boxes solid; depth
+  relations of back and front layers; the `at` layer maths; sealed ruins and props; wall lines cover each stretch
+  and keep their gaps; a second map written only with the helpers; Ashen Crossroads is built from the set).
+  Updated: `mapNavigation` (houses of the set can be entered / are sealed), `monsterSpawns` (rings around the set's
+  houses), `rolandFlow` (his house), `mapObjects` (catalog ids, the map's pinned fingerprint).
+- **Verified in the dev server** (editor page, real map): inside Roland's house the player and Roland stand in front
+  of the back walls and behind the front walls; in the doorway the wall segment on the far side is behind and the one
+  on the near side in front; behind a back wall the wall fades; all ten walk-in houses are reached from the spawn.
+
+## Game Design Book v1.0 (2026-11-29)
+
+Documentation only - no game code, values or assets changed. Not committed.
+
+- `docs/game-design/`: `Xenoblight_Game_Design_Book_v1.0.md` (editable master, Thai with English game terms),
+  `.docx` (built from the Markdown: real text and tables, replaceable images, TOC, header / footer with version, date and
+  page numbers) and `.pdf` (A4, 51 pages, exported by Word). 15 chapters + about / version history; no tutorial content,
+  no Quest chapter. Status labels Implemented / Proposed / Planned / ยังไม่ได้กำหนด on every rule.
+- `assets/`: 261 game images at 1x (characters, monsters, NPCs, items, skill and passive icons, VFX previews,
+  environment objects, logo) + map screenshots (`maps/`) and UI screenshots (`screens/`) taken from the dev game.
+- `data/implemented-values.json` (extracted from the code) and the frozen `data/snapshots/implemented-values_v1.0.json`.
+- `build/`: `extract-gamedata.mjs`, `collect-assets.mjs`, `build-docx.mjs` (docx, local `node_modules`, git-ignored),
+  `export-pdf.ps1` (Word: TOC, save, PDF), `render-pages.ps1` (page PNGs), `capture-server.mjs` (map screenshots),
+  `compare-values.mjs` (game now vs a version snapshot; reports only, never edits the book). Workflow: `docs/game-design/README.md`.
+- Ashen Crossroads pages show the map after the Ashen environment set rebuild (screenshots retaken).
+
+## Ashen Crossroads: the chapel rebuilt as the set's walk-in landmark (2026-11-29)
+
+Asked for in the review of the Ashen set. Awaiting review; not committed, not deployed.
+
+- **`ashen_chapel`** (PixelLab, 2 calls / 50 generations; the larger of two attempts): a roofless Gothic nave on a
+  5 x 9 lot - tall back walls with lancet windows, an altar at the far end, low front walls. Ways in: the collapsed
+  portal in the short front wall (about 1.2 tiles wide) and a breach in the long front-right wall. Built like the
+  other walk-in ruins (`houses.mjs`): one collision box per wall segment, the two back walls and every front wall
+  segment as depth layers. The tall piece of the front-right wall beside the altar stays in the picture and the floor
+  behind it (the altar's corner) is closed off.
+- **Map:** the old 7 x 12 chapel blueprint is gone - Ashen Crossroads has no structure blueprints left. The chapel
+  stands on lot (4..8, 7..15); its portal (doorway tile (6, 16)) opens onto the courtyard as before, its side breach
+  on (9, 11). The bell tower moved from (10, 13) to (10, 7), beside the altar end, so it no longer stands in front of
+  the side breach. A few graves, a burnt tree and rubble on the ground freed behind the chapel. The zone's probe tile
+  is (6, 10) (in the nave); the old stone-steps decal is gone.
+- **Still the old art:** only the far city wall and gate (hand-made sprites). The structure blueprint code and its
+  procedural wall art are no longer used by any map.
+- **Tests:** every map / Ashen test passes (`ashenSet`, `mapNavigation`, `mapObjects`, `monsterSpawns`,
+  `rolandFlow` ...); typecheck and build pass. At the time of writing five item tests fail in the shared working
+  tree - a new item (`tome_cleaving_strike`) another session is adding - unrelated to this work.
+- **Verified in the dev server:** in the nave the player stands in front of both back walls and behind the front
+  walls; in the portal and in the side breach the wall segments beside the player sort correctly; behind either back
+  wall the wall fades. Screenshots: `review/ashen/10`, `12`, `13`, `14`.
+
+## Vanguard Master shop, Vanguard skill icons, 8 skill tomes (2026-11-29)
+
+Not committed, not deployed.
+
+- **NPC** `vanguard_master` ("Vanguard Master"): Dawnkeep, tile (39, 51) - west side of the fountain plaza between the
+  market stalls (39, 49) and (39, 53), as in the placement reference; facing SE. The supplied 64 x 64 picture used as it
+  is (`public/assets/npcs/vanguard_master/VanguardMaster.png`, source in `art-source/npcs/vanguard_master/`, meta
+  `src/npcs/art/vanguard_master.json`: feet (32, 57), head row 8; no idle animation). Talking to it (click, Keyboard Only
+  Space, the mobile action button - it is talkable like the other NPCs) opens its shop at once, no conversation.
+- **Shop** (`src/shop/`): `ShopDefinitions` (data: a shop belongs to an NPC and lists items with Gold prices),
+  `Purchase` (pure: for sale, enough Gold, room in the bag - all checked before anything changes), `ShopService` (pays
+  through `GoldService.spend` - new, all or nothing - and adds through `InventoryService.add` - new - in one step; the
+  HUD, the Inventory, the "obtained" notice and the save file see it like any other change). Window
+  `ui/shop/ShopWindow` + pure `ShopWindowLayout` (Inventory / Skill window style, 440 px, scaled down to fit a small
+  mobile view): title with the NPC's name and the Gold balance, Buy / Sell tabs, the goods in two columns (icon, name,
+  price), details (icon, name, type, description, price, how many are in the bag) with BUY - greyed out with the reason
+  ("Gold ไม่พอ" / "กระเป๋าเต็ม") when it cannot be bought; footer: hint, bag n/100, CLOSE. Esc closes it; one modal
+  window at a time (opening Status / Inventory / Skills / Passive / Auto Play closes it); the hotbar is blocked while it
+  is open; it comes back after a relayout. **Sell** is a disabled mock-up tab (its label centred, greyed out): it takes its clicks and
+  does nothing. No selling rules, monster drops or tutorial item restrictions.
+- **Vanguard skill icons**: the 8 supplied 64 px icons (`art-source/ui/skills/vanguard_active/supplied_64/`) as one
+  32 x 32 sheet `public/assets/ui/skills/vanguard_active_skills_32.png` (frame = the skill's place in VANGUARD_SKILLS;
+  each 2 x 2 block -> its most common colour, ties to the darker, aligned with the art; no smoothing, transparency
+  kept). `PassiveIconRef.sheet` `vanguard_skills`, texture `skills.icons.vanguard`, loaded with the passive icon sheets;
+  the Skill window, hotbar and Auto Play window show them.
+- **Skill tomes**: 8 items `tome_<skill>` (new category `skill_tome`, field `tomeOf`; one per slot; no use yet - learning
+  from a tome is implemented separately, the Inventory offers no button and says so). Icons
+  `public/assets/items/tomes/tome_<skill>_32x32.png`: one shared book (crimson leather, dark spine with two metal bands,
+  tooled frame, metal corners, page edges) with the skill's emblem (the supplied icon in 3 x 3 blocks, 21 x 21). Price
+  1 Gold each at the Vanguard Master. TH / EN names and descriptions.
+- `tools/make-vanguard-skill-icons.mjs` reproduces the skill sheet and the tomes byte for byte from the supplied icons.
+- **Tests:** 717/717 (new `tests/shop.test.ts`: icons, tomes, NPC placement on open ground, purchase rules, buying with
+  Gold / bag checks and save, `GoldService.spend`, layout, Sell mock-up and wiring; updated lists in items, quest02,
+  starterArmor, classChange, gatePortal, npc tests), typecheck, build.
+- **Verified in the dev server** (own tab): the NPC between the stalls as in the reference; click opens the shop; with
+  0 Gold BUY is refused; with 3 Gold three tomes bought (HUD 3 -> 2 -> 1 -> 0, notices, bag 3/100), the fourth refused;
+  a full bag refuses with Gold unchanged; Sell does nothing; Esc closes; tomes in the Inventory with their icon and
+  text; the new skill icons in the Vanguard Skill window; mobile 740 x 360: the action button turns to talk next to the
+  NPC and opens the shop, which fits the screen; tap select and CLOSE work. No console errors.
+
+## Character collision with monsters and NPCs; Auto Play obstacle avoidance (2026-11-29)
+
+Not committed, not deployed.
+
+- **Occupancy** (`src/world/navigation/Occupancy.ts`, pure): `TileOccupancy` - the ground tiles (tile under the
+  feet, never the sprite) of every NPC and every LIVING monster, set by GameScene every frame (`occupiedTiles`; before
+  and again right after the combat update, so a monster killed this frame frees its tile before the player moves; a
+  respawn takes it again); `revision` grows only when a tile really changed. `WalkerCollision` = the map's own
+  footprint collision + those tiles; a tile the player already overlaps never traps it (it can always step off).
+- **Player** (`PlayerController`): movement (click-to-move, Keyboard Only W A S D, the mobile joystick - all through
+  `PlayerMovement` / `steer`) and the A* `Pathfinder` both use the walker collision, so a path is only planned through
+  tiles the player may enter. Path following moved to the pure `PathFollower`: when the occupied tiles change and
+  someone stands in the rest of the way, or the walk is pressed against someone for 400 ms, it plans again to the same
+  goal around them - at most once per 250 ms and 8 times per walk, then the walk ends (no loops, no shaking). Nothing
+  is ever bypassed or teleported. A held attack swing still freezes the character (no step, no re-plan). Speed unchanged.
+- **Monsters** (`MonsterSpawner.playerTile`, `entersTile`): a monster never moves its ground position onto the
+  player's tile (one already on it may walk off), so the two never share a tile; their attack reach still fits
+  beside it. Monster AI, speed and spawns are otherwise unchanged.
+- **Combat approach** (`combat/ApproachTiles.ts`, `CombatSystem.approach`): the player walks to a free tile whose centre
+  is inside the real attack reach (1.25 - 0.15 margin), nearest first, keeping the chosen tile while it stays good;
+  up to 4 tiles tried per re-plan. None reachable 3 times in a row: "Can't reach", the target is dropped and
+  `onUnreachable` tells Auto Play. NPCs: the walk ends on a free tile beside them (inside talking range).
+- **Auto Play** (`AutoPlayController`): an unreachable monster is skipped for 4 s (another, reachable one is chosen;
+  then it is tried again); no way back into the hunting circle: tried again after 1 s, never every tick.
+- **Tests:** 735/735 (new `tests/collision.test.ts`: occupancy, death / respawn, walker collision and own-tile escape,
+  paths around monsters / to NPCs / blocked corridors, re-planning mid-walk, capped re-planning under a moving crowd,
+  surrounded player, approach tiles (synthetic and on Ashen), monster-side rule, Auto Play unreachable + retry,
+  wiring; updated code-text checks in attackLock, castLock order, mobileTouch), typecheck, build.
+- **Verified in the dev server** (frames stepped by script): 5 manual Void Mite fights - first swing from an adjacent
+  tile at 1.08-1.26 tiles, 0 frames sharing a tile; Auto Play for 60 s - 5 kills, monsters still hit, 0 shared-tile
+  frames, no stuck periods, no give-ups; walking at Mateus stops at his tile edge, diagonal input slides past, a click
+  on him ends beside him (1.0 tiles); a Void Mite moved into the path mid-walk is walked around and the goal reached.
+
+## Map Object Editor: NPC and portal placement, asset preview (2026-11-29)
+
+- **NPCs and portals in Select mode** (`MapObjectEditor`, `standalone.ts`): an existing NPC or portal is picked by its
+  figure, dragged tile by tile (only onto tiles it may stand on, never onto another one's tile) and flipped with
+  Original / Mirrored. The move is live: the page places the scene's own entities through `NpcEntity.place` /
+  `PortalEntity.place`, so figure, depth, name, quest marker, the point a talk walks to (`npc.position`) and the
+  portal's step-on trigger (`portal.definition.tile`) follow at once. One undo step per move / flip. Nothing is
+  created, duplicated or deleted (Delete is refused); a locked portal is shown dimmed so it can be placed.
+- **Saved with the map** (`world/maps/EntityPlacements.ts`): the map document carries `npcs` and `portals` - tile +
+  mirror by id, nothing else. Save to project writes them into `savedMapObjects.json` (one table per line; the
+  server rebuilds them field by field); Download / Load carry them too. The game reads them where it builds a map:
+  `npcsOnMap` and the new `portalOnMap` return each definition standing where it was placed. Ids, names, art,
+  animations, dialogue, quests and portal destinations are the definitions' and are never stored.
+- **Mirror in the game:** `NpcDefinition.mirror` / `PortalDefinition.mirror` - the sprite is flipped about its ground
+  anchor (feet / foot stay on the spot), an NPC's quest marker and click area follow the flipped figure.
+- **Asset list with a preview:** the asset dropdown is a scrolling list; hovering an entry shows its picture in a
+  200 x 200 square beside the panel (whole sprite, centred, aspect kept, whole-number enlargement for small sprites,
+  nearest neighbour, dark neutral checker so transparency shows; for a walk-in ruin's sheet only its picture). It
+  never covers the list or the controls and takes no pointer events; it hides when the pointer leaves the list.
+- **Tests:** 734/734, typecheck, build. New `tests/entityPlacements.test.ts` (placement data and its strict reading;
+  the game puts NPCs / portals where they were placed and changes nothing else; trigger and destination; document,
+  server store and file round trip; preview fit from 32 px to 512 px and sheets; wiring).
+- **Verified in the dev server:** editor - Roland selected, dragged to the next tile (a blocked tile refused), mirrored,
+  both undone; the Ashen gate portal moved and mirrored, written to the map document, undone, loaded back; previews of
+  32 px, 64 px, tree, house sheet, chapel, the 512 x 512 keep (not loaded on that map) and a built-in gate. Game - with
+  Dawnkeep's instructor and exit portal moved + mirrored and saved to the project: the instructor stands and faces
+  as placed, the game's own approach-and-talk walks to the new spot and opens the dialogue, the portal's old tile no
+  longer warps and its new tile warps to Ashen (14, 5). The saved-maps file was then restored byte for byte.
+- **Limits:** a portal's blocked side tiles and the other portal's arrival tile are map / portal data and do not move
+  with it; a mirrored NPC keeps its `facing` label (only the picture is flipped).

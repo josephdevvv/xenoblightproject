@@ -1,0 +1,12 @@
+{
+ "id": "ashen_burnt_tree_c",
+ "category": "tree",
+ "footprint": {
+  "w": 1,
+  "h": 1
+ },
+ "anchor": {
+  "x": 47,
+  "y": 107
+ }
+}

@@ -12,8 +12,8 @@ import { MENU_SLOT } from '../src/ui/hud/HudLayout';
 import { readPng } from './helpers/png';
 import { newCharacter, saveAndLoad, withoutStorage } from './helpers/session';
 
-test('rewards: Void Mite 1, Mutant Wolf 3, Dark Avian 5, Mutant Boar 7 - every monster has one, kept apart from combat stats', () => {
-  assert.deepEqual([monsterGoldReward('voidmite'), monsterGoldReward('mutant_wolf'), monsterGoldReward('dark_avian'), monsterGoldReward('mutant_boar')], [1, 3, 5, 7]);
+test('rewards: Void Mite 1, Mutant Wolf 1, Dark Avian 2, Mutant Boar 2 - every monster has one, kept apart from combat stats', () => {
+  assert.deepEqual([monsterGoldReward('voidmite'), monsterGoldReward('mutant_wolf'), monsterGoldReward('dark_avian'), monsterGoldReward('mutant_boar')], [1, 1, 2, 2]);
   for (const id of Object.keys(MONSTER_DEFINITIONS)) assert.ok(id in MONSTER_GOLD_REWARDS, id);
   for (const def of Object.values(MONSTER_DEFINITIONS)) assert.ok(!('gold' in def.combat));
 });
@@ -25,7 +25,7 @@ test('gold: starts at 0, adds whole amounts, never negative, capped; listeners h
     const heard: number[] = [];
     const off = GoldService.onChange((x, g) => x === c && heard.push(g));
     for (const id of ['voidmite', 'mutant_wolf', 'dark_avian', 'voidmite'] as const) GoldService.add(c, monsterGoldReward(id));
-    assert.deepEqual([GoldService.get(c), heard], [10, [1, 4, 9, 10]]);
+    assert.deepEqual([GoldService.get(c), heard], [5, [1, 2, 4, 5]]);
     assert.equal(GoldService.add(c, -5), 0);
     assert.equal(GoldService.add(c, Number.NaN), 0);
     assert.equal(GoldService.add(c, 2.9), 2, 'whole Gold only');

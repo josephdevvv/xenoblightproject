@@ -560,7 +560,7 @@ export class GameScene extends Phaser.Scene {
       const me = this.player.getTilePosition();
       return Math.hypot(p.x - me.x, p.y - me.y);
     };
-    for (const n of this.npcs) n.onSound = (id, offsetMs) => this.ready && playSfx(id, { distance: heardFrom(n.position), source: n.definition.id, offsetMs });
+    for (const n of this.npcs) n.onSound = (id) => this.ready && playSfx(id, { distance: heardFrom(n.position), source: n.definition.id });
     // The portal of this map (shown once opened - its state is saved)
     this.portals = portalsOnMap(this.mapId)
       .filter((p) => this.textures.exists(p.art.key))
@@ -647,6 +647,7 @@ export class GameScene extends Phaser.Scene {
     this.autoPlay = new AutoPlayController<MonsterEntity>(this.autoPlayPort());
     this.combat.onPlayerAttacked = (monster) => this.autoPlay.notifyAttacked(monster);
     this.combat.onUnreachable = (monster) => this.autoPlay.notifyUnreachable(monster);
+    this.combat.onLootLost = () => this.uiScene()?.notifications?.showText(t('notifications.bagFull'));
     this.combat.onSwingEnd = () => this.castQueuedSelfSkill();
     // Auto Play switched off (START / STOP button or X): everything it started stops at once
     let autoWasOn = AutoPlayService.isOn(this.character);

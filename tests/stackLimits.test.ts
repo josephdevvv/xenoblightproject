@@ -22,10 +22,10 @@ const must = (r: ReturnType<typeof addItem>): InventoryState => {
 };
 const stacks = (s: InventoryState, id: string): number[] => s.bag.filter((x) => x?.itemId === id).map((x) => x!.quantity);
 
-test('limits: consumables 99 per slot; equipment and skill scrolls one per slot; capacity 100', () => {
+test('limits: consumables and loot 99 per slot; equipment and skill scrolls one per slot; capacity 100', () => {
   assert.equal(MAX_STACK, 99);
   assert.equal(INVENTORY_SLOT_COUNT, 100);
-  for (const def of ITEM_CATALOG.values()) assert.equal(stackLimit(def), def.category === 'consumable' ? 99 : 1, def.id);
+  for (const def of ITEM_CATALOG.values()) assert.equal(stackLimit(def), def.category === 'consumable' || def.category === 'loot' ? 99 : 1, def.id);
 });
 
 test('adding: merge into existing stacks up to 99, overflow opens new stacks (120 = 99 + 21); all or nothing', () => {

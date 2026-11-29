@@ -366,6 +366,22 @@ export const en: Messages = {
     close: 'CLOSE',
   },
   items: {
+    loot_insect_leg: {
+      name: 'Insect Leg',
+      description: 'A hard leg snapped off a Void Mite. Shops buy it.',
+    },
+    loot_mutant_pelt: {
+      name: 'Mutant Pelt',
+      description: 'The coarse hide of a Mutant Wolf, seeped with dark power. Shops buy it.',
+    },
+    loot_vulture_feather: {
+      name: 'Vulture Feather',
+      description: 'A purple-black feather of a Dark Avian. Shops buy it.',
+    },
+    loot_boar_tusk: {
+      name: 'Boar Tusk',
+      description: 'The great curved tusk of a Mutant Boar. Shops buy it.',
+    },
     tome_cleaving_strike: {
       name: 'Cleaving Strike Tome',
       description: 'A leather-bound Vanguard tome. Records a heavy greatsword cleave against a single target.',
@@ -436,10 +452,24 @@ export const en: Messages = {
     },
   },
   shop: {
+    sellListTitle: 'Items in the bag',
+    sellEmpty: 'The bag is empty',
+    sellPrice: 'Sell price',
+    perItem: 'each',
+    inStack: 'In this slot: {count}',
+    quantity: 'Quantity',
+    max: 'MAX',
+    total: 'Total',
+    sellButton: 'SELL',
+    noPrice: 'This shop does not buy it (0 Gold)',
+    confirmTitle: 'Confirm sale',
+    confirmLine: 'Sell {name} x{quantity} for {gold} Gold',
+    confirm: 'SELL',
+    cancel: 'CANCEL',
+    page: '{page}/{pages}',
     title: 'Shop',
     buy: 'Buy',
     sell: 'Sell',
-    sellMock: 'Selling items is not available yet',
     listTitle: 'Goods',
     detailTitle: 'Details',
     select: 'Select an item to see its details',
@@ -454,6 +484,7 @@ export const en: Messages = {
     close: 'CLOSE',
   },
   itemInfo: {
+    loot: 'Monster Loot',
     weaponTypes: { dagger: 'Dagger', greatsword: 'Greatsword', sword_shield: 'Sword & Shield' },
     requiredLevel: 'Lv {level}',
     physicalAtk: 'Physical ATK {value}',
@@ -468,6 +499,9 @@ export const en: Messages = {
     tomeNotYet: 'Cannot be used to learn the skill yet',
   },
   notifications: {
+    sold: 'Sold {name} x{quantity} for {gold} Gold',
+    saleFailed: 'The sale did not go through',
+    goldFull: 'Gold is at its maximum',
     obtained: 'Obtained',
     itemLine: '{name} x{quantity}',
     bagFull: 'Inventory full',

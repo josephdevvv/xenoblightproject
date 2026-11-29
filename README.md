@@ -34,6 +34,16 @@ Open http://localhost:5173.
 | `npm run build`     | Type check + production build into `dist/`     |
 | `npm run preview`   | Serve the production build locally             |
 
+### Testing rules
+
+- **Audio stays muted while testing.** Normal gameplay checks and system tests run with all BGM and SFX muted.
+  Enable audio only when the feature under test is audio itself (music, sound effects, their timing or levels).
+- **Mute at runtime only - never through the player's settings.** In the browser console (or a test script) use
+  `window.__XENOBLIGHT__.sound.mute = true` (dev builds): it silences BGM and SFX together for that page session
+  and is never saved. Do not change Master / Music / SFX Volume or Mute in the Settings window for a test - those
+  are written to the player's settings (`xenoblight.settings.v1`). If a test did change them, restore the
+  player's values (or remove that key) afterwards.
+
 ## Controls
 
 | Input         | Action                               |

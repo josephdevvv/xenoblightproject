@@ -6,9 +6,9 @@ import type { MonsterId } from '../monsters/MonsterDefinition';
  */
 export const MONSTER_GOLD_REWARDS: Readonly<Record<MonsterId, number>> = {
   voidmite: 1,
-  mutant_wolf: 3,
-  dark_avian: 5,
-  mutant_boar: 7,
+  mutant_wolf: 1,
+  dark_avian: 2,
+  mutant_boar: 2,
 };
 
 /** Gold for one kill of a monster (whole number, never negative; unknown monsters give 0). */

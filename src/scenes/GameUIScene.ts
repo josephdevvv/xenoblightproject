@@ -47,6 +47,7 @@ import { MONSTER_SPAWNS } from '../monsters/MonsterSpawns';
 import { SkillService } from '../skills/SkillService';
 import { scrollGuideOf, scrollTutorialStep, TUTORIAL_QUEST_06, type ScrollTutorialStep } from '../quests/TutorialQuest06';
 import { labels } from '../i18n/labels';
+import { formatGold } from '../ui/hud/GoldIcon';
 import { itemDefinition } from '../items/ItemCatalog';
 import { BannerStack } from '../ui/tutorial/BannerStack';
 import { CenterAnnouncement } from '../ui/notifications/CenterAnnouncement';
@@ -322,6 +323,14 @@ export class GameUIScene extends Phaser.Scene {
     shop.onProblem = (problem) => {
       if (problem === 'notEnoughGold') this.itemNotifications?.showText(t('notifications.notEnoughGold'));
       else if (problem === 'bagFull') this.itemNotifications?.showText(t('notifications.bagFull'));
+    };
+    shop.onSold = (itemId, quantity, gold) => {
+      this.itemNotifications?.showText(t('notifications.sold', { name: labels.itemName(itemId), quantity, gold: formatGold(gold) }));
+    };
+    shop.onSaleProblem = (problem) => {
+      if (problem === 'goldFull') this.itemNotifications?.showText(t('notifications.goldFull'));
+      else if (problem === 'noPrice') this.itemNotifications?.showText(t('shop.noPrice'));
+      else this.itemNotifications?.showText(t('notifications.saleFailed'));
     };
     const offLearned = SkillService.onLearned((c, skillId) => {
       if (c === character) this.itemNotifications?.showText(t('notifications.skillLearned', { skill: labels.skillName(skillId) }));

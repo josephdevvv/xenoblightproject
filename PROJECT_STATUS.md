@@ -1421,3 +1421,57 @@ Not committed, not deployed.
   tile drawn on top: Dawnkeep exit (SE) and Dawnkeep east (SW) stand centred on their tiles; `place` onto other tiles,
   plain and mirrored, keeps the anchor on the tile centre. (The standalone editor page needs the developer password, so
   it was checked through the same scene and code path.)
+
+## Jack / Sonny shield tap = one flam per contact (2026-11-29, supersedes "one strike per contact")
+
+Not committed, not deployed.
+
+- Investigated duplicates: one trigger path (`NpcEntity.update` -> `onSound` -> `playSfx`), one listener, one update
+  per frame, one WebAudio source per call; contact frames confirmed in the art (Jack 3 / 8, Sonny 2 / 7). The file
+  itself is a flam: a sharp grace click (0-42 ms) and the main strike from ~50 ms, both channels identical.
+- As asked ("a drum flam note"): each contact plays the WHOLE file again (from its onset), one source per contact - the
+  46 ms start point (`SHIELD_TAP_MAIN_STRIKE_MS`, `fromMs`) is removed. The Vanguard Sword & Shield cast is unchanged.
+- Verified by hooking every WebAudio source start in the dev game, frames driven in real time for one full sequence:
+  4 starts - Sonny +0 s (frame 2), Jack +0.15 s (frame 3), Sonny +0.74 s (frame 7), Jack +0.89 s (frame 8) - each the
+  whole flam (from 7 ms, 514 ms long). Jack and Sonny are two guards whose taps are one frame (150 ms) apart.
+- Tests 746/746 (`tests/sfx.test.ts`).
+
+## Monster item drops and selling at the Vanguard Master (2026-11-29)
+
+Not committed, not deployed.
+
+- Loot items (category `loot`, stackable 99 per slot, `ItemDefinition.sellPrice`): Insect Leg / ขาแมลง (1 Gold),
+  Mutant Pelt / หนังกลายพันธุ์ (3), Vulture Feather / ขนแร้ง (5), Boar Tusk / เขี้ยวหมูป่า (7). Icons are the supplied
+  32 x 32 PNGs, copied unchanged (already transparent, no half-transparent pixels) to `public/assets/items/loot/`, with
+  the sources in `art-source/items/loot/`.
+- Drop tables: `src/monsters/MonsterDrops.ts` (data per existing monster id: voidmite, mutant_wolf, dark_avian =
+  Corrupted Avian, mutant_boar; 60% each). `rollDrop` uses ONE random number per death. `CombatSystem.onKill` - the one
+  kill credit for manual play and Auto Play, claimed once per monster life - puts the item straight into the bag
+  (the usual "obtained" notice). A full bag says "Inventory full" and the item is lost; it is never kept back.
+- Kill Gold is now Void Mite 1, Mutant Wolf 1, Corrupted Avian 2, Mutant Boar 2. EXP and combat stats are unchanged.
+- Selling: `ShopDefinition.buysItems` (the Vanguard Master: true). Rules are in `checkSale` (pure). The slot must still
+  hold the item and enough of it; the quantity must be a whole number of 1 or more; the item needs a price; the Gold
+  must stay at or under its maximum. Items without a price default to 0 Gold and cannot be sold - this includes the
+  tutorial rewards, potions, scrolls and tomes. `ShopService.sell` removes the items (`InventoryService.takeFromSlot`)
+  and adds the Gold (`GoldService.add`) in one step.
+- Shop window: the Buy and Sell tabs both work. Sell lists the bag's items 8 per page (with < 1/2 > paging), each with
+  its icon, "xN" and unit price. Details show the price per item, "In this slot", the quantity row (-, amount, +, MAX,
+  clamped to 1..stack), the total, and SELL. SELL opens a confirmation ("Sell X xN for G Gold"). Only its SELL sells,
+  exactly that slot, item and amount, once (the pending sale is used up first, then the rules check again). CANCEL,
+  Esc or CLOSE drop the sale. A zero-price item shows the reason, and SELL is greyed. Gold, the bag and the HUD follow
+  at once, with a "Sold ..." notice. Buy is unchanged. The window is reusable for any later shop that `buysItems`.
+- Testing rule (README "Testing rules"): non-audio tests run with BGM and SFX muted at runtime
+  (`window.__XENOBLIGHT__.sound.mute = true`), never through the saved audio settings.
+- Tests 759/759 (new `tests/monsterDrops.test.ts`; gold, EXP-curve, level-cap, catalog, stack-limit and shop tests
+  updated). tsc and the build pass.
+- Verified in the dev server with audio muted at runtime:
+  - Auto Play killed 3 Void Mites: +1 Gold each and 3 Insect Legs in the bag.
+  - 80 kills through the real kill credit gave exactly +120 Gold and 50 drops (62.5%). Calling the kill credit a
+    second time on each dead monster paid nothing.
+  - At the Vanguard Master (opened by clicking the NPC): selling 3 Boar Tusks moved Gold 123 -> 144 exactly once,
+    even with a double click on the confirmation.
+  - Selling a whole stack of 16 with MAX emptied the slot (+16) and selected the next item.
+  - CANCEL and Esc sold nothing. The tutorial dagger shows 0 Gold and cannot be sold. Buy still works.
+  - A save round trip kept the Gold and the stacks.
+  - On mobile (740 x 360, touch), paging, MAX, the confirmation and the sale (+16 Gold) all worked.
+  - No console errors.

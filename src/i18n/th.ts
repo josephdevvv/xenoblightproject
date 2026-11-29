@@ -374,6 +374,22 @@ export const th = {
     close: 'ปิด',
   },
   items: {
+    loot_insect_leg: {
+      name: 'ขาแมลง',
+      description: 'ขาแข็งของ Void Mite ที่หักออกมา ขายให้ร้านค้าได้',
+    },
+    loot_mutant_pelt: {
+      name: 'หนังกลายพันธุ์',
+      description: 'หนังขนหยาบของ Mutant Wolf มีรอยพลังมืดซึมอยู่ ขายให้ร้านค้าได้',
+    },
+    loot_vulture_feather: {
+      name: 'ขนแร้ง',
+      description: 'ขนสีม่วงดำของ Dark Avian ขายให้ร้านค้าได้',
+    },
+    loot_boar_tusk: {
+      name: 'เขี้ยวหมูป่า',
+      description: 'เขี้ยวโค้งใหญ่ของ Mutant Boar ขายให้ร้านค้าได้',
+    },
     tome_cleaving_strike: {
       name: 'ตำรา Cleaving Strike',
       description: 'ตำราหนังของ Vanguard บันทึกวิชาฟันดาบใหญ่อย่างหนักใส่เป้าหมายเดียว',
@@ -444,10 +460,24 @@ export const th = {
     },
   },
   shop: {
+    sellListTitle: 'ไอเท็มในกระเป๋า',
+    sellEmpty: 'ไม่มีไอเท็มในกระเป๋า',
+    sellPrice: 'ราคาขาย',
+    perItem: '/ ชิ้น',
+    inStack: 'ในช่องนี้ {count}',
+    quantity: 'จำนวน',
+    max: 'สูงสุด',
+    total: 'รวม',
+    sellButton: 'ขาย',
+    noPrice: 'ร้านนี้ไม่รับซื้อไอเท็มนี้ (0 Gold)',
+    confirmTitle: 'ยืนยันการขาย',
+    confirmLine: 'ขาย {name} x{quantity} ได้ {gold} Gold',
+    confirm: 'ขาย',
+    cancel: 'ยกเลิก',
+    page: '{page}/{pages}',
     title: 'ร้านค้า',
     buy: 'ซื้อ',
     sell: 'ขาย',
-    sellMock: 'การขายไอเท็มยังไม่เปิดให้ใช้งาน',
     listTitle: 'สินค้า',
     detailTitle: 'รายละเอียด',
     select: 'เลือกสินค้าเพื่อดูรายละเอียด',
@@ -462,6 +492,7 @@ export const th = {
     close: 'ปิด',
   },
   itemInfo: {
+    loot: 'ของดรอปจากมอนสเตอร์',
     weaponTypes: { dagger: 'มีดสั้น', greatsword: 'ดาบใหญ่', sword_shield: 'ดาบและโล่' },
     requiredLevel: 'Lv {level}',
     physicalAtk: 'ATK กายภาพ {value}',
@@ -476,6 +507,9 @@ export const th = {
     tomeNotYet: 'ยังใช้เรียนสกิลไม่ได้ในตอนนี้',
   },
   notifications: {
+    sold: 'ขาย {name} x{quantity} ได้ {gold} Gold',
+    saleFailed: 'ขายไม่สำเร็จ',
+    goldFull: 'Gold เต็มแล้ว',
     obtained: 'ได้รับ',
     itemLine: '{name} x{quantity}',
     bagFull: 'กระเป๋าเต็ม',

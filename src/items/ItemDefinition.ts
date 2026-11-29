@@ -7,8 +7,11 @@ import { isSkillId, type SkillId } from '../skills/SkillDefinitions';
  * bonuses: InventoryState / InventoryService. Names and descriptions are translated
  * texts under `items.<id>` in src/i18n (labels.itemName / labels.itemDescription).
  */
-/** skill_tome: a class skill's tome (sold by class masters); what using one does is not decided yet - it only exists. */
-export const ITEM_CATEGORIES = ['equipment', 'consumable', 'skill_scroll', 'skill_tome'] as const;
+/**
+ * skill_tome: a class skill's tome (sold by class masters); what using one does is not decided yet - it only exists.
+ * loot: dropped by monsters (MonsterDrops), stacks, has no use but its sell price.
+ */
+export const ITEM_CATEGORIES = ['equipment', 'consumable', 'skill_scroll', 'skill_tome', 'loot'] as const;
 export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
 
 /** dagger: the Drifter's. greatsword / sword_shield: the Vanguard's two weapon sets. */
@@ -58,6 +61,14 @@ export interface ItemDefinition {
   teaches?: SkillId;
   /** Skill tomes only: the skill the tome belongs to (it does not teach it yet - learning comes separately). */
   tomeOf?: SkillId;
+  /** Gold a shop pays for one (whole number). Absent = 0: the item cannot be sold (every item until it gets a price). */
+  sellPrice?: number;
+}
+
+/** Gold a shop pays for one of this item (0 = it does not buy it). */
+export function sellPriceOf(def: Pick<ItemDefinition, 'sellPrice'> | undefined): number {
+  const p = def?.sellPrice;
+  return typeof p === 'number' && Number.isInteger(p) && p > 0 ? p : 0;
 }
 
 /** Problems of one definition, empty when it is valid. */
@@ -93,6 +104,8 @@ export function itemProblems(d: ItemDefinition): string[] {
   if (d.category === 'skill_scroll' && d.stackable) out.push('skill scrolls do not stack');
   if (d.category === 'skill_tome' ? !isSkillId(d.tomeOf) : d.tomeOf !== undefined) out.push(`tomeOf: ${d.tomeOf}`);
   if (d.category === 'skill_tome' && d.stackable) out.push('skill tomes do not stack');
+  if (d.category === 'loot' && !d.stackable) out.push('loot stacks');
+  if (d.sellPrice !== undefined && (!Number.isInteger(d.sellPrice) || d.sellPrice < 0)) out.push(`sellPrice: ${d.sellPrice}`);
   if (!d.icon.url || d.icon.width < 1 || d.icon.height < 1) out.push('icon');
   return out;
 }

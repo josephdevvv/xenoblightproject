@@ -1,6 +1,23 @@
 import type { SkillId } from '../skills/SkillDefinitions';
 import { createItemCatalog, type ItemDefinition } from './ItemDefinition';
 
+/** A monster loot item: 32 x 32 icon under assets/items/loot, stackable, sold for `sellPrice` Gold. */
+function loot(id: string, icon: string, sellPrice: number): ItemDefinition {
+  return {
+    id,
+    category: 'loot',
+    equipmentSlot: null,
+    weaponType: null,
+    requiredLevel: 1,
+    bonuses: { physicalAtk: 0, magicAtk: 0 },
+    additionalStats: {},
+    specialEffects: [],
+    stackable: true,
+    icon: { url: `assets/items/loot/${icon}`, width: 32, height: 32 },
+    sellPrice,
+  };
+}
+
 /** The Vanguard skills that have a tome, in the Skill window's order. */
 export const VANGUARD_TOME_SKILLS = ['cleaving_strike', 'crescent_slash', 'earthshatter', 'shield_bash', 'sword_tempest', 'shield_shockwave', 'war_cry', 'iron_will'] as const satisfies readonly SkillId[];
 
@@ -145,6 +162,11 @@ const DEFINITIONS: readonly ItemDefinition[] = [
     icon: { url: `assets/items/tomes/tome_${skill}_32x32.png`, width: 32, height: 32 },
     tomeOf: skill,
   })),
+  // Monster loot (monsters/MonsterDrops): stacks, no use, sold to shops at its price
+  loot('loot_insect_leg', 'mite_mandible.png', 1),
+  loot('loot_mutant_pelt', 'mutant_pelt.png', 3),
+  loot('loot_vulture_feather', 'blight_feather.png', 5),
+  loot('loot_boar_tusk', 'bound_boar_tusk.png', 7),
 ];
 
 export const ITEM_CATALOG = createItemCatalog(DEFINITIONS);

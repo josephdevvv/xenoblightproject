@@ -238,33 +238,28 @@ export const PARTY_BUFF_SFX: SfxId = 'party_buff';
  * idle animation reaches them. The two gate guards tap their shields twice per sequence: the frames on which the
  * weapon touches the shield (the white contact flash in the art).
  *
- * `fromMs`: where in the sound file it starts. The shield-tap file holds TWO strikes - a faint one at ~7 ms and the
- * main one at ~50 ms (silence-ish 45-49 ms) - so started from the top, one contact would sound like a double tap. An
- * NPC tap plays only the main strike (from 46 ms): one strike per contact frame, two per sequence. The Vanguard's
- * Sword & Shield cast still plays the whole file (CAST_SFX, unchanged).
+ * One sound per contact, the whole shield-tap file: it is a flam (as on a drum) - a short grace click (~8 ms) and the
+ * main strike ~43 ms after it - played from the file's onset as the animation arrives on the contact frame. No extra
+ * playback and no delay; the Vanguard's Sword & Shield cast plays the same file (CAST_SFX, unchanged).
  */
-export const SHIELD_TAP_MAIN_STRIKE_MS = 46;
-
 export interface NpcFrameSound {
   frame: number;
   sound: SfxId;
-  /** Start point in the file (ms); absent = the file's own onset. */
-  fromMs?: number;
 }
 
 export const NPC_FRAME_SFX: Readonly<Record<string, readonly NpcFrameSound[]>> = {
   city_guard_jack: [
-    { frame: 3, sound: 'shield_tap', fromMs: SHIELD_TAP_MAIN_STRIKE_MS },
-    { frame: 8, sound: 'shield_tap', fromMs: SHIELD_TAP_MAIN_STRIKE_MS },
+    { frame: 3, sound: 'shield_tap' },
+    { frame: 8, sound: 'shield_tap' },
   ],
   city_guard_sonny: [
-    { frame: 2, sound: 'shield_tap', fromMs: SHIELD_TAP_MAIN_STRIKE_MS },
-    { frame: 7, sound: 'shield_tap', fromMs: SHIELD_TAP_MAIN_STRIKE_MS },
+    { frame: 2, sound: 'shield_tap' },
+    { frame: 7, sound: 'shield_tap' },
   ],
 };
 
-/** The sound an NPC's animation frame makes (with its start point in the file), or null. */
-export function npcFrameSfx(npcId: string, frame: number): NpcFrameSound | null {
+/** The sound an NPC's animation frame makes, or null. */
+export function npcFrameSfx(npcId: string, frame: number): SfxId | null {
   const list = Object.prototype.hasOwnProperty.call(NPC_FRAME_SFX, npcId) ? NPC_FRAME_SFX[npcId]! : [];
-  return list.find((s) => s.frame === frame) ?? null;
+  return list.find((s) => s.frame === frame)?.sound ?? null;
 }

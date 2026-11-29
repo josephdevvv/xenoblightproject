@@ -1,9 +1,10 @@
 import type { CharacterData } from '../data/CharacterData';
 import { CharacterStatusService } from '../status/CharacterStatusService';
 import type { EquipmentSlotId } from './InventorySlots';
-import { addItem, consumeOne, createInventory, equipFromBag, grantOnce, unequipToBag, type AddError, type EquipError, type GrantError, type InventoryState, type UnequipError } from './InventoryState';
+import { addItem, consumeOne, createInventory, equipFromBag, grantOnce, takeFromSlot, unequipToBag, type AddError, type EquipError, type GrantError, type InventoryState, type UnequipError } from './InventoryState';
 
 export type ItemGrant = { grantId: string; itemId: string; quantity: number };
+export type TakeError = 'emptySlot' | 'wrongItem' | 'invalidQuantity' | 'notEnough';
 
 type ChangeListener = (character: CharacterData) => void;
 type GainedListener = (character: CharacterData, itemId: string, quantity: number) => void;
@@ -39,6 +40,14 @@ export const InventoryService = {
     if (!result.ok) return result.error;
     commit(character, result.state);
     for (const l of gainedListeners) l(character, itemId, quantity);
+    return null;
+  },
+
+  /** Takes items out of one bag slot (a sale). null = taken. */
+  takeFromSlot(character: CharacterData, bagIndex: number, itemId: string, quantity: number): TakeError | null {
+    const result = takeFromSlot(this.state(character), bagIndex, itemId, quantity);
+    if (!result.ok) return result.error;
+    commit(character, result.state);
     return null;
   },
 

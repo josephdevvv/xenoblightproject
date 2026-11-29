@@ -2,8 +2,8 @@ import type { Rect } from '../passiveTree/PassiveTreeLayout';
 
 /**
  * Shop window layout - pure, unit-tested. The Inventory / Skill window style: title bar (with the Gold balance), the
- * Buy / Sell tabs, the goods in two columns, the selected item's details with BUY, and a footer (hint, bag room,
- * CLOSE). All coordinates except `window` are relative to the window's top-left corner.
+ * Buy / Sell tabs, a list in two columns (the goods; on Sell the bag's items, page by page), the selected item's details
+ * with BUY - or, on Sell, the quantity row (-, amount, +, MAX, total) and SELL - and a footer (hint, bag room, CLOSE). All coordinates except `window` are relative to the window's top-left corner.
  */
 export interface ShopWindowLayout {
   /** On the screen. */
@@ -14,6 +14,8 @@ export interface ShopWindowLayout {
   /** Each panel's caption, and the rule under it, from the panel's top-left corner. */
   caption: { x: number; y: number; rule: number };
   rows: readonly Rect[];
+  /** Sell list pages: previous / next buttons and the page number, on the list's caption row. */
+  pager: { prev: Rect; next: Rect; textX: number; textY: number };
   /** Inside a row: the icon well, the name line and the price line. */
   row: { icon: Rect; textX: number; nameY: number; priceY: number };
   detail: {
@@ -24,6 +26,9 @@ export interface ShopWindowLayout {
     descriptionY: number;
     /** Price, then what is already in the bag; the reason a purchase is not possible under it. */
     priceY: number;
+    /** Sell: the quantity row. */
+    qtyY: number;
+    qty: { minus: Rect; value: Rect; plus: Rect; max: Rect; totalX: number };
     problemY: number;
     textWidth: number;
     button: Rect;
@@ -51,6 +56,8 @@ export const SHOP_LINE_HEIGHT = 14;
 const DESCRIPTION_LINES = 2;
 const BUTTON = { width: 110, height: 24 } as const;
 const CLOSE = { width: 96, height: 22 } as const;
+const QTY = { button: 22, value: 44, max: 56, gap: 4 } as const;
+const PAGER = 22;
 /** Goods are listed in two columns. */
 export const SHOP_COLUMNS = 2;
 
@@ -80,7 +87,13 @@ export function shopWindowLayout(screenWidth: number, screenHeight: number, item
   const icon: Rect = [FRAME + PAD, detailY + CAPTION, ICON, ICON];
   const descriptionY = icon[1] + ICON + 8;
   const priceY = descriptionY + DESCRIPTION_LINES * SHOP_LINE_HEIGHT + 8;
-  const problemY = priceY + SHOP_LINE_HEIGHT + 4;
+  const qtyY = priceY + SHOP_LINE_HEIGHT + 6;
+  const qx = FRAME + PAD;
+  const minus: Rect = [qx, qtyY, QTY.button, QTY.button];
+  const value: Rect = [qx + QTY.button + QTY.gap, qtyY, QTY.value, QTY.button];
+  const plus: Rect = [value[0] + QTY.value + QTY.gap, qtyY, QTY.button, QTY.button];
+  const max: Rect = [plus[0] + QTY.button + QTY.gap, qtyY, QTY.max, QTY.button];
+  const problemY = qtyY + QTY.button + 4;
   const detailH = problemY + SHOP_LINE_HEIGHT + 10 - detailY;
   const detail: Rect = [FRAME, detailY, inner, detailH];
   const button: Rect = [w - FRAME - PAD - BUTTON.width, detailY + detailH - 10 - BUTTON.height, BUTTON.width, BUTTON.height];
@@ -98,6 +111,12 @@ export function shopWindowLayout(screenWidth: number, screenHeight: number, item
     panels: { list, detail },
     caption: { x: PAD, y: 8, rule: CAPTION - 6 },
     rows,
+    pager: {
+      prev: [w - FRAME - PAD - PAGER * 2 - 40, listY + 4, PAGER, 18],
+      next: [w - FRAME - PAD - PAGER, listY + 4, PAGER, 18],
+      textX: w - FRAME - PAD - PAGER - 20,
+      textY: listY + 13,
+    },
     row: { icon: [2, 2, SHOP_ROW_HEIGHT - 4, SHOP_ROW_HEIGHT - 4], textX: SHOP_ROW_HEIGHT + 8, nameY: 5, priceY: 22 },
     detail: {
       icon,
@@ -106,6 +125,8 @@ export function shopWindowLayout(screenWidth: number, screenHeight: number, item
       typeY: icon[1] + 23,
       descriptionY,
       priceY,
+      qtyY,
+      qty: { minus, value, plus, max, totalX: max[0] + QTY.max + 14 },
       problemY,
       textWidth: inner - PAD * 2,
       button,

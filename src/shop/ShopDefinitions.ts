@@ -3,7 +3,7 @@ import type { NpcId } from '../npcs/NpcDefinition';
 
 /**
  * NPC shops - data only. A shop belongs to one NPC (talking to it opens the shop) and sells its listed items at
- * fixed Gold prices. Selling to a shop is not designed yet: the Sell tab is a disabled mock-up.
+ * fixed Gold prices; one that `buysItems` also takes the player's items at each item's sell price (the Sell tab).
  */
 export type ShopId = 'vanguard_master';
 
@@ -18,6 +18,8 @@ export interface ShopDefinition {
   npcId: NpcId;
   /** What it sells, in the order the Buy tab lists it. */
   items: readonly ShopListing[];
+  /** It buys the player's items (the Sell tab) at each item's own sell price (ItemDefinition.sellPrice, default 0). */
+  buysItems: boolean;
 }
 
 export const SHOPS: Readonly<Record<ShopId, ShopDefinition>> = {
@@ -26,6 +28,7 @@ export const SHOPS: Readonly<Record<ShopId, ShopDefinition>> = {
     id: 'vanguard_master',
     npcId: 'vanguard_master',
     items: VANGUARD_TOME_SKILLS.map((skill) => ({ itemId: tomeItemId(skill), price: 1 })),
+    buysItems: true,
   },
 };
 

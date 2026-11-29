@@ -91,5 +91,5 @@ test('characters: a Vanguard levels on the new line; level, EXP, stats and passi
 
 test('nothing else changed: monster EXP and Gold rewards', () => {
   assert.deepEqual({ ...MONSTER_EXP_REWARDS }, { voidmite: 20, mutant_wolf: 32, dark_avian: 54, mutant_boar: 60 });
-  assert.deepEqual({ ...MONSTER_GOLD_REWARDS }, { voidmite: 1, mutant_wolf: 3, dark_avian: 5, mutant_boar: 7 });
+  assert.deepEqual({ ...MONSTER_GOLD_REWARDS }, { voidmite: 1, mutant_wolf: 1, dark_avian: 2, mutant_boar: 2 });
 });

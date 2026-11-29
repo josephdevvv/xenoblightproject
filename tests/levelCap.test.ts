@@ -210,7 +210,7 @@ test('wiring: every EXP source goes through the cap; MAX LEVEL on the bar; one a
   assert.deepEqual(users.sort(), ['combat/CombatSystem.ts', 'progression/ClassLevelCaps.ts', 'progression/LevelProgression.ts', 'quests/QuestRewards.ts']);
   const combat = read('src/combat/CombatSystem.ts');
   const kill = combat.slice(combat.indexOf('private onKill('), combat.indexOf('showGoldGain(gold: number)'));
-  assert.match(kill, /const award = CharacterStatusService\.awardExp\(this\.character, exp\);\s*const gold = GoldService\.add\(this\.character, monsterGoldReward\(monster\.definition\.id\)\);\s*QuestService\.recordKill\(this\.character, monster\.definition\.id\);\s*if \(award\.gained > 0\) this\.showExpGain\(award\.gained, award\.levelsGained\);\s*this\.showGoldGain\(gold\);/, 'Gold and quest kills do not depend on EXP');
+  assert.match(kill, /const award = CharacterStatusService\.awardExp\(this\.character, exp\);\s*const gold = GoldService\.add\(this\.character, monsterGoldReward\(monster\.definition\.id\)\);[^]*?const drop = rollDrop\(monster\.definition\.id, this\.rng\);[^]*?QuestService\.recordKill\(this\.character, monster\.definition\.id\);\s*if \(award\.gained > 0\) this\.showExpGain\(award\.gained, award\.levelsGained\);\s*this\.showGoldGain\(gold\);/, 'Gold and quest kills do not depend on EXP');
   assert.match(read('src/quests/QuestRewards.ts'), /const award = CharacterStatusService\.awardExp\(character, exp\);\s*return \{ exp: award\.gained, levels: award\.levelsGained \};/);
   // HUD
   const hud = read('src/ui/hud/DungeonHud.ts');

@@ -141,6 +141,23 @@ export function consumeOne(s: InventoryState, itemId: string, bagIndex = -1): Co
   return { ok: true, state: { ...s, bag } };
 }
 
+export type TakeResult = { ok: true; state: InventoryState } | { ok: false; error: 'emptySlot' | 'wrongItem' | 'invalidQuantity' | 'notEnough' };
+
+/**
+ * Takes `quantity` of the item in ONE bag slot (selling): the slot must still hold `itemId` and at least that many. An
+ * emptied slot is freed. All of it or nothing.
+ */
+export function takeFromSlot(s: InventoryState, bagIndex: number, itemId: string, quantity: number): TakeResult {
+  const stack = s.bag[bagIndex];
+  if (!stack) return { ok: false, error: 'emptySlot' };
+  if (stack.itemId !== itemId) return { ok: false, error: 'wrongItem' };
+  if (!Number.isInteger(quantity) || quantity < 1) return { ok: false, error: 'invalidQuantity' };
+  if (stack.quantity < quantity) return { ok: false, error: 'notEnough' };
+  const bag = [...s.bag];
+  bag[bagIndex] = stack.quantity > quantity ? { ...stack, quantity: stack.quantity - quantity } : null;
+  return { ok: true, state: { ...s, bag } };
+}
+
 export type UnequipError = 'emptySlot' | 'bagFull';
 export type UnequipResult = { ok: true; state: InventoryState; bagIndex: number } | { ok: false; error: UnequipError };
 

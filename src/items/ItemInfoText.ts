@@ -7,7 +7,7 @@ import { itemDefinition, itemIconKey } from './ItemCatalog';
 import type { ItemCategory } from './ItemDefinition';
 
 /** The type line of an item that is not worn. */
-const TYPE_KEY = { consumable: 'itemInfo.consumable', skill_scroll: 'itemInfo.skillScroll', skill_tome: 'itemInfo.skillTome' } as const satisfies Record<Exclude<ItemCategory, 'equipment'>, string>;
+const TYPE_KEY = { consumable: 'itemInfo.consumable', skill_scroll: 'itemInfo.skillScroll', skill_tome: 'itemInfo.skillTome', loot: 'itemInfo.loot' } as const satisfies Record<Exclude<ItemCategory, 'equipment'>, string>;
 
 const PERCENT_STATS = new Set<string>([...DERIVED_DISPLAY.filter((d) => d.percent).map((d) => d.key), 'aspdPercent']);
 

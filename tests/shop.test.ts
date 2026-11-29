@@ -206,6 +206,16 @@ test('shop window layout: tabs, two columns of goods, details with BUY and the f
     assert.ok(inside(L.detail.button, L.panels.detail));
     assert.ok(inside(L.detail.icon, L.panels.detail));
     assert.ok(L.tabs.buy[0] + L.tabs.buy[2] <= L.tabs.sell[0], 'Buy left of Sell');
+    // Sell: the quantity row inside the details, left of SELL and above it; the pager on the list's caption row
+    const Q = L.detail.qty;
+    for (const r of [Q.minus, Q.value, Q.plus, Q.max]) assert.ok(inside(r, L.panels.detail));
+    assert.ok(Q.minus[0] + Q.minus[2] <= Q.value[0] && Q.value[0] + Q.value[2] <= Q.plus[0] && Q.plus[0] + Q.plus[2] <= Q.max[0]);
+    assert.ok(Q.minus[1] + Q.minus[3] <= L.detail.button[1] || Q.max[0] + Q.max[2] <= L.detail.button[0], 'the quantity row never covers SELL');
+    assert.ok(Q.totalX > Q.max[0] + Q.max[2]);
+    for (const r of [L.pager.prev, L.pager.next]) {
+      assert.ok(inside(r, L.panels.list));
+      assert.ok(r[1] + r[3] <= L.rows[0]![1], 'above the first row');
+    }
     // no two rows overlap
     for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) {
       const a = L.rows[i]!;
@@ -215,11 +225,25 @@ test('shop window layout: tabs, two columns of goods, details with BUY and the f
   }
 });
 
-test('the shop window: Sell is a disabled mock-up; every window path knows the shop', () => {
+test('the shop window: Buy and Sell tabs; SELL asks first, then sells once through ShopService; every window path knows the shop', () => {
   const src = fs.readFileSync(path.join(process.cwd(), 'src/ui/shop/ShopWindow.ts'), 'utf8');
-  // the Sell tab has a click zone with no handler: nothing happens, nothing behind it is clicked
-  assert.match(src, /const sellZone = scene\.add\.zone\([^)]*\)\.setOrigin\(0, 0\)\.setInteractive\(\);/);
-  assert.doesNotMatch(src, /sellZone\.on\(/);
+  // both tabs open their mode; Sell only in a shop that buys items
+  assert.match(src, /const buyZone = tabZone\(scene, L\.tabs\.buy, \(\) => this\.setMode\('buy'\)\);/);
+  assert.match(src, /const sellZone = tabZone\(scene, L\.tabs\.sell, \(\) => this\.setMode\('sell'\)\);/);
+  assert.match(src, /if \(mode === 'sell' && !this\.shop\.buysItems\) return;/);
+  assert.doesNotMatch(src, /sellMock|sellSoon/);
+  // SELL opens the confirmation; only its SELL sells - exactly the confirmed slot / item / amount, once
+  assert.match(src, /new FrameButton\(scene, this\.root, D\.button, INV_COLORS\.lineText, \(\) => this\.askSell\(\)\)/);
+  assert.match(src, /this\.pending = sale;\s*const gold = [^;]+;\s*this\.confirm\.show\(/);
+  assert.match(src, /const sale = this\.pending;\s*this\.pending = null;/, 'the pending sale is used up before selling');
+  assert.match(src, /ShopService\.sell\(this\.character, this\.shop\.id, sale\.bagIndex, sale\.itemId, sale\.quantity\)/);
+  assert.equal(src.match(/ShopService\.sell\(/g)?.length, 1, 'one place sells');
+  assert.match(src, /this\.pending \|\| this\.confirm\.isOpen\) return;/, 'no second confirmation while one is open');
+  // closing the shop drops the confirmation and the pending sale
+  assert.match(src, /close\(\): void \{\s*if \(!this\.open\) return;\s*this\.selectedId = null;\s*this\.pending = null;\s*this\.confirm\.close\(\);/);
+  const uiSrc = fs.readFileSync(path.join(process.cwd(), 'src/scenes/GameUIScene.ts'), 'utf8');
+  assert.match(uiSrc, /shop\.onSold = /);
+  assert.match(uiSrc, /shop\.onSaleProblem = /);
   const ui = fs.readFileSync(path.join(process.cwd(), 'src/scenes/GameUIScene.ts'), 'utf8');
   assert.match(ui, /if \(this\.shopWindow\?\.isOpen\) \{\n\s+this\.shopWindow\.close\(\);/, 'Esc closes it');
   assert.match(ui, /this\.autoWindow, this\.shopWindow\];/, 'the hotbar is blocked while it is open');

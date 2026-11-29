@@ -15,7 +15,6 @@ import {
   monsterSfx,
   NPC_FRAME_SFX,
   npcFrameSfx,
-  SHIELD_TAP_MAIN_STRIKE_MS,
   PARTY_BUFF_SFX,
   SFX_ASSETS,
   SFX_DISTANCE,
@@ -198,15 +197,13 @@ test('sync: the impact of a sound lands on the animation frame; a lead-in longer
 
 test('NPC shield taps: Jack and Sonny, exactly two per sequence, on the frames where the weapon touches the shield', () => {
   assert.deepEqual(Object.keys(NPC_FRAME_SFX).sort(), ['city_guard_jack', 'city_guard_sonny']);
-  const tap = { sound: 'shield_tap', fromMs: SHIELD_TAP_MAIN_STRIKE_MS };
-  assert.deepEqual(NPC_FRAME_SFX.city_guard_jack, [{ frame: 3, ...tap }, { frame: 8, ...tap }]);
-  assert.deepEqual(NPC_FRAME_SFX.city_guard_sonny, [{ frame: 2, ...tap }, { frame: 7, ...tap }]);
-  // one strike per contact: the file's faint first strike (onset ~7 ms) is skipped, the main one (peak ~51 ms) plays
+  assert.deepEqual(NPC_FRAME_SFX.city_guard_jack, [{ frame: 3, sound: 'shield_tap' }, { frame: 8, sound: 'shield_tap' }]);
+  assert.deepEqual(NPC_FRAME_SFX.city_guard_sonny, [{ frame: 2, sound: 'shield_tap' }, { frame: 7, sound: 'shield_tap' }]);
+  // one flam per contact: the whole file (grace click at its onset, main strike ~43 ms later), from its onset
   const file = SFX_ASSETS.shield_tap;
-  assert.ok(file.onsetMs < SHIELD_TAP_MAIN_STRIKE_MS && SHIELD_TAP_MAIN_STRIKE_MS < file.peakMs && file.peakMs - SHIELD_TAP_MAIN_STRIKE_MS <= 10, 'just before the main strike');
-  // the Vanguard's Sword & Shield cast is unchanged: the whole file, aligned as before
+  assert.ok(file.onsetMs < 15 && file.peakMs - file.onsetMs >= 30 && file.peakMs - file.onsetMs <= 60, 'grace note then the main strike, flam spacing');
+  // the Vanguard's Sword & Shield cast is unchanged: the same file
   assert.equal(CAST_SFX.sword_shield_cast, 'shield_tap');
-  assert.doesNotMatch(read('src/combat/CombatSystem.ts'), /SHIELD_TAP_MAIN_STRIKE_MS/);
   for (const id of ['city_guard_01', 'roland_01', 'vanguard_instructor']) for (let f = 0; f < 25; f++) assert.equal(npcFrameSfx(id, f), null, `${id}: silent`);
   for (const id of ['city_guard_jack', 'city_guard_sonny'] as const) {
     const def = NPC_DEFINITIONS[id];
@@ -244,8 +241,7 @@ test('NPC shield taps: Jack and Sonny, exactly two per sequence, on the frames w
     assert.equal(played.length, 4);
   }
   const npc = read('src/npcs/NpcEntity.ts');
-  assert.match(npc, /if \(frame !== this\.heardFrame\) \{\s*this\.heardFrame = frame;\s*const sound = npcFrameSfx\(this\.definition\.id, frame\);\s*if \(sound\) this\.onSound\?\.\(sound\.sound, sound\.fromMs\);\s*\}\s*this\.showFrame\(frame\);/, 'once, on arriving at the frame; the animation itself is untouched');
-  assert.match(read('src/scenes/GameScene.ts'), /n\.onSound = \(id, offsetMs\) => this\.ready && playSfx\(id, \{ distance: heardFrom\(n\.position\), source: n\.definition\.id, offsetMs \}\);/, 'played from the main strike, no delay');
+  assert.match(npc, /if \(frame !== this\.heardFrame\) \{\s*this\.heardFrame = frame;\s*const sound = npcFrameSfx\(this\.definition\.id, frame\);\s*if \(sound\) this\.onSound\?\.\(sound\);\s*\}\s*this\.showFrame\(frame\);/, 'once, on arriving at the frame; the animation itself is untouched');
 });
 
 test('distance: full nearby, fading with distance, silent beyond the screen', () => {
@@ -328,7 +324,7 @@ test('wiring: every sound has its event; cancelled swings take their sounds with
   const scene = read('src/scenes/GameScene.ts');
   assert.match(scene, /this\.combat\.sfx = \(id, offsetMs\) => void playSfx\(id, \{ offsetMs \}\);/);
   assert.match(scene, /if \(id && this\.ready\) playSfx\(id, \{ distance: heardFrom\(m\.position\), source: `monster\$\{i\}` \}\);/);
-  assert.match(scene, /for \(const n of this\.npcs\) n\.onSound = \(id, offsetMs\) => this\.ready && playSfx\(id, \{ distance: heardFrom\(n\.position\), source: n\.definition\.id, offsetMs \}\);/);
+  assert.match(scene, /for \(const n of this\.npcs\) n\.onSound = \(id\) => this\.ready && playSfx\(id, \{ distance: heardFrom\(n\.position\), source: n\.definition\.id \}\);/);
   // the heal sound: with the heal SKILL only - not with potions or regeneration
   assert.equal(scene.split('HEAL_SFX').length - 1, 2, 'imported and played once');
   assert.match(scene, /const healed = this\.combat\.healPlayer\(skillHealAmount\(def, maxHp, passiveSkillModifiers\(this\.character\.passives\)\)\);\s*playSfx\(HEAL_SFX\);/);

@@ -37,6 +37,8 @@ import { skillVfxDelayMs, skillVfxOf } from '../characters/combat/SkillVfxArt';
 import { spriteHitAnchor } from './vfx/HitAnchor';
 import { monsterExpReward } from '../progression/MonsterExpRewards';
 import { monsterGoldReward } from '../progression/MonsterGoldRewards';
+import { rollDrop } from '../monsters/MonsterDrops';
+import { InventoryService } from '../inventory/InventoryService';
 import { GoldService } from '../economy/GoldService';
 import { formatGold } from '../ui/hud/GoldIcon';
 import { KillRewardLedger } from '../progression/LevelProgression';
@@ -151,6 +153,8 @@ export class CombatSystem {
   readonly monsterContext: MonsterCombatContext;
   /** A monster's swing reached the player (hit or miss) - Auto Play's "retaliate". */
   onPlayerAttacked: ((monster: MonsterEntity) => void) | null = null;
+  /** A kill dropped an item the bag had no room for (it is gone). */
+  onLootLost: ((itemId: string) => void) | null = null;
   /** The target could not be reached (no free tile in reach has a way to it) and was given up - Auto Play picks another. */
   onUnreachable: ((monster: MonsterEntity) => void) | null = null;
   /** Called once when the player's HP reaches 0 (the death flow takes over; there is no auto-respawn). */
@@ -874,8 +878,8 @@ export class CombatSystem {
   }
 
   /**
-   * A monster this player defeated: EXP and Gold from the reward tables, paid once for this death (the same kill
-   * credit); quests count it once too.
+   * A monster this player defeated: EXP, Gold and its loot roll (MonsterDrops - one roll) from the reward tables, paid
+   * once for this death (the same kill credit, manual play and Auto Play alike); quests count it once too.
    */
   private onKill(monster: MonsterEntity): void {
     // (a swing can land on a monster the player has turned away from meanwhile: the new target is kept)
@@ -885,6 +889,9 @@ export class CombatSystem {
     // (at the class level cap no EXP is gained and none is shown; Gold, drops and quest kills go on as always)
     const award = CharacterStatusService.awardExp(this.character, exp);
     const gold = GoldService.add(this.character, monsterGoldReward(monster.definition.id));
+    // loot: straight into the bag (the usual "obtained" notice); a full bag cannot take it - it is said, never kept back
+    const drop = rollDrop(monster.definition.id, this.rng);
+    if (drop && InventoryService.add(this.character, drop.itemId, drop.quantity) !== null) this.onLootLost?.(drop.itemId);
     QuestService.recordKill(this.character, monster.definition.id);
     if (award.gained > 0) this.showExpGain(award.gained, award.levelsGained);
     this.showGoldGain(gold);

@@ -38,7 +38,7 @@ test('definition: exactly as specified - armor slot, Lv 1, DEF +1 and nothing el
     stackable: false,
   });
   assert.deepEqual(icon, { url: 'assets/items/armor/old_cloth_armor_icon_32x32.png', width: 32, height: 32 });
-  assert.deepEqual([...ITEM_CATALOG.keys()], [DAGGER, 'vanguard_wood_sword_shield', 'vanguard_iron_greatsword', 'vanguard_armor', ARMOR, 'consumable_red_healing_potion', 'consumable_sp_recovery_potion', 'scroll_power_thrust', 'scroll_heal', 'tome_cleaving_strike', 'tome_crescent_slash', 'tome_earthshatter', 'tome_shield_bash', 'tome_sword_tempest', 'tome_shield_shockwave', 'tome_war_cry', 'tome_iron_will'], 'the armor and, since, the potions, the skill scrolls and the Vanguard tomes');
+  assert.deepEqual([...ITEM_CATALOG.keys()], [DAGGER, 'vanguard_wood_sword_shield', 'vanguard_iron_greatsword', 'vanguard_armor', ARMOR, 'consumable_red_healing_potion', 'consumable_sp_recovery_potion', 'scroll_power_thrust', 'scroll_heal', 'tome_cleaving_strike', 'tome_crescent_slash', 'tome_earthshatter', 'tome_shield_bash', 'tome_sword_tempest', 'tome_shield_shockwave', 'tome_war_cry', 'tome_iron_will', 'loot_insect_leg', 'loot_mutant_pelt', 'loot_vulture_feather', 'loot_boar_tusk'], 'the armor and, since, the potions, the skill scrolls and the Vanguard tomes');
   assert.deepEqual(equipmentDerivedBonus({ ...createInventory(), equipment: { ...createInventory().equipment, armor: { itemId: ARMOR, instanceId: 'a' } } }), { flat: { def: 1 }, maxHpPercent: 0 });
 });
 

@@ -107,7 +107,10 @@ test('skill tomes: named in both languages; the Inventory shows the type and the
 test('Vanguard Master: a Dawnkeep NPC on open ground in the plaza, running the tome shop', () => {
   const npc = NPC_DEFINITIONS.vanguard_master;
   assert.deepEqual([npc.name, npc.mapId, npc.tile, npc.facing], ['Vanguard Master', 'dawnkeep', { col: 39, row: 51 }, 'SE']);
-  assert.ok(npcsOnMap('dawnkeep').includes(npc));
+  // on the map as the game places it (a placement saved from the map editor gives a copy, so it is compared by id)
+  const onMap = npcsOnMap('dawnkeep').find((n) => n.id === npc.id);
+  assert.ok(onMap, 'stands on Dawnkeep');
+  assert.deepEqual(onMap.tile, npc.tile, 'where the shop is expected (a move in the map editor must update this test)');
   const png = readPng(pub(npc.art.url));
   assert.deepEqual([png.width, png.height], [64, 64]);
   assert.ok(fs.existsSync(path.join(process.cwd(), 'art-source/npcs/vanguard_master/VanguardMaster.png')));

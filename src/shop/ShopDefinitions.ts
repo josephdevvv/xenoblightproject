@@ -5,7 +5,7 @@ import type { NpcId } from '../npcs/NpcDefinition';
  * NPC shops - data only. A shop belongs to one NPC (talking to it opens the shop) and sells its listed items at
  * fixed Gold prices; one that `buysItems` also takes the player's items at each item's sell price (the Sell tab).
  */
-export type ShopId = 'vanguard_master';
+export type ShopId = 'vanguard_master' | 'potion_merchant';
 
 export interface ShopListing {
   itemId: string;
@@ -28,6 +28,17 @@ export const SHOPS: Readonly<Record<ShopId, ShopDefinition>> = {
     id: 'vanguard_master',
     npcId: 'vanguard_master',
     items: VANGUARD_TOME_SKILLS.map((skill) => ({ itemId: tomeItemId(skill), price: 1 })),
+    buysItems: true,
+  },
+  // the Potion Merchant beside it: Red 1, Yellow 2, Blue (the SP Recovery Potion) 1 Gold; buys items at their sell price
+  potion_merchant: {
+    id: 'potion_merchant',
+    npcId: 'potion_merchant',
+    items: [
+      { itemId: 'consumable_red_healing_potion', price: 1 },
+      { itemId: 'consumable_yellow_healing_potion', price: 2 },
+      { itemId: 'consumable_sp_recovery_potion', price: 1 },
+    ],
     buysItems: true,
   },
 };

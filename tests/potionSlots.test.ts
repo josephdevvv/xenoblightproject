@@ -19,10 +19,11 @@ const POTION = 'consumable_red_healing_potion';
 const SP_POTION = 'consumable_sp_recovery_potion';
 const root = process.cwd();
 
-test('potion kinds: the HP potion goes on Q, the SP Recovery Potion on E, nothing else; keys Q / E only', () => {
+test('potion kinds: the HP potions (Red, Yellow) go on Q, the SP Recovery Potion on E, nothing else; keys Q / E only', () => {
   assert.equal(potionKind(POTION), 'hp');
+  assert.equal(potionKind('consumable_yellow_healing_potion'), 'hp');
   assert.equal(potionKind(SP_POTION), 'sp');
-  for (const id of ITEM_CATALOG.keys()) if (id !== POTION && id !== SP_POTION) assert.equal(potionKind(id), null, id);
+  for (const id of ITEM_CATALOG.keys()) if (id !== POTION && id !== SP_POTION && id !== 'consumable_yellow_healing_potion') assert.equal(potionKind(id), null, id);
   assert.equal(potionKind('nothing'), null);
   assert.deepEqual([potionSlotOfKey('KeyQ'), potionSlotOfKey('KeyE')], ['hp', 'sp']);
   // W A S D walk in the Keyboard Only control scheme: none of them is a potion key (the SP potion moved from W to E)

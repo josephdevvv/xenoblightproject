@@ -117,14 +117,22 @@ step; that is a design decision, not made here.
 
 ## Unresolved design decisions (nothing was invented for these)
 
-1. **Per-node prerequisites** (the PDF lists them as not locked). Implemented: the root first; Greatsword / Sword & Shield
-   branches (Retaliation with the latter) open from their Mastery at rank 1; Martial Mastery and the buffs open from the root;
-   each node has its level requirement. Inside a branch there is no order beyond the levels. To decide: must Mastery be 5/5?
-   must branch nodes be taken in order? does Retaliation need the Mastery?
+1. **Per-node prerequisites** - DECIDED 2026-11-29: no node has a character-level requirement (capstones included). The root
+   comes first; every other node needs its preceding connected node (the one its line comes from) at rank 3, or at its max
+   rank when that node has fewer than 3 ranks (root 1/1, Earthshatter Mastery 3/3). Branch nodes are taken in order; the
+   weapon branches and Retaliation need their Mastery at 3; Martial Mastery and the buffs start from the root. Points
+   (1 per level, 50 at Lv.50) are the only other limit. Loading a save refunds every rank whose prerequisite is not met
+   (points spent under the earlier level rules included), and everything after it; the points can be spent again.
 2. **SP rounding** - costs are exact (18 SP at -25 % = 13.5); the HUD shows whole SP.
 3. **How percent bonuses combine** - Mastery, Fortified Shield, War Cry and Iron Will add up, then multiply once.
-4. **Skill learning and Skill EXP** - no scroll prices, EXP table or distribution rule: skills carry no scroll and a level field
-   (1-5) that only the test fixture sets.
+4. **Skill learning and Skill EXP** - DECIDED 2026-11-29:
+   - Each skill is learned at Lv.1 from its tome (1 Gold, test price).
+   - Levels 2-5 come from Skill EXP: 16,000 / 49,000 / 95,000 / 175,000, 335,000 in all (`src/skills/SkillExpTables.ts`,
+     per class).
+   - Only the chosen training skill earns it, at 100 % of each defeated monster's EXP:
+     - an attack skill earns it when it damaged that monster;
+     - War Cry / Iron Will earn it when their buff is running at the kill.
+   - It is still paid at Lv.50. Training one skill from Lv.10 reaches Lv.5 at about character Lv.40.
 5. **Base status vs Drifter** - see the balance finding above.
 6. **Counter balance** - a counter uses the normal hit / crit roll and deals 100 % ATK + branch bonuses; chance 0 % without ranks.
 7. **Executioner / Juggernaut** - plain +10 % damage as in V3 (data; a combo mechanic may replace them later).

@@ -86,22 +86,22 @@ test('skill tomes: 8 real catalog items, one per Vanguard skill, 32 x 32 transpa
   assert.notEqual(Buffer.from(icons[0]!.data).toString('hex'), Buffer.from(icons[1]!.data).toString('hex'), 'different emblems');
 });
 
-test('skill tomes: named in both languages; the Inventory shows the type and the skill, and offers no USE yet', () => {
+test('skill tomes: named in both languages; the Inventory shows the type, the skill and who learns it', () => {
   withoutStorage(() => {
     initLanguage();
     setLanguage('th');
     const info = itemInfo(TOME)!;
     assert.equal(info.name, 'ตำรา Cleaving Strike');
     assert.equal(info.type, 'ตำราสกิล');
-    assert.deepEqual(info.effects, ['ตำราของสกิล Cleaving Strike', 'ยังใช้เรียนสกิลไม่ได้ในตอนนี้']);
+    assert.deepEqual(info.effects, ['ตำราของสกิล Cleaving Strike', 'ใช้เพื่อเรียนสกิลนี้ (เฉพาะ Vanguard)']);
     setLanguage('en');
     assert.equal(itemInfo(tomeItemId('iron_will'))!.name, 'Iron Will Tome');
     assert.equal(itemInfo(TOME)!.type, 'Skill Tome');
+    assert.deepEqual(itemInfo(TOME)!.effects, ['Tome of Cleaving Strike', 'Use to learn the skill (Vanguard only)']);
     setLanguage('th');
   });
-  // not a scroll: the Inventory's USE (scrollAt / consumableAt) never picks it up, and nothing is learned from it
-  assert.notEqual(itemDefinition(TOME)!.category, 'skill_scroll');
-  assert.notEqual(itemDefinition(TOME)!.category, 'consumable');
+  // its own category (not a scroll, not a consumable): learning from it is tested in vanguardTomes.test.ts
+  assert.equal(itemDefinition(TOME)!.category, 'skill_tome');
 });
 
 test('Vanguard Master: a Dawnkeep NPC on open ground in the plaza, running the tome shop', () => {

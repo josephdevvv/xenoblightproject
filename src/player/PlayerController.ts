@@ -1,13 +1,14 @@
 import Phaser from 'phaser';
 import type { TileBox } from '../world/structures/StructureLayer';
 import { actionDirectionFromGroundVector, directionFromGroundVector, type ActionDirection, type Direction } from '../core/Direction';
-import type { Point } from '../core/types';
+import type { Point, TileCoord } from '../core/types';
 import type { PlayerActionClip } from '../combat/WeaponAttackClip';
 import type { CharacterView } from '../characters/CharacterView';
 import type { IsometricMap } from '../world/IsometricMap';
 import { Pathfinder } from '../world/navigation/Pathfinder';
 import { TileOccupancy, WalkerCollision } from '../world/navigation/Occupancy';
-import { PathFollower } from './PathFollower';
+import { AvoidedTiles, AvoidingGrid } from '../world/navigation/AvoidedTiles';
+import { PathFollower, type MoveOptions } from './PathFollower';
 import { PlayerMovement } from './PlayerMovement';
 
 export const PLAYER_MOVEMENT = {
@@ -54,6 +55,8 @@ export class PlayerController {
   private readonly follower: PathFollower;
   /** The map's collision plus the tiles living monsters and NPCs stand on (movement and pathfinding alike). */
   readonly collision: WalkerCollision;
+  /** The grid routes are planned on (portals kept off, tiles avoided after getting stuck). */
+  private readonly planning: AvoidingGrid;
   /** Mobile joystick: a ground unit direction while held (it wins over a path while it lasts). */
   private steering: Point | null = null;
   /** Held in place by an attack swing (CombatSystem): a path or the joystick is kept and followed when it lets go. */
@@ -69,8 +72,12 @@ export class PlayerController {
   ) {
     this.collision = new WalkerCollision(map.layout, occupancy, () => this.getFootprint());
     this.movement = new PlayerMovement(spawn, this.collision, PLAYER_MOVEMENT);
-    this.pathfinder = new Pathfinder(this.collision, { radius: PLAYER_MOVEMENT.radius });
-    this.follower = new PathFollower(this.movement, this.pathfinder, this.collision, PLAYER_MOVEMENT.speed);
+    // routes are planned on the same collision, keeping away from tiles the walk got stuck at a moment ago
+    const avoided = new AvoidedTiles(map.layout.cols);
+    const planning = new AvoidingGrid(this.collision, avoided, () => this.getFootprint());
+    this.pathfinder = new Pathfinder(planning, { radius: PLAYER_MOVEMENT.radius });
+    this.planning = planning;
+    this.follower = new PathFollower(this.movement, this.pathfinder, planning, PLAYER_MOVEMENT.speed, planning);
     this.syncView();
   }
 
@@ -91,9 +98,20 @@ export class PlayerController {
     this.syncView();
   }
 
-  /** Walks to a point (tile space) along a found path. Returns false when there is no way there. */
-  moveTo(goal: Point): boolean {
-    return this.follower.moveTo(goal);
+  /**
+   * Walks to a point (tile space) along a found path. Returns false when there is no way there. `nearest` (a manual
+   * click): an unreachable destination is walked as close as the way allows instead.
+   */
+  moveTo(goal: Point, opts: MoveOptions = {}): boolean {
+    return this.follower.moveTo(goal, opts);
+  }
+
+  /**
+   * Tiles routes never cross: the map's portals (stepping on one warps). A walk whose destination is on one of them (a
+   * click on the portal) still walks onto it.
+   */
+  keepOff(tiles: Iterable<TileCoord>): void {
+    this.planning.keepOff(tiles);
   }
 
   /** Could the player stand on this tile's centre now (map collision, monsters and NPCs)? */

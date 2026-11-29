@@ -1,0 +1,84 @@
+{
+ "note": "How each master in ../masters was built from the delivered ElevenLabs layers: the part of each layer used (from / to, ms), where it starts in the result (at, ms), its gain and fades. The whole mix was then limited at -1.5 dBFS and levelled to the in-game loudness target (LUFS, momentary max after the game's playback gain), with a 3 ms fade-in and tailFadeMs fade-out.",
+ "monster_mutated_soldier_attack": {
+  "target": -16,
+  "tailFadeMs": 60,
+  "layers": [
+   {
+    "file": "layers/mutated_soldier_attack_grunt_v4.mp3",
+    "from": 0,
+    "to": 440,
+    "at": 0,
+    "gainDb": -4,
+    "fadeIn": 8,
+    "fadeOut": 80
+   },
+   {
+    "file": "layers/mutated_soldier_attack_club2_v3.mp3",
+    "from": 0,
+    "to": 300,
+    "at": 380,
+    "gainDb": 0,
+    "fadeIn": 0,
+    "fadeOut": 90
+   }
+  ]
+ },
+ "monster_mutated_soldier_hit": {
+  "target": -16.5,
+  "tailFadeMs": 80,
+  "layers": [
+   {
+    "file": "layers/mutated_soldier_hit_grunt_v1.mp3",
+    "from": 0,
+    "to": 400,
+    "at": 0,
+    "gainDb": 0,
+    "fadeIn": 6,
+    "fadeOut": 100
+   },
+   {
+    "file": "layers/mutated_soldier_hit_armor_v2.mp3",
+    "from": 100,
+    "to": 400,
+    "at": 20,
+    "gainDb": 10,
+    "fadeIn": 10,
+    "fadeOut": 80
+   }
+  ]
+ },
+ "monster_mutated_soldier_death": {
+  "target": -16,
+  "tailFadeMs": 120,
+  "layers": [
+   {
+    "file": "layers/mutated_soldier_death_groan_v2.mp3",
+    "from": 0,
+    "to": 760,
+    "at": 0,
+    "gainDb": 0,
+    "fadeIn": 10,
+    "fadeOut": 200
+   },
+   {
+    "file": "layers/mutated_soldier_hit_armor_v4.mp3",
+    "from": 100,
+    "to": 400,
+    "at": 60,
+    "gainDb": 8,
+    "fadeIn": 10,
+    "fadeOut": 100
+   },
+   {
+    "file": "layers/mutated_soldier_death_collapse_v2.mp3",
+    "from": 0,
+    "to": 650,
+    "at": 550,
+    "gainDb": -2,
+    "fadeIn": 3,
+    "fadeOut": 150
+   }
+  ]
+ }
+}

@@ -327,7 +327,9 @@ test('wiring: the scene sets the occupied tiles every frame before combat; playe
   assert.match(scene, /this\.combat\.onUnreachable = \(monster\) => this\.autoPlay\.notifyUnreachable\(monster\);/);
   const player = read('src/player/PlayerController.ts');
   assert.match(player, /new PlayerMovement\(spawn, this\.collision, PLAYER_MOVEMENT\)/, 'click-to-move, W A S D and the joystick share one collision');
-  assert.match(player, /new Pathfinder\(this\.collision,/);
+  // routes are planned on that same collision, plus the tiles the walk got stuck at a moment ago
+  assert.match(player, /const planning = new AvoidingGrid\(this\.collision, avoided, \(\) => this\.getFootprint\(\)\);\s*this\.pathfinder = new Pathfinder\(planning,/);
+  assert.match(player, /new PathFollower\(this\.movement, this\.pathfinder, planning, PLAYER_MOVEMENT\.speed, planning\)/);
   // the attack lock still holds the character still: no step, no re-plan while a swing plays
   assert.match(player, /if \(this\.held\) \{\s*this\.state = 'idle';\s*this\.syncView\(\);\s*return;\s*\}/);
   const combat = read('src/combat/CombatSystem.ts');

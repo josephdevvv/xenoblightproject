@@ -104,6 +104,25 @@ const DEFINITIONS: readonly ItemDefinition[] = [
     stackable: true,
     icon: { url: 'assets/items/consumables/small_red_healing_potion_16x16.png', width: 16, height: 16 },
     use: { restoreHp: 50 },
+    // sold back to a shop that buys items (the Potion Merchant buys it at 1 Gold)
+    sellPrice: 1,
+  },
+  {
+    // the stronger HP potion: 200 HP (never past Max HP); sold by the Potion Merchant in Dawnkeep for 2 Gold, bought
+    // back for 1. Same use, cooldown, stacking and Q slot as the Red Healing Potion (all driven by `use.restoreHp`).
+    id: 'consumable_yellow_healing_potion',
+    category: 'consumable',
+    equipmentSlot: null,
+    weaponType: null,
+    requiredLevel: 1,
+    bonuses: { physicalAtk: 0, magicAtk: 0 },
+    additionalStats: {},
+    specialEffects: [],
+    stackable: true,
+    // the supplied 16 x 16 icon (art-source/items/yellow_healing_potion_16x16.png), every pixel doubled
+    icon: { url: 'assets/items/consumables/yellow_healing_potion_32x32.png', width: 32, height: 32 },
+    use: { restoreHp: 200 },
+    sellPrice: 1,
   },
   {
     // second consumable: 30 % of max SP; goes on the E potion slot (not given anywhere yet)
@@ -118,6 +137,8 @@ const DEFINITIONS: readonly ItemDefinition[] = [
     stackable: true,
     icon: { url: 'assets/items/consumables/sp_recovery_potion_32x32.png', width: 32, height: 32 },
     use: { restoreSpPercent: 30 },
+    // sold back to a shop that buys items (the Potion Merchant buys it at 1 Gold)
+    sellPrice: 1,
   },
   {
     // skill scroll: used from the Inventory (USE), teaches drifter_lv1 for good
@@ -147,8 +168,8 @@ const DEFINITIONS: readonly ItemDefinition[] = [
     icon: { url: 'assets/items/scrolls/scroll_heal_32x32.png', width: 32, height: 32 },
     teaches: 'drifter_heal',
   },
-  // The Vanguard's 8 skill tomes (sold by the Vanguard Master, shop/ShopDefinitions). Using one does nothing yet:
-  // learning a skill from its tome is implemented separately. One per slot, like the skill scrolls.
+  // The Vanguard's 8 skill tomes (sold by the Vanguard Master, shop/ShopDefinitions): USE teaches a Vanguard the
+  // tome's skill at Lv.1 and uses the tome up (items/ConsumableUse.scrollProblem). One per slot, like the skill scrolls.
   ...VANGUARD_TOME_SKILLS.map((skill): ItemDefinition => ({
     id: tomeItemId(skill),
     category: 'skill_tome',

@@ -144,14 +144,23 @@ class SfxPlayer {
   }
 
   private async load(id: SfxId): Promise<void> {
-    try {
-      const response = await fetch(SFX_ASSETS[id].file);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      this.buffers.set(id, await this.context.decodeAudioData(await response.arrayBuffer()));
-    } catch (error) {
-      this.failed.add(id);
-      console.warn(`[sfx] ${id} could not be loaded`, error);
+    const { file, fallbackFile } = SFX_ASSETS[id];
+    let failure: unknown;
+    // an OGG sound has an AAC copy: tried only where the OGG cannot be fetched or decoded (Safari before 18.4)
+    for (const url of fallbackFile ? [file, fallbackFile] : [file]) {
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.arrayBuffer();
+        // callback form: older Safari has no promise form
+        this.buffers.set(id, await new Promise<AudioBuffer>((resolve, reject) => this.context.decodeAudioData(data, resolve, reject)));
+        return;
+      } catch (error) {
+        failure = error;
+      }
     }
+    this.failed.add(id);
+    console.warn(`[sfx] ${id} could not be loaded`, failure);
   }
 }
 

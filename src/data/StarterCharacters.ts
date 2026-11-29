@@ -1,3 +1,4 @@
+import { CLASS_DEFINITIONS, CLASS_IDS } from '../classes/ClassDefinitions';
 import { HAIRSTYLES, type AppearanceOption, type Gender } from './AppearanceCatalog';
 import type { CharacterAppearance } from './CharacterData';
 
@@ -13,7 +14,6 @@ import type { CharacterAppearance } from './CharacterData';
  *   male    middle_part      blonde | black | silver | brown | red drifter  drifter
  *   male    slicked_back     blonde | black | silver | brown | red drifter  drifter
  *   male    long_middle_part blonde | black | silver | brown | red drifter  drifter
- *   female  bald             none                                 drifter  drifter
  *   female  straight_bangs   blonde | black | silver | brown | red drifter  drifter
  *   female  bob              blonde | black | silver | brown | red drifter  drifter
  *   female  ponytail         blonde | black | silver | brown | red drifter  drifter
@@ -21,7 +21,9 @@ import type { CharacterAppearance } from './CharacterData';
  *   female  fluffy_curls     blonde | black | silver | brown | red drifter  drifter
  *   female  long_side_part   blonde | black | silver | brown | red drifter  drifter
  *
- * These are exactly the appearances with approved Sprite Forge Drifter art (SpriteForgeCharacters.ts).
+ * These are exactly the appearances with approved Sprite Forge Drifter art (SpriteForgeCharacters.ts), less the female
+ * Bald: it is not offered for new characters (2026-11-29). Its master art stays in the project and the Sprite Forge for
+ * later sprite production, and a character saved with it still loads and shows as before.
  * The wider catalog (HAIRSTYLES, HAIR_COLORS, OUTFITS) stays as the data model for later content.
  */
 export const STARTER_CLASS_ID = 'drifter';
@@ -35,8 +37,22 @@ export const NO_HAIR_COLOR_ID = 'none';
 /** Selectable hairstyles per gender, in display order. */
 export const STARTER_HAIRSTYLE_IDS: Readonly<Record<Gender, readonly string[]>> = {
   male: [BALD_HAIRSTYLE_ID, 'mohawk', 'side_swept', 'middle_part', 'slicked_back', 'long_middle_part'],
-  female: [BALD_HAIRSTYLE_ID, 'straight_bangs', 'bob', 'ponytail', 'twin_buns', 'fluffy_curls', 'long_side_part'],
+  female: ['straight_bangs', 'bob', 'ponytail', 'twin_buns', 'fluffy_curls', 'long_side_part'],
 };
+
+/**
+ * The hairstyle a gender switch lands on (always one the new gender offers): the same hairstyle when it has it; Bald
+ * stays Bald where the gender offers it, else becomes that gender's first hairstyle with hair; hair stays hair - the
+ * same place among the hairstyles with hair (clamped).
+ */
+export function hairstyleForGender(hairstyleId: string, from: Gender, to: Gender): string {
+  const styles = STARTER_HAIRSTYLE_IDS[to];
+  if (styles.includes(hairstyleId)) return hairstyleId;
+  const withHair = styles.filter((id) => id !== BALD_HAIRSTYLE_ID);
+  if (hairstyleId === BALD_HAIRSTYLE_ID) return withHair[0] ?? styles[0]!;
+  const slot = Math.max(0, STARTER_HAIRSTYLE_IDS[from].filter((id) => id !== BALD_HAIRSTYLE_ID).indexOf(hairstyleId));
+  return withHair[Math.min(slot, withHair.length - 1)] ?? styles[0]!;
+}
 
 /**
  * Selectable hair colours per starter hairstyle, in display order (first = default). Only colours with approved
@@ -60,11 +76,16 @@ export const STARTER_HAIR_COLOR_IDS: Readonly<Record<string, readonly string[]>>
 export const STARTER_GENDERS: readonly Gender[] = ['male', 'female'];
 
 /**
- * Outfits the creation screen can put on the preview ("Trial Outfit"), in display order: the starter outfit first,
- * then the plain base look. A preview only - a new character always starts in STARTER_OUTFIT_ID (starterAppearance).
- * Every starter hairstyle / colour has approved art for both.
+ * Outfits the creation screen can put on the preview ("Trial Outfit"), in display order: every class's outfit - read from
+ * the class definitions, the starter class first (Drifter, then Vanguard, then any class added later) - then the plain
+ * base look. A preview only - a new character always starts as a Drifter in STARTER_OUTFIT_ID (starterAppearance).
+ * Every starter hairstyle / colour has approved art for each of them (tests/characterCreation.test.ts).
+ *
+ * PROJECT RULE: every newly implemented class must have its outfit preview here - it comes with its class definition,
+ * and the tests refuse a class whose outfit lacks the art for any starter look.
  */
-export const TRIAL_OUTFIT_IDS: readonly string[] = [STARTER_OUTFIT_ID, 'basic'];
+export const CLASS_OUTFIT_IDS: readonly string[] = [...new Set(CLASS_IDS.map((id) => CLASS_DEFINITIONS[id].outfitId))];
+export const TRIAL_OUTFIT_IDS: readonly string[] = [...CLASS_OUTFIT_IDS, 'basic'];
 
 /** What the player picks in character creation. */
 export interface StarterChoice {

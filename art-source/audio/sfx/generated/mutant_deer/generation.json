@@ -1,0 +1,179 @@
+{
+ "tool": "ElevenLabs MCP (https://api.elevenlabs.io/v1/mcp-creative), Flows, node type sfx",
+ "model": "eleven_text_to_sound_v3",
+ "flow_id": "S5h8l0XB1ENjBhZJlVV3",
+ "flow_name": "Xenoblight Monster SFX - Mutant Deer",
+ "layers": [
+  {
+   "key": "attack",
+   "prompt": "Aggressive mutated deer grunt, then a sharp crystalline antler strike, glassy crack impact, close-mic, dry, no reverb",
+   "duration_seconds": 0.8,
+   "prompt_influence": 0.55,
+   "loop": false,
+   "variations": 4
+  },
+  {
+   "key": "hit",
+   "prompt": "Short distorted deer cry of pain, mutated creature yelp, close-mic, dry, no reverb",
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.55,
+   "loop": false,
+   "variations": 4
+  },
+  {
+   "key": "death",
+   "prompt": "Mutated deer dying groan, then its body collapsing to the ground, heavy thud, close-mic, dry, no reverb",
+   "duration_seconds": 1.4,
+   "prompt_influence": 0.55,
+   "loop": false,
+   "variations": 4
+  },
+  {
+   "key": "attack_grunt",
+   "prompt": "Aggressive deer grunt, short guttural snorting bellow, close-mic, dry, no reverb",
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  },
+  {
+   "key": "attack_crystal",
+   "prompt": "Hard crystal shard impact, sharp glassy crack with a bright crystalline ring, close-mic, dry, no reverb",
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  },
+  {
+   "key": "death_groan",
+   "prompt": "Wounded mutated deer dying groan, low pained bellow fading out, close-mic, dry, no reverb",
+   "duration_seconds": 0.9,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  },
+  {
+   "key": "death_collapse",
+   "prompt": "Large animal body collapsing onto dirt, heavy thud with clattering antlers, close-mic, dry, no reverb",
+   "duration_seconds": 0.7,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  }
+ ],
+ "runs": [
+  {
+   "layer": "attack",
+   "started": "2026-11-29T16:52:14.181Z",
+   "generation_ids": [
+    "vEtgbcU1rGNKRFPEqbQ3",
+    "ihutOAEsq3sR6WQ1z81t",
+    "At0tijlSS1eLnsKkwCMZ",
+    "yMim0zMqHe067jKQzzwm"
+   ],
+   "files": [
+    "layers/mutant_deer_attack_v1.mp3",
+    "layers/mutant_deer_attack_v2.mp3",
+    "layers/mutant_deer_attack_v3.mp3",
+    "layers/mutant_deer_attack_v4.mp3"
+   ]
+  },
+  {
+   "layer": "hit",
+   "started": "2026-11-29T16:52:23.608Z",
+   "generation_ids": [
+    "QcbCEAwFTIrppBXSyIU8",
+    "M1hHdwT8o3TsrYhPYJON",
+    "tyEIjspL0yxC5gCWzTdO",
+    "krrrleRIdxLWJVzDyVsH"
+   ],
+   "files": [
+    "layers/mutant_deer_hit_v1.mp3",
+    "layers/mutant_deer_hit_v2.mp3",
+    "layers/mutant_deer_hit_v3.mp3",
+    "layers/mutant_deer_hit_v4.mp3"
+   ]
+  },
+  {
+   "layer": "death",
+   "started": "2026-11-29T16:52:30.998Z",
+   "generation_ids": [
+    "N0838Ri6SfENK75Vj3bb",
+    "Y2X0Edmsc5NAROn0Bi4v",
+    "hPVX1F795h6bFqgJ6I06",
+    "MTal9vw9WgwCgCYaUKQk"
+   ],
+   "files": [
+    "layers/mutant_deer_death_v1.mp3",
+    "layers/mutant_deer_death_v2.mp3",
+    "layers/mutant_deer_death_v3.mp3",
+    "layers/mutant_deer_death_v4.mp3"
+   ]
+  },
+  {
+   "layer": "attack_grunt",
+   "started": "2026-11-29T16:54:01.996Z",
+   "generation_ids": [
+    "9nwlmrRtY94YyqSTS8rn",
+    "fAKdCldSb9Hm6HLxQYaE",
+    "MQhpCIG05vJ9dxM0AbB3",
+    "3QQ0mAwDRDaJSSPDPJbB"
+   ],
+   "files": [
+    "layers/mutant_deer_attack_grunt_v1.mp3",
+    "layers/mutant_deer_attack_grunt_v2.mp3",
+    "layers/mutant_deer_attack_grunt_v3.mp3",
+    "layers/mutant_deer_attack_grunt_v4.mp3"
+   ]
+  },
+  {
+   "layer": "attack_crystal",
+   "started": "2026-11-29T16:54:08.542Z",
+   "generation_ids": [
+    "rl4T7xDCHZI4B1wO7fCw",
+    "uET86Uq26jwgG3anOH9W",
+    "DjbGctSDbbeQulLMxIWZ",
+    "9ZMEQzRMOCNoyowsqYtO"
+   ],
+   "files": [
+    "layers/mutant_deer_attack_crystal_v1.mp3",
+    "layers/mutant_deer_attack_crystal_v2.mp3",
+    "layers/mutant_deer_attack_crystal_v3.mp3",
+    "layers/mutant_deer_attack_crystal_v4.mp3"
+   ]
+  },
+  {
+   "layer": "death_groan",
+   "started": "2026-11-29T16:54:15.685Z",
+   "generation_ids": [
+    "FUtXkUiw4Kbepcsl99VL",
+    "F7HrSzeQK3UPYR9vHcll",
+    "BsGipoLTomD2kjv7JmFi",
+    "Wha5GyCXPHoD7VKIXsW1"
+   ],
+   "files": [
+    "layers/mutant_deer_death_groan_v1.mp3",
+    "layers/mutant_deer_death_groan_v2.mp3",
+    "layers/mutant_deer_death_groan_v3.mp3",
+    "layers/mutant_deer_death_groan_v4.mp3"
+   ]
+  },
+  {
+   "layer": "death_collapse",
+   "started": "2026-11-29T16:54:24.057Z",
+   "generation_ids": [
+    "Hxh4LBUtP0WqdpZRL15w",
+    "cTbQ7QiGTt3KeR3uqlDP",
+    "ErTg0jDdgJcQPqGf7hBV",
+    "2LWv4mbE8DUqYh0tBbw9"
+   ],
+   "files": [
+    "layers/mutant_deer_death_collapse_v1.mp3",
+    "layers/mutant_deer_death_collapse_v2.mp3",
+    "layers/mutant_deer_death_collapse_v3.mp3",
+    "layers/mutant_deer_death_collapse_v4.mp3"
+   ]
+  }
+ ],
+ "delivered_format": "MP3 128 kbit/s, 44.1 kHz stereo (as returned by the ElevenLabs Flow)"
+}

@@ -9,6 +9,11 @@ export const MONSTER_GOLD_REWARDS: Readonly<Record<MonsterId, number>> = {
   mutant_wolf: 1,
   dark_avian: 2,
   mutant_boar: 2,
+  mutant_deer: 3,
+  mutant_crocodile: 3,
+  undead_farmer: 4,
+  mutated_soldier: 4,
+  giant_land_jellyfish: 10,
 };
 
 /** Gold for one kill of a monster (whole number, never negative; unknown monsters give 0). */

@@ -1,0 +1,66 @@
+{
+ "note": "How each master in ../masters was built from the delivered ElevenLabs layers: the part of each layer used (from / to, ms), where it starts in the result (at, ms), its gain and fades. The whole mix was then limited at -1.5 dBFS and levelled to the in-game loudness target (LUFS, momentary max after the game's playback gain), with a 3 ms fade-in and tailFadeMs fade-out.",
+ "monster_mutant_deer_attack": {
+  "target": -17,
+  "tailFadeMs": 40,
+  "layers": [
+   {
+    "file": "layers/mutant_deer_attack_v2.mp3",
+    "from": 50,
+    "to": 600,
+    "at": 0,
+    "gainDb": -2,
+    "fadeIn": 15,
+    "fadeOut": 60
+   },
+   {
+    "file": "layers/mutant_deer_attack_crystal_v1.mp3",
+    "from": 0,
+    "to": 380,
+    "at": 400,
+    "gainDb": 0,
+    "fadeIn": 0,
+    "fadeOut": 120
+   }
+  ]
+ },
+ "monster_mutant_deer_hit": {
+  "target": -16.5,
+  "tailFadeMs": 80,
+  "layers": [
+   {
+    "file": "layers/mutant_deer_hit_v2.mp3",
+    "from": 0,
+    "to": 460,
+    "at": 0,
+    "gainDb": 0,
+    "fadeIn": 4,
+    "fadeOut": 0
+   }
+  ]
+ },
+ "monster_mutant_deer_death": {
+  "target": -16,
+  "tailFadeMs": 120,
+  "layers": [
+   {
+    "file": "layers/mutant_deer_death_groan_v4.mp3",
+    "from": 0,
+    "to": 760,
+    "at": 0,
+    "gainDb": 0,
+    "fadeIn": 20,
+    "fadeOut": 160
+   },
+   {
+    "file": "layers/mutant_deer_death_v2.mp3",
+    "from": 350,
+    "to": 920,
+    "at": 590,
+    "gainDb": -13,
+    "fadeIn": 10,
+    "fadeOut": 0
+   }
+  ]
+ }
+}

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { PALETTE } from '../../config/palette';
+import { PALETTE, toColorInt } from '../../config/palette';
 import type { CharacterData } from '../../data/CharacterData';
 import { t } from '../../i18n';
 import { labels } from '../../i18n/labels';
@@ -10,6 +10,8 @@ import { buffDurationMs, buffEffectPercent, skillArea, skillCastRange, skillCool
 import { characterMods } from '../../skills/CharacterMods';
 import { formatStatValue } from '../../status/DerivedStats';
 import { SkillService } from '../../skills/SkillService';
+import { skillExpTable } from '../../skills/SkillExpTables';
+import { formatGold } from '../hud/GoldIcon';
 import { skillIcon } from '../hotbar/hotbarIcons';
 import { drawOutline, drawPanelFrame, drawSlotFrame, INV_COLORS } from '../inventory/inventoryTheme';
 import type { Rect } from '../passiveTree/PassiveTreeLayout';
@@ -18,6 +20,10 @@ import { fitText } from '../text/fitText';
 import { typo } from '../UITheme';
 import { skillWindowLayout, type SkillWindowLayout, fitScale } from './SkillWindowLayout';
 import { uiView } from '../layout/UiLayers';
+
+/** The training skill's highlight (row outline, state text, EXP bar). */
+const TRAINING_TEXT = PALETTE.accentLight;
+const TRAINING_LINE = toColorInt(PALETTE.accentLight);
 
 interface RowView {
   id: SkillId;
@@ -28,9 +34,10 @@ interface RowView {
 }
 
 /**
- * The Skill window (Inventory / Passive Tree style): the Drifter's skills, locked until their scroll was used.
+ * The Skill window (Inventory / Passive Tree style): the class's skills, locked until their scroll / tome was used.
  * A click on a row selects it and shows its details below the list; ASSIGN HOTKEY is offered for a learned skill
- * only (GameUIScene opens the assignment window). CLOSE / Esc / K close. Modal: a dim layer takes every click
+ * only (GameUIScene opens the assignment window). A class with Skill EXP (the Vanguard) also shows each skill's level,
+ * its Skill EXP toward the next level (MAX LEVEL at Lv.5) and TRAIN THIS SKILL: the training skill is highlighted. CLOSE / Esc / K close. Modal: a dim layer takes every click
  * outside, so nothing reaches the world behind it.
  */
 export class SkillWindow {
@@ -49,6 +56,10 @@ export class SkillWindow {
   private readonly effect: Phaser.GameObjects.Text;
   private readonly cooldown: Phaser.GameObjects.Text;
   private readonly placeholder: Phaser.GameObjects.Text;
+  /** Skill EXP line and bar, and SET AS TRAINING (classes with Skill EXP only). */
+  private readonly expText: Phaser.GameObjects.Text | null = null;
+  private readonly expBar: Phaser.GameObjects.Graphics | null = null;
+  private readonly trainButton: FrameButton | null = null;
   private readonly assignButton: FrameButton;
   private readonly closeButton: FrameButton;
   private open = false;
@@ -56,6 +67,8 @@ export class SkillWindow {
 
   /** ASSIGN HOTKEY on a learned skill. */
   onAssign: ((id: SkillId) => void) | null = null;
+  /** TRAIN THIS SKILL chose a new training skill. */
+  onTrainingSet: ((id: SkillId) => void) | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -64,7 +77,7 @@ export class SkillWindow {
     skills: readonly SkillId[] = DRIFTER_SKILLS,
   ) {
     const { width: sw, height: sh } = uiView(scene, 'windows');
-    const L = skillWindowLayout(sw, sh, skills.length);
+    const L = skillWindowLayout(sw, sh, skills.length, skills.some((id) => skillExpTable(id) !== null));
     this.layout = L;
     const [wx, wy, ww, wh] = L.window;
     this.blocker = scene.add.rectangle(0, 0, sw, sh, 0x000000, 0.55).setOrigin(0, 0).setDepth(depth).setInteractive();
@@ -122,6 +135,15 @@ export class SkillWindow {
     const [dx, dy, dw, dh] = L.panels.detail;
     this.placeholder = scene.add.text(dx + Math.floor(dw / 2), dy + Math.floor(dh / 2), '', typo('small', PALETTE.slate)).setOrigin(0.5);
     this.root.add([this.detailIcon, this.detailName, this.detailState, this.description, this.effect, this.cooldown, this.placeholder]);
+    if (D.training) {
+      this.expText = scene.add.text(D.icon[0], D.training.expY, '', typo('small', PALETTE.silver));
+      this.expBar = scene.add.graphics();
+      this.root.add([this.expText, this.expBar]);
+      this.trainButton = new FrameButton(scene, this.root, D.training.button, INV_COLORS.lineText, () => {
+        const id = this.selectedId;
+        if (id && this.canTrain() && SkillService.setTraining(this.character, id)) this.onTrainingSet?.(id);
+      });
+    }
     this.assignButton = new FrameButton(scene, this.root, D.button, INV_COLORS.lineText, () => {
       const id = this.selectedId;
       if (id && SkillService.isLearned(this.character, id)) this.onAssign?.(id);
@@ -133,6 +155,11 @@ export class SkillWindow {
       if (c === this.character && this.open) this.refresh();
     });
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, off);
+    // Skill EXP, a level up or another training skill: the open window follows at once
+    const offProgress = SkillService.onProgress((c) => {
+      if (c === this.character && this.open) this.refresh();
+    });
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, offProgress);
     localize(scene, () => this.refresh());
     this.setVisible(false);
   }
@@ -165,6 +192,7 @@ export class SkillWindow {
     if (!this.open) return;
     this.selectedId = null;
     this.assignButton.resetHover();
+    this.trainButton?.resetHover();
     this.closeButton.resetHover();
     this.setVisible(false);
   }
@@ -188,15 +216,20 @@ export class SkillWindow {
     this.closeButton.label.setText(t('skillWindow.close'));
     this.assignButton.label.setText(t('skillWindow.assign'));
     const nameWidth = L.rows[0] ? L.rows[0][2] - L.row.textX - 6 : 0;
+    const training = SkillService.training(this.character);
     this.marks.clear();
     this.rows.forEach((row, i) => {
       const learned = SkillService.isLearned(this.character, row.id);
       row.icon.setAlpha(learned ? 1 : 0.35);
       fitText(row.name, labels.skillName(row.id), nameWidth);
-      row.state.setText(t(learned ? 'skillWindow.learned' : 'skillWindow.locked')).setColor(learned ? PALETTE.silver : INV_COLORS.redText);
+      fitText(row.state, this.rowState(row.id, learned, training), nameWidth);
+      row.state.setColor(!learned ? INV_COLORS.redText : row.id === training ? TRAINING_TEXT : PALETTE.silver);
+      // the training skill: its own outline (just outside the row), the selection's red one inside it
+      if (row.id === training) drawOutline(this.marks, L.rows[i], 2, TRAINING_LINE);
       if (row.id === this.selectedId) drawOutline(this.marks, L.rows[i], 0, INV_COLORS.red);
     });
     if (this.selectedId) drawOutline(this.marks, L.detail.button, 0, this.canAssign() ? INV_COLORS.line : INV_COLORS.dim);
+    if (this.selectedId && L.detail.training) drawOutline(this.marks, L.detail.training.button, 0, this.canTrain() ? TRAINING_LINE : INV_COLORS.dim);
     this.showDetail();
   }
 
@@ -204,6 +237,46 @@ export class SkillWindow {
 
   private canAssign(): boolean {
     return this.selectedId !== null && SkillService.isLearned(this.character, this.selectedId);
+  }
+
+  /** TRAIN THIS SKILL: a learned skill with Skill EXP that is not the training skill yet. */
+  private canTrain(): boolean {
+    const id = this.selectedId;
+    return id !== null && skillExpTable(id) !== null && SkillService.isLearned(this.character, id) && SkillService.training(this.character) !== id;
+  }
+
+  /** A row's second line: Locked / Learned, or (Skill EXP) the level, MAX LEVEL and Training. */
+  private rowState(id: SkillId, learned: boolean, training: SkillId | null): string {
+    if (!learned) return t('skillWindow.locked');
+    if (!skillExpTable(id)) return t('skillWindow.learned');
+    const p = SkillService.progress(this.character, id);
+    const parts = [t('skillWindow.level', { level: p.level })];
+    if (p.maxed) parts.push(t('skillWindow.maxLevel'));
+    if (id === training) parts.push(t('skillWindow.training'));
+    return parts.join('  ·  ');
+  }
+
+  /** The detail panel's Skill EXP line and bar (a learned skill with Skill EXP; empty otherwise). */
+  private showExp(id: SkillId | null): void {
+    if (!this.expText || !this.expBar) return;
+    const bar = this.layout.detail.training!.bar;
+    this.expBar.clear();
+    const shown = this.open && id !== null && skillExpTable(id) !== null && SkillService.isLearned(this.character, id);
+    this.expText.setVisible(shown);
+    this.trainButton?.setVisible(this.open && id !== null && skillExpTable(id) !== null);
+    this.trainButton?.setEnabled(this.canTrain());
+    if (this.trainButton) this.trainButton.label.setText(t(id !== null && SkillService.training(this.character) === id ? 'skillWindow.isTraining' : 'skillWindow.setTraining'));
+    if (!shown || !id) return;
+    const p = SkillService.progress(this.character, id);
+    const training = SkillService.training(this.character) === id;
+    const share = p.toNext ? p.exp / p.toNext : 1;
+    const text = p.toNext === null ? t('skillWindow.skillExpMax', { level: p.level }) : t('skillWindow.skillExp', { exp: formatGold(p.exp), need: formatGold(p.toNext), percent: Math.floor(share * 100) });
+    fitText(this.expText, text, this.layout.detail.textWidth);
+    this.expText.setColor(training ? TRAINING_TEXT : PALETTE.silver);
+    const [bx, by, bw, bh] = bar;
+    this.expBar.fillStyle(INV_COLORS.dim, 1).fillRect(bx, by, bw, bh);
+    const fill = Math.round(bw * Math.min(1, Math.max(0, share)));
+    if (fill > 0) this.expBar.fillStyle(p.maxed ? INV_COLORS.line : TRAINING_LINE, 1).fillRect(bx, by, fill, bh);
   }
 
   private showDetail(): void {
@@ -214,6 +287,7 @@ export class SkillWindow {
     this.placeholder.setVisible(this.open && id === null).setText(t('skillWindow.select'));
     this.assignButton.setVisible(this.open && id !== null);
     this.assignButton.setEnabled(this.canAssign());
+    this.showExp(id);
     if (!id) return;
     const def = SKILL_DEFINITIONS[id];
     const learned = SkillService.isLearned(this.character, id);

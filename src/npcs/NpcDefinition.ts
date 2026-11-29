@@ -3,6 +3,7 @@ import { placed, savedNpcPlacement } from '../world/maps/EntityPlacements';
 import cityGuard from './art/city_guard_01.generated.json';
 import cityGuardJack from './art/city_guard_jack.generated.json';
 import cityGuardSonny from './art/city_guard_sonny.generated.json';
+import potionMerchant from './art/potion_merchant.json';
 import roland from './art/roland_01.generated.json';
 import vanguardInstructor from './art/vanguard_instructor.json';
 import vanguardMaster from './art/vanguard_master.json';
@@ -13,7 +14,7 @@ import vanguardMaster from './art/vanguard_master.json';
  * nothing about them is stored here.
  */
 
-export type NpcId = 'city_guard_01' | 'city_guard_jack' | 'city_guard_sonny' | 'roland_01' | 'vanguard_instructor' | 'vanguard_master';
+export type NpcId = 'city_guard_01' | 'city_guard_jack' | 'city_guard_sonny' | 'roland_01' | 'vanguard_instructor' | 'vanguard_master' | 'potion_merchant';
 
 /**
  * Every NPC is drawn 10 % larger than its sheet (nearest neighbour - the game renders pixel art), scaled about
@@ -126,6 +127,19 @@ export const NPC_DEFINITIONS: Readonly<Record<NpcId, NpcDefinition>> = {
     facing: 'SE',
     art: { meta: vanguardMaster as NpcSheetMeta, url: 'assets/npcs/vanguard_master/VanguardMaster.png' },
     head: { x: 32, top: 8 },
+    idle: { stillMs: 15000, frameMs: 150 },
+  },
+  // The Potion Merchant: runs the potion shop (shop/ShopDefinitions). On the same row of market stalls as the Vanguard
+  // Master, between the stalls (39, 41) and (39, 45), as in the placement reference, facing SE into the plaza. One
+  // supplied 64 x 64 picture, used as it is (no idle animation).
+  potion_merchant: {
+    id: 'potion_merchant',
+    name: 'Potion Merchant',
+    mapId: 'dawnkeep',
+    tile: { col: 39, row: 43 },
+    facing: 'SE',
+    art: { meta: potionMerchant as NpcSheetMeta, url: 'assets/npcs/potion_merchant/PotionMerchant.png' },
+    head: { x: 32, top: 7 },
     idle: { stillMs: 15000, frameMs: 150 },
   },
 };

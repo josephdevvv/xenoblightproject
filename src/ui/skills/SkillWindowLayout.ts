@@ -26,6 +26,8 @@ export interface SkillWindowLayout {
     textWidth: number;
     /** ASSIGN HOTKEY. */
     button: Rect;
+    /** A class with Skill EXP: the Skill EXP line, its progress bar and SET AS TRAINING (null for the Drifter). */
+    training: { expY: number; bar: Rect; button: Rect } | null;
   };
   footer: Rect;
   hint: { x: number; y: number };
@@ -45,6 +47,8 @@ const ICON = 40;
 export const SKILL_LINE_HEIGHT = 14;
 const DESCRIPTION_LINES = 2;
 const BUTTON = { width: 150, height: 22 } as const;
+const BUTTON_GAP = 10;
+const BAR_HEIGHT = 4;
 const CLOSE = { width: 96, height: 22 } as const;
 
 const COLUMN_GAP = 6;
@@ -60,7 +64,8 @@ export function fitScale(windowHeight: number, viewHeight: number): number {
   return windowHeight > viewHeight && windowHeight > 0 ? viewHeight / windowHeight : 1;
 }
 
-export function skillWindowLayout(screenWidth: number, screenHeight: number, rowCount: number): SkillWindowLayout {
+/** `trainable`: the class's skills have Skill EXP (the Vanguard) - the detail panel gets the EXP line and a second button. */
+export function skillWindowLayout(screenWidth: number, screenHeight: number, rowCount: number, trainable = false): SkillWindowLayout {
   const w = SKILL_WINDOW_WIDTH;
   const inner = w - FRAME * 2;
   const title: Rect = [FRAME, FRAME, inner, HEADER];
@@ -84,7 +89,10 @@ export function skillWindowLayout(screenWidth: number, screenHeight: number, row
   const descriptionY = icon[1] + ICON + 8;
   const effectY = descriptionY + DESCRIPTION_LINES * SKILL_LINE_HEIGHT + 6;
   const cooldownY = effectY + SKILL_LINE_HEIGHT;
-  const buttonY = cooldownY + SKILL_LINE_HEIGHT + 10;
+  // Skill EXP: a line and a thin bar under the cooldown line
+  const expY = cooldownY + SKILL_LINE_HEIGHT + 4;
+  const barY = expY + SKILL_LINE_HEIGHT + 3;
+  const buttonY = trainable ? barY + BAR_HEIGHT + 10 : cooldownY + SKILL_LINE_HEIGHT + 10;
   const detailH = buttonY + BUTTON.height + 10 - detailY;
   const detail: Rect = [FRAME, detailY, inner, detailH];
 
@@ -109,7 +117,11 @@ export function skillWindowLayout(screenWidth: number, screenHeight: number, row
       effectY,
       cooldownY,
       textWidth: inner - PAD * 2,
-      button: [Math.floor((w - BUTTON.width) / 2), buttonY, BUTTON.width, BUTTON.height],
+      // one button centred; with training, SET AS TRAINING on the left and ASSIGN HOTKEY on the right
+      button: trainable ? [Math.floor((w - BUTTON.width * 2 - BUTTON_GAP) / 2) + BUTTON.width + BUTTON_GAP, buttonY, BUTTON.width, BUTTON.height] : [Math.floor((w - BUTTON.width) / 2), buttonY, BUTTON.width, BUTTON.height],
+      training: trainable
+        ? { expY, bar: [icon[0], barY, inner - PAD * 2, BAR_HEIGHT], button: [Math.floor((w - BUTTON.width * 2 - BUTTON_GAP) / 2), buttonY, BUTTON.width, BUTTON.height] }
+        : null,
     },
     footer,
     hint: { x: FRAME + PAD, y: footerY + Math.floor(FOOTER / 2) },

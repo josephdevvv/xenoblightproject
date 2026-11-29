@@ -13,6 +13,14 @@ export interface NavigationGrid {
   revision?: number | string;
 }
 
+/**
+ * One search: `nearest` = when the goal cannot be reached, end at the reachable tile nearest to it (a manual click). Such
+ * a search may look at the whole map (a long way round a walled town) instead of the usual budget.
+ */
+export interface FindPathOptions {
+  nearest?: boolean;
+}
+
 export interface PathOptions {
   /** Half-size of the walker's square footprint (tiles). */
   radius: number;
@@ -23,6 +31,8 @@ export interface PathOptions {
 }
 
 const SQRT2 = Math.SQRT2;
+/** The search's start: the walker's real position (not a tile). */
+const START = -1;
 const NEIGHBOURS: [number, number, number][] = [
   [1, 0, 1],
   [-1, 0, 1],
@@ -34,9 +44,17 @@ const NEIGHBOURS: [number, number, number][] = [
   [-1, -1, SQRT2],
 ];
 
+/** Distance between the samples of a line check; each pair is tested as one swept box (see clearLine). */
+const LINE_STEP = 0.1;
+
 /**
- * Grid A* in tile space with the walker's real footprint collision (blocked tiles, thin walls, posts),
- * then string-pulled into straight segments. Pure: no Phaser, so it is unit-tested against the real map.
+ * Grid A* in tile space with the walker's real footprint collision (blocked tiles, thin walls, posts, the objects'
+ * own ground collision), then string-pulled into straight segments. Pure: no Phaser, so it is unit-tested against the
+ * real map.
+ *
+ * Every straight line it accepts is swept: the walker's footprint along the whole line, not only at sample points -
+ * a lamp post or a thin piece narrower than the sample step can never sit on an accepted line (the walker would stop
+ * flush against it). The search starts from where the walker really stands, not from its tile's centre.
  */
 export class Pathfinder {
   private readonly standCache = new Map<number, boolean>();
@@ -64,13 +82,26 @@ export class Pathfinder {
     return v;
   }
 
-  /** Straight walk between two points without touching anything (sampled every 0.1 tile). */
+  /**
+   * Straight walk between two points without touching anything. The line is cut into steps of at most LINE_STEP and
+   * each step is tested as one box covering the footprint at both of its ends - that box holds everything the
+   * footprint sweeps over on the way, so nothing between two samples is missed (walking along a wall it is exactly the
+   * swept area; on a diagonal it is a hair larger: never too small).
+   */
   clearLine(a: Point, b: Point): boolean {
     const d = Math.hypot(b.x - a.x, b.y - a.y);
-    const steps = Math.max(1, Math.ceil(d / 0.1));
-    for (let i = 0; i <= steps; i++) {
+    const steps = Math.max(1, Math.ceil(d / LINE_STEP));
+    const r = this.options.radius;
+    let px = a.x;
+    let py = a.y;
+    if (!this.free(px, py)) return false;
+    for (let i = 1; i <= steps; i++) {
       const t = i / steps;
-      if (!this.free(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)) return false;
+      const x = a.x + (b.x - a.x) * t;
+      const y = a.y + (b.y - a.y) * t;
+      if (!this.grid.isAreaFree({ minX: Math.min(px, x) - r, minY: Math.min(py, y) - r, maxX: Math.max(px, x) + r, maxY: Math.max(py, y) + r })) return false;
+      px = x;
+      py = y;
     }
     return true;
   }
@@ -101,21 +132,27 @@ export class Pathfinder {
   }
 
   /**
-   * Waypoints (continuous tile space, excluding the start) from `start` to `goal`, or null when there is
-   * no way there. When the goal is blocked the path ends at the nearest reachable standable tile.
+   * Waypoints (continuous tile space, excluding the start) from `start` to `goal`, or null when there is no way there.
+   * When the goal itself is blocked the path ends at the nearest standable tile next to it. With `nearest` (a manual
+   * click on a place the walker cannot reach - inside a closed building, across a wall) it ends at the reachable
+   * tile nearest to the goal instead of failing; null then only when the walker cannot get any closer.
    */
-  findPath(start: Point, goal: Point): Point[] | null {
-    const target = this.free(goal.x, goal.y) ? { col: Math.floor(goal.x), row: Math.floor(goal.y) } : this.nearestStandable(goal);
-    if (!target) return null;
-    const exactGoal = this.free(goal.x, goal.y) ? goal : { x: target.col + 0.5, y: target.row + 0.5 };
-    if (this.clearLine(start, exactGoal)) return [exactGoal];
+  findPath(start: Point, goal: Point, opts: FindPathOptions = {}): Point[] | null {
+    const goalTile = { col: Math.floor(goal.x), row: Math.floor(goal.y) };
+    // the tile the search heads for: the goal's own when its centre can be stood on, else the nearest standable one
+    let target = this.standable(goalTile.col, goalTile.row) ? goalTile : this.nearestStandable(goal);
+    if (!target) {
+      if (!opts.nearest) return null;
+      target = goalTile; // nothing standable near it: still head that way, ending as close as possible
+    }
+    const targetCentre = { x: target.col + 0.5, y: target.row + 0.5 };
+    // the walk ends on the goal point itself when it is free and reachable from its tile's centre
+    const exactGoal = this.free(goal.x, goal.y) && this.clearLine(targetCentre, goal) ? goal : targetCentre;
+    if (this.free(exactGoal.x, exactGoal.y) && this.clearLine(start, exactGoal)) return [exactGoal];
 
     const cols = this.grid.cols;
-    const sc = Math.floor(start.x);
-    const sr = Math.floor(start.y);
-    const startKey = sr * cols + sc;
     const goalKey = target.row * cols + target.col;
-    const g = new Map<number, number>([[startKey, 0]]);
+    const g = new Map<number, number>();
     const parent = new Map<number, number>();
     const open = new MinHeap();
     const h = (c: number, r: number): number => {
@@ -123,10 +160,30 @@ export class Pathfinder {
       const dy = Math.abs(r - target.row);
       return Math.max(dx, dy) + (SQRT2 - 1) * Math.min(dx, dy);
     };
-    open.push(startKey, h(sc, sr));
+    // the search starts where the walker really stands: its own tile and the 8 around it, each reached by a straight
+    // swept line from that point (its tile's centre may well be blocked - a post in the tile, a wall it stands against)
+    const sc = Math.floor(start.x);
+    const sr = Math.floor(start.y);
+    for (const [dc, dr] of [[0, 0], ...NEIGHBOURS] as const) {
+      const c = sc + dc;
+      const r = sr + dr;
+      if (!this.standable(c, r)) continue;
+      const centre = { x: c + 0.5, y: r + 0.5 };
+      if (!this.clearLine(start, centre)) continue;
+      const k = r * cols + c;
+      const cost = Math.hypot(centre.x - start.x, centre.y - start.y);
+      if (cost >= (g.get(k) ?? Infinity)) continue;
+      g.set(k, cost);
+      parent.set(k, START);
+      open.push(k, cost + h(c, r));
+    }
     const closed = new Set<number>();
-    const budget = this.options.maxNodes ?? 6000;
+    // a manual click may need the whole map (a long way round); the combat loop's frequent searches keep the budget
+    const budget = opts.nearest ? Math.max(this.options.maxNodes ?? 6000, this.grid.cols * this.grid.rows) : (this.options.maxNodes ?? 6000);
     let found = false;
+    // the explored tile nearest to the goal (a `nearest` search ends there when the goal cannot be reached)
+    let closestKey = START;
+    let closestD = Math.hypot(goal.x - start.x, goal.y - start.y);
     while (open.size && closed.size < budget) {
       const key = open.pop();
       if (closed.has(key)) continue;
@@ -135,6 +192,11 @@ export class Pathfinder {
         break;
       }
       closed.add(key);
+      const kd = Math.hypot((key % cols) + 0.5 - goal.x, Math.floor(key / cols) + 0.5 - goal.y);
+      if (kd < closestD - 1e-9) {
+        closestD = kd;
+        closestKey = key;
+      }
       const c = key % cols;
       const r = Math.floor(key / cols);
       for (const [dc, dr, cost] of NEIGHBOURS) {
@@ -152,12 +214,13 @@ export class Pathfinder {
         open.push(nk, ng + h(nc, nr));
       }
     }
-    if (!found) return null;
+    if (!found && !(opts.nearest && closestKey !== START)) return null;
+    const endKey = found ? goalKey : closestKey;
 
     const cells: Point[] = [];
-    for (let k = goalKey; k !== startKey; k = parent.get(k)!) cells.push({ x: (k % cols) + 0.5, y: Math.floor(k / cols) + 0.5 });
+    for (let k = endKey; k !== START; k = parent.get(k)!) cells.push({ x: (k % cols) + 0.5, y: Math.floor(k / cols) + 0.5 });
     cells.reverse();
-    if (cells.length) cells[cells.length - 1] = exactGoal;
+    if (found && cells.length) cells[cells.length - 1] = exactGoal;
     return this.smooth(start, cells);
   }
 

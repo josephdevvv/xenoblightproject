@@ -12,7 +12,7 @@ import { COMBAT_RULES, playerCombatStats, rollAttack, type CombatStats } from '.
 import { DamageNumbers } from './DamageNumbers';
 import { getCharacterSpriteId } from '../characters/CharacterAssetIds';
 import { PLAYER_IMPACT_VFX } from '../characters/combat/PlayerCombatArt';
-import { monsterVfxAnimKey, monsterVfxKey } from '../monsters/art/MonsterArt';
+import { monsterVfxAnimKey, monsterVfxKey, monsterVfxOrigin } from '../monsters/art/MonsterArt';
 import { attackClipFor, equippedWeaponType } from './WeaponAttackClip';
 import { AttackLock, attackLockMs, targetStep } from './AttackLock';
 import type { ActionDirection } from '../core/Direction';
@@ -42,6 +42,9 @@ import { InventoryService } from '../inventory/InventoryService';
 import { GoldService } from '../economy/GoldService';
 import { formatGold } from '../ui/hud/GoldIcon';
 import { KillRewardLedger } from '../progression/LevelProgression';
+import type { SkillId } from '../skills/SkillDefinitions';
+import { SkillService } from '../skills/SkillService';
+import { SkillParticipation, skillExpFor, trainingEarns } from '../skills/SkillTraining';
 
 /** How often the player re-plans the way to a moving target. */
 const REPATH_MS = 350;
@@ -173,6 +176,8 @@ export class CombatSystem {
   private lastCombatAt = -Infinity;
   /** Kill rewards already paid (once per monster life). */
   readonly killRewards = new KillRewardLedger();
+  /** Which skills damaged which monster in this encounter (the training skill's Skill EXP - skills/SkillTraining). */
+  readonly skillParticipation = new SkillParticipation();
   private readonly spriteId: string;
   private readonly playerTarget: VfxTarget;
 
@@ -217,11 +222,14 @@ export class CombatSystem {
     this.pathFails = 0;
   }
 
-  /** Left click on the ground: cancel the target and walk there. Returns false when unreachable. */
-  moveTo(point: Point): boolean {
+  /**
+   * Left click on the ground: cancel the target and walk there. Returns false when unreachable. `nearest` (a manual
+   * click): an unreachable place is walked as close as the way allows.
+   */
+  moveTo(point: Point, opts: { nearest?: boolean } = {}): boolean {
     if (this.isDefeated() || this.suspended) return false;
     this.clearTarget();
-    return this.player.moveTo(point);
+    return this.player.moveTo(point, opts);
   }
 
   /**
@@ -521,12 +529,15 @@ export class CombatSystem {
     const ignoreDef = skillIgnoreDefPercent(def, mods);
     const hits = 1 + Math.max(0, Math.floor(mod(mods, skillModKey(def.id, 'hitCount'))));
     for (const target of targets) {
-      for (let i = 0; i < hits && target.isAlive(); i++) this.strike(target, { ...stats, atk: (stats.atk * percent) / 100 }, ignoreDef, def.id === 'crescent_slash' ? 'crescent' : 'skill');
+      for (let i = 0; i < hits && target.isAlive(); i++) this.strike(target, { ...stats, atk: (stats.atk * percent) / 100 }, ignoreDef, def.id === 'crescent_slash' ? 'crescent' : 'skill', def.id);
     }
   }
 
-  /** One hit of a skill or a counter on a monster: the existing roll, numbers, on-hit VFX, kill credit. Returns the damage dealt. */
-  private strike(target: MonsterEntity, attacker: CombatStats, ignoreDefPercent: number, vfx: 'skill' | 'crescent' | 'counter'): number {
+  /**
+   * One hit of a skill or a counter on a monster: the existing roll, numbers, on-hit VFX, kill credit. Returns the damage
+   * dealt. `skill`: the skill that struck - a hit that took HP counts as its part in this monster's defeat (Skill EXP).
+   */
+  private strike(target: MonsterEntity, attacker: CombatStats, ignoreDefPercent: number, vfx: 'skill' | 'crescent' | 'counter', skill: SkillId | null = null): number {
     const defender = monsterCombatStats(target.definition);
     const w = target.world;
     const top = w.y - target.sprite.displayHeight * 0.75;
@@ -537,6 +548,7 @@ export class CombatSystem {
       return 0;
     }
     if (!target.takeDamage(result.damage)) return 0; // already dying: no duplicate damage
+    if (skill && result.damage > 0) this.skillParticipation.record(target.id, target.life, skill);
     const anchor = { hitAnchor: () => spriteHitAnchor(target.sprite) };
     if (vfx === 'crescent') this.vfx?.spawn({ texture: CRESCENT_HIT_VFX.texture, anim: CRESCENT_HIT_VFX.anim, target: anchor });
     else this.vfx?.spawn({ texture: PLAYER_IMPACT_VFX.key, anim: PLAYER_IMPACT_VFX.animKey, target: anchor, scale: vfx === 'counter' ? PLAYER_IMPACT_VFX.scales.basicAttack : PLAYER_IMPACT_VFX.scales.enhancedAttackSkill });
@@ -707,6 +719,7 @@ export class CombatSystem {
     // buffs run on the same clock (also while dead or talking): one that ends takes its bonus with it at once
     if (BuffService.update(this.character, deltaMs).length) CharacterStatusService.refresh(this.character);
     this.monsterContext.player = this.isDefeated() || this.suspended ? null : this.player.getTilePosition();
+    if (this.skillParticipation.size) this.pruneParticipation();
 
     if (this.defeated) return; // dead: no regeneration, no target, nothing hits the player
     this.regenerate(deltaMs);
@@ -814,7 +827,7 @@ export class CombatSystem {
     const attack = PLAYER_ATTACKS[id ?? 'basic'];
     this.lastCombatAt = this.elapsed;
     // the clip follows the weapon slot right now; its own timing places the hit frame
-    const clip = attackClipFor(equippedWeaponType(this.character.inventory));
+    const clip = attackClipFor(equippedWeaponType(this.character.inventory), this.character.classId);
     // ASPD: a swing longer than the attack interval plays faster, its hit frame (and so the damage) with it
     const speed = swingTimeScale(playerSwingMs(this.spriteId, attack, clip), stats.attackIntervalMs);
     // held from the first frame to the end of the last, at the speed it plays (the same with or without combat art)
@@ -895,6 +908,18 @@ export class CombatSystem {
     QuestService.recordKill(this.character, monster.definition.id);
     if (award.gained > 0) this.showExpGain(award.gained, award.levelsGained);
     this.showGoldGain(gold);
+    this.awardSkillExp(monster, exp);
+  }
+
+  /**
+   * The training skill's Skill EXP for this defeated monster (skills/SkillTraining): 100 % of its EXP reward when the
+   * skill damaged it in this encounter (an attack skill) or the buff is running (War Cry / Iron Will). Paid with the
+   * kill credit, so once per death - and also at the class level cap, where no Character EXP is gained.
+   */
+  private awardSkillExp(monster: MonsterEntity, monsterExp: number): void {
+    const damagedBy = this.skillParticipation.take(monster.id, monster.life);
+    const training = SkillService.training(this.character);
+    if (training && trainingEarns(training, damagedBy, (buff) => BuffService.has(this.character, buff))) SkillService.gainSkillExp(this.character, training, skillExpFor(monsterExp));
   }
 
   /** Gold the player just gained (kills, quest rewards): "+N Gold" over the head, under "+EXP" (and "LEVEL n!"). */
@@ -936,7 +961,9 @@ export class CombatSystem {
     this.playerHp = Math.max(0, this.playerHp - taken);
     this.lastHurtAt = this.elapsed;
     this.lastCombatAt = this.elapsed;
-    this.vfx?.spawn({ texture: monsterVfxKey(monster.animator.art), anim: monsterVfxAnimKey(monster.animator.art, monster.animator.getFacing()), target: this.playerTarget });
+    const art = monster.animator.art;
+    const facing = monster.animator.getFacing();
+    this.vfx?.spawn({ texture: monsterVfxKey(art), anim: monsterVfxAnimKey(art, facing), target: this.playerTarget, origin: monsterVfxOrigin(art, facing) });
     this.numbers.show(w.x, w.y - 58, String(taken), 'playerDamage');
     this.flashPlayer();
     this.sfx?.(HIT_REACTION_SFX[this.character.appearance.gender]); // damage really taken: the character's own voice
@@ -967,6 +994,15 @@ export class CombatSystem {
     }
   }
 
+  /** Skill participation of encounters that are over: the monster is gone, came back (another life) or went home healed. */
+  private pruneParticipation(): void {
+    const monsters = this.monsters.getMonsters();
+    this.skillParticipation.prune((id, life) => {
+      const m = monsters.find((x) => x.id === id);
+      return !!m && m.isAlive() && m.life === life && m.getHp() < m.definition.combat.maxHp;
+    });
+  }
+
   /** HP reached 0: stop every combat action at once and hand over to the death flow (once). */
   private defeat(): void {
     if (this.defeated) return;
@@ -981,6 +1017,7 @@ export class CombatSystem {
     this.attackCooldownMs = 0;
     this.player.view.sprite.clearTint();
     for (const m of this.monsters.getMonsters()) m.disengage();
+    this.skillParticipation.clear(); // every encounter ends with the defeat
     this.onPlayerDefeated?.();
   }
 

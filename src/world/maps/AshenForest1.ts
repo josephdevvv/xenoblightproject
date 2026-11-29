@@ -19,7 +19,8 @@ import { environmentAsset } from '../objects/EnvironmentAssets';
  *
  * A lane leaves the road for each of the four outer zones (cols 29-30 west, 69-70 east) and a short cross lane runs
  * into each; the clearing lies on the road itself. Everything is from the Ashen set (objects/AshenSet); the city wall
- * and gate are Dawnkeep's. No monsters, no churches, three ruined houses.
+ * and gate are Dawnkeep's. No churches, three ruined houses. Its monsters (81, one species per zone) are in
+ * monsters/MonsterSpawns.ts.
  */
 const COLS = 100;
 const ROWS = 100;

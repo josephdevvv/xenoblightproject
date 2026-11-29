@@ -2,10 +2,11 @@ import type { InventoryState } from '../inventory/InventoryState';
 import { itemDefinition } from '../items/ItemCatalog';
 import type { WeaponType } from '../items/ItemDefinition';
 import { isVanguardAttackClip, type VanguardAttackClip, type VanguardCastClip } from '../characters/combat/VanguardCombatArt';
+import type { ClassId } from '../classes/ClassDefinitions';
 
 /**
- * Which attack animation a swing plays, from the weapon slot (pure, unit-tested): empty -> Unarmed Punch, a weapon ->
- * its own attack clip. Read at every swing (manual attacks and Auto Combat share CombatSystem.playerAttack), so
+ * Which attack animation a swing plays, from the weapon slot (pure, unit-tested): empty -> the class's unarmed attack
+ * (the Drifter's Unarmed Punch, the Vanguard's unarmed basic attack), a weapon -> its own attack clip. Read at every swing (manual attacks and Auto Combat share CombatSystem.playerAttack), so
  * equipping / unequipping counts from the next swing on. Kept apart from PlayerAttacks: the item catalog imports the
  * skills, which import PlayerAttacks.
  */
@@ -22,9 +23,13 @@ export function isAttackClip(clip: string | null): boolean {
   return clip === 'unarmed_punch' || (Object.values(WEAPON_ATTACK_CLIPS) as string[]).includes(clip ?? '') || isVanguardAttackClip(clip);
 }
 
-/** Weapon slot empty -> Unarmed Punch; a weapon -> its own attack animation. */
-export function attackClipFor(weaponType: WeaponType | null): PlayerAttackClip {
-  return weaponType === null ? 'unarmed_punch' : WEAPON_ATTACK_CLIPS[weaponType];
+/** A class's own unarmed basic attack (absent: the Drifter's Unarmed Punch). */
+export const UNARMED_ATTACK_CLIPS: Readonly<Partial<Record<ClassId, PlayerAttackClip>>> = { vanguard: 'unarmed_basic_attack' };
+
+/** Weapon slot empty -> the class's unarmed attack (Unarmed Punch by default); a weapon -> its own attack animation. */
+export function attackClipFor(weaponType: WeaponType | null, classId?: string): PlayerAttackClip {
+  if (weaponType !== null) return WEAPON_ATTACK_CLIPS[weaponType];
+  return UNARMED_ATTACK_CLIPS[classId as ClassId] ?? 'unarmed_punch';
 }
 
 /** The weapon type in the weapon slot now, or null when it is empty (or holds an unknown item). */

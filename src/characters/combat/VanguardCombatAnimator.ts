@@ -4,26 +4,26 @@ import type { PlayerAction, PlayerActionAnimations } from '../../player/PlayerCo
 import { bodyNormalizeFor } from '../CharacterBodyMetrics';
 import { CHARACTER_CANVAS_ROOT, CHARACTER_FRAME_HEIGHT, CHARACTER_FRAME_WIDTH } from '../CharacterSheetLayout';
 import type { CharacterView } from '../CharacterView';
-import { isVanguardAttackClip, isVanguardCastClip, VANGUARD_WEAPON_CLIPS, vanguardAnimKey, vanguardSheetKey, type VanguardCastClip, type VanguardClip, type VanguardCombatSet, type VanguardWeaponSet } from './VanguardCombatArt';
+import { isVanguardAttackClip, isVanguardCastClip, VANGUARD_WEAPON_CLIPS, vanguardAnimKey, vanguardSheetKey, type VanguardCastClip, type VanguardClip, type VanguardCombatSet, type VanguardStanceSet, type VanguardWeaponSet } from './VanguardCombatArt';
 
 /** 8-way facing -> the 4 combat facings (combat sheets have SE, SW, NE, NW). */
 const FOUR_WAY: Record<Direction, ActionDirection> = { N: 'NE', NE: 'NE', E: 'SE', SE: 'SE', S: 'SW', SW: 'SW', W: 'NW', NW: 'NW' };
 
 /**
- * The Vanguard's combat clips on the character sprite (the PlayerController action hook), by the weapon set in hand:
+ * The Vanguard's combat clips on the character sprite (the PlayerController action hook), by the set in hand - the
+ * Greatsword's, the Sword & Shield's, or the unarmed set with neither of the two:
  *   - the set's combat idle loops while in combat and standing (its first frame is the approved stance);
  *   - an attack plays the clip the combat system chose (the set's basic attack, or a skill's own clip);
  *   - the set's hit reaction when hit - never cutting off an attack (the red flash still shows);
  *   - a cast plays the shared cast clip the combat system names (the weapon's `greatsword_cast` / `sword_shield_cast`)
  *     when this character has that sheet - otherwise nothing plays and the cast goes off without a clip.
- * One-shots return to the combat idle. Walking hands the sprite back to the 8-direction walk / static art. With no
- * Greatsword or Sword & Shield in hand there is no combat art to show: the standing frames stay (combat still works -
- * timing never depends on the art). Frames share the static canvas root (32, 57) and the body scale, so switching
- * never moves or resizes the character. Visual only.
+ * One-shots return to the combat idle. Walking hands the sprite back to the 8-direction walk / static art. Equipping or
+ * unequipping switches the set at once (the next idle, swing or hit uses the new one). Frames share the static canvas
+ * root (32, 57) and the body scale, so switching never moves or resizes the character. Visual only.
  */
 export class VanguardCombatAnimator implements PlayerActionAnimations {
   private acting: VanguardClip | VanguardCastClip | null = null;
-  private stance: VanguardWeaponSet | null = null;
+  private stance: VanguardStanceSet | null = null;
   private facing: ActionDirection = 'SE';
   private inCombat = false;
 
@@ -37,10 +37,10 @@ export class VanguardCombatAnimator implements PlayerActionAnimations {
   }
 
   play(action: PlayerAction, facing: ActionDirection, timeScale = 1, attackClip?: string): boolean {
-    const weapon = this.weapon();
+    const set = this.stanceSet();
     let clip: VanguardClip | VanguardCastClip | null = null;
-    if (action === 'attack') clip = isVanguardAttackClip(attackClip) ? attackClip : weapon ? VANGUARD_WEAPON_CLIPS[weapon].basic : null;
-    else if (action === 'hit') clip = weapon ? VANGUARD_WEAPON_CLIPS[weapon].hit : null;
+    if (action === 'attack') clip = isVanguardAttackClip(attackClip) ? attackClip : VANGUARD_WEAPON_CLIPS[set].basic;
+    else if (action === 'hit') clip = VANGUARD_WEAPON_CLIPS[set].hit;
     // a cast: the shared cast clip named by the caller, when its sheet is loaded for this look
     else if (action === 'cast') clip = isVanguardCastClip(attackClip) && this.view.sprite.scene.textures.exists(vanguardSheetKey(this.set, attackClip)) ? attackClip : null;
     if (!clip) return false;
@@ -76,8 +76,7 @@ export class VanguardCombatAnimator implements PlayerActionAnimations {
       return;
     }
     if (this.acting) return;
-    const weapon = this.weapon();
-    const want = inCombat ? weapon : null;
+    const want = inCombat ? this.stanceSet() : null;
     if (want === this.stance) return;
     if (want) {
       // (also when the weapon set changed while standing in combat: the other set's idle takes over)
@@ -93,8 +92,13 @@ export class VanguardCombatAnimator implements PlayerActionAnimations {
     this.release();
   }
 
+  /** The clip set for what is in hand now: a weapon set, else the unarmed set. */
+  private stanceSet(): VanguardStanceSet {
+    return this.weapon() ?? 'unarmed';
+  }
+
   private isHitClip(clip: VanguardClip | VanguardCastClip): boolean {
-    return clip === 'greatsword_hit_reaction' || clip === 'sword_shield_hit_reaction';
+    return clip === 'greatsword_hit_reaction' || clip === 'sword_shield_hit_reaction' || clip === 'unarmed_hit_reaction';
   }
 
   private show(clip: VanguardClip | VanguardCastClip, timeScale = 1): void {
@@ -118,10 +122,10 @@ export class VanguardCombatAnimator implements PlayerActionAnimations {
   private onComplete(anim: Phaser.Animations.Animation): void {
     if (!this.acting || !anim.key.startsWith(`player.${this.set.key}.${this.acting}.`)) return;
     this.acting = null;
-    const weapon = this.weapon();
-    if (this.inCombat && weapon) {
-      this.stance = weapon;
-      this.show(VANGUARD_WEAPON_CLIPS[weapon].idle);
+    if (this.inCombat) {
+      const set = this.stanceSet();
+      this.stance = set;
+      this.show(VANGUARD_WEAPON_CLIPS[set].idle);
     } else {
       this.release();
     }

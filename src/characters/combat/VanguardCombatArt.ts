@@ -9,6 +9,7 @@ import type { Gender } from '../../data/AppearanceCatalog';
  *
  *   Greatsword      stance, combat idle, basic attack, Cleaving Strike, Crescent Slash, Earthshatter, hit reaction
  *   Sword & Shield  stance, combat idle, basic attack, Shield Bash, Sword Tempest, Shield Shockwave, hit reaction
+ *   Unarmed         stance, combat idle, basic attack (a punch), hit reaction - no Greatsword / Sword & Shield in hand
  *   + the shared cast clip of each weapon set (VANGUARD_CASTS, below)
  * Rows of every sheet: SE, SW, NE, NW (SW / NW are the approved exact mirrors).
  *
@@ -16,21 +17,24 @@ import type { Gender } from '../../data/AppearanceCatalog';
  * (5; Earthshatter and Shield Shockwave 6).
  */
 export type VanguardWeaponSet = 'greatsword' | 'sword_shield';
+/** The clip set shown: the weapon set in hand, or the unarmed set with neither of the two. */
+export type VanguardStanceSet = VanguardWeaponSet | 'unarmed';
 
 export const VANGUARD_CLIP_IDS = [
   'greatsword_combat_stance', 'greatsword_combat_idle', 'greatsword_basic_attack', 'cleaving_strike', 'crescent_slash', 'earthshatter', 'greatsword_hit_reaction',
   'sword_shield_combat_stance', 'sword_shield_combat_idle', 'sword_shield_basic_attack', 'shield_bash', 'sword_tempest', 'shield_shockwave', 'sword_shield_hit_reaction',
+  'unarmed_combat_stance', 'unarmed_combat_idle', 'unarmed_basic_attack', 'unarmed_hit_reaction',
 ] as const;
 export type VanguardClip = (typeof VANGUARD_CLIP_IDS)[number];
 
 /** The attack clips (a swing: basic attacks and the six attack skills). */
-export const VANGUARD_ATTACK_CLIPS = ['greatsword_basic_attack', 'cleaving_strike', 'crescent_slash', 'earthshatter', 'sword_shield_basic_attack', 'shield_bash', 'sword_tempest', 'shield_shockwave'] as const;
+export const VANGUARD_ATTACK_CLIPS = ['greatsword_basic_attack', 'cleaving_strike', 'crescent_slash', 'earthshatter', 'sword_shield_basic_attack', 'shield_bash', 'sword_tempest', 'shield_shockwave', 'unarmed_basic_attack'] as const;
 export type VanguardAttackClip = (typeof VANGUARD_ATTACK_CLIPS)[number];
 
 export interface VanguardClipArt {
   id: VanguardClip;
   file: string;
-  weapon: VanguardWeaponSet;
+  weapon: VanguardStanceSet;
   frameWidth: number;
   frameHeight: number;
   frames: number;
@@ -51,10 +55,11 @@ export const VANGUARD_CLIPS: Readonly<Record<VanguardClip, VanguardClipArt>> = O
   }),
 ) as Record<VanguardClip, VanguardClipArt>;
 
-/** The clips of each weapon set that are not skills. */
-export const VANGUARD_WEAPON_CLIPS: Readonly<Record<VanguardWeaponSet, { stance: VanguardClip; idle: VanguardClip; basic: VanguardAttackClip; hit: VanguardClip }>> = {
+/** The clips of each set that are not skills (the unarmed set: with neither weapon in hand). */
+export const VANGUARD_WEAPON_CLIPS: Readonly<Record<VanguardStanceSet, { stance: VanguardClip; idle: VanguardClip; basic: VanguardAttackClip; hit: VanguardClip }>> = {
   greatsword: { stance: 'greatsword_combat_stance', idle: 'greatsword_combat_idle', basic: 'greatsword_basic_attack', hit: 'greatsword_hit_reaction' },
   sword_shield: { stance: 'sword_shield_combat_stance', idle: 'sword_shield_combat_idle', basic: 'sword_shield_basic_attack', hit: 'sword_shield_hit_reaction' },
+  unarmed: { stance: 'unarmed_combat_stance', idle: 'unarmed_combat_idle', basic: 'unarmed_basic_attack', hit: 'unarmed_hit_reaction' },
 };
 
 /**
@@ -170,7 +175,7 @@ export interface VanguardCombatSet {
   key: string;
   spriteId: string;
   gender: Gender;
-  /** Folder of the 14 sheets, relative to /public. */
+  /** Folder of the combat sheets (weapon sets, unarmed set, casts), relative to /public. */
   basePath: string;
 }
 

@@ -44,7 +44,7 @@ export interface PassiveProgress {
   tutorial: PassiveTutorialState;
 }
 
-export type PassiveUpgradeError = 'unknownNode' | 'inactiveTree' | 'maxRank' | 'requires' | 'level' | 'noPoints';
+export type PassiveUpgradeError = 'unknownNode' | 'inactiveTree' | 'maxRank' | 'requires' | 'noPoints';
 
 /** What the character holds now: weapon nodes act only with their weapon in hand. */
 export interface PassiveContext {
@@ -133,18 +133,27 @@ function syncClassTreePoints(p: PassiveProgress, level: number): void {
   treeProgress(p, tree.id).earned = classTreePoints(p, tree, level);
 }
 
+/** Rank a node's prerequisite needs before the node opens (1 unless the node says more). */
+export function prerequisiteRank(node: PassiveNodeDefinition): number {
+  return node.requiresRank ?? 1;
+}
+
+/** The node's prerequisite is ranked far enough (true for the center, which has none). */
+export function prerequisiteMet(p: PassiveProgress, node: PassiveNodeDefinition, treeId: PassiveTreeId = p.activeTree): boolean {
+  return !node.requires || rankOf(p, node.requires, treeId) >= prerequisiteRank(node);
+}
+
 /**
- * null = the node can be upgraded now; otherwise why not. Validated on every upgrade. `level`: the character's
- * level, for nodes with a level requirement (not given = not checked, as for the Drifter tree which has none).
+ * null = the node can be upgraded now; otherwise why not. Validated on every upgrade. No node has a character-level
+ * requirement: points (1 per level) and the prerequisite rank are the only gates.
  */
-export function checkUpgrade(p: PassiveProgress, nodeId: string, treeId: PassiveTreeId = p.activeTree, level: number = Number.POSITIVE_INFINITY): PassiveUpgradeError | null {
+export function checkUpgrade(p: PassiveProgress, nodeId: string, treeId: PassiveTreeId = p.activeTree): PassiveUpgradeError | null {
   const tree = PASSIVE_TREES[treeId];
   const node = tree ? passiveNode(tree, nodeId) : undefined;
   if (!node) return 'unknownNode';
   if (treeId !== p.activeTree) return 'inactiveTree';
   if (rankOf(p, nodeId, treeId) >= node.maxRank) return 'maxRank';
-  if (node.requires && rankOf(p, node.requires, treeId) < 1) return 'requires';
-  if (node.levelRequired !== undefined && !(level >= node.levelRequired)) return 'level';
+  if (!prerequisiteMet(p, node, treeId)) return 'requires';
   if (availablePoints(p, treeId) < 1) return 'noPoints';
   return null;
 }
@@ -152,8 +161,8 @@ export function checkUpgrade(p: PassiveProgress, nodeId: string, treeId: Passive
 export type PassiveUpgradeResult = { ok: true; progress: PassiveProgress } | { ok: false; error: PassiveUpgradeError };
 
 /** Spends 1 point on `nodeId` (active tree). Never mutates `p`. */
-export function upgradeNode(p: PassiveProgress, nodeId: string, level: number = Number.POSITIVE_INFINITY): PassiveUpgradeResult {
-  const error = checkUpgrade(p, nodeId, p.activeTree, level);
+export function upgradeNode(p: PassiveProgress, nodeId: string): PassiveUpgradeResult {
+  const error = checkUpgrade(p, nodeId, p.activeTree);
   if (error) return { ok: false, error };
   const next = clonePassiveProgress(p);
   const t = treeProgress(next, next.activeTree);
@@ -274,7 +283,8 @@ export function tutorialStep(p: PassiveProgress, windowOpen: boolean, selectedId
 /**
  * Turns stored data (any shape, any age) into valid progress for a character at `level`. Fields are
  * repaired one by one and listed in `repaired`:
- *  - ranks are clamped to each node's max rank; a node whose predecessor has rank 0 is refunded;
+ *  - ranks are clamped to each node's max rank; a node whose prerequisite is below the rank it needs (1, the
+ *    Vanguard's 3) is refunded, and so is everything that depended on it - points spent under older rules included;
  *  - Drifter's earned points always equal its rewarded levels (1 per level 1..10);
  *  - if more points are spent than earned (tampered / corrupt data), optional nodes are reset first,
  *    then the center;
@@ -311,16 +321,16 @@ export function sanitizePassiveProgress(raw: unknown, level: number): { progress
         if (clamped !== v) repaired.push(`${tree.id}.${node.id}`);
         if (clamped > 0) t.ranks[node.id] = clamped;
       }
-      // prerequisites, in step order (a predecessor always has a lower step)
-      for (const node of [...tree.nodes].sort((a, b) => a.step - b.step)) {
-        if ((t.ranks[node.id] ?? 0) > 0 && node.requires && (t.ranks[node.requires] ?? 0) < 1) {
-          delete t.ranks[node.id];
-          repaired.push(`${tree.id}.${node.id} (prerequisite)`);
-        }
-        // a rank in a node whose level requirement the character does not meet (tampered data) is refunded
-        if ((t.ranks[node.id] ?? 0) > 0 && node.levelRequired !== undefined && !(level >= node.levelRequired)) {
-          delete t.ranks[node.id];
-          repaired.push(`${tree.id}.${node.id} (level)`);
+      // prerequisites: a ranked node whose prerequisite is below the rank it needs is refunded; repeated until nothing
+      // changes, so a refund also refunds every node after it (a chain is not ordered by `step` in a grid tree)
+      for (let changed = true; changed; ) {
+        changed = false;
+        for (const node of tree.nodes) {
+          if ((t.ranks[node.id] ?? 0) > 0 && node.requires && (t.ranks[node.requires] ?? 0) < prerequisiteRank(node)) {
+            delete t.ranks[node.id];
+            repaired.push(`${tree.id}.${node.id} (prerequisite)`);
+            changed = true;
+          }
         }
       }
     }

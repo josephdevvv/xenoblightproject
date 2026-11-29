@@ -1,0 +1,179 @@
+{
+ "tool": "ElevenLabs MCP (https://api.elevenlabs.io/v1/mcp-creative), Flows, node type sfx",
+ "model": "eleven_text_to_sound_v3",
+ "flow_id": "qvRvANijffnVBU4kW3dd",
+ "flow_name": "Xenoblight Monster SFX - Mutated Soldier",
+ "layers": [
+  {
+   "key": "attack_grunt",
+   "prompt": "Heavy mutated brute attack grunt, deep distorted roar, close-mic, dry, no reverb",
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  },
+  {
+   "key": "attack_club",
+   "prompt": "Heavy wooden club striking hard, deep blunt thudding impact, close-mic, dry, no reverb",
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  },
+  {
+   "key": "hit_grunt",
+   "prompt": "Short distorted monstrous pain grunt, deep and guttural, close-mic, dry, no reverb",
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  },
+  {
+   "key": "hit_armor",
+   "prompt": "Short metal armor rattle, plate and chainmail clink, close-mic, dry, no reverb",
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  },
+  {
+   "key": "death_groan",
+   "prompt": "Deep monstrous dying groan, distorted guttural moan fading out, close-mic, dry, no reverb",
+   "duration_seconds": 1,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  },
+  {
+   "key": "death_collapse",
+   "prompt": "Armored body collapsing onto the ground, heavy metal armor crash and clatter, close-mic, dry, no reverb",
+   "duration_seconds": 0.8,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  },
+  {
+   "key": "attack_club2",
+   "prompt": "Heavy blunt weapon smashing into a body, deep punchy thump with a wooden crack, close-mic, dry, no reverb",
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.5,
+   "loop": false,
+   "variations": 4
+  }
+ ],
+ "runs": [
+  {
+   "layer": "attack_grunt",
+   "started": "2026-11-29T17:34:36.393Z",
+   "generation_ids": [
+    "aIGogYoIpuNiKNRaBxc8",
+    "gRdb8qWuLaTG8UAEMb7n",
+    "hC7xzdq345YDqzucyoTt",
+    "KNUm90CU7I5dRSwhMcRH"
+   ],
+   "files": [
+    "layers/mutated_soldier_attack_grunt_v1.mp3",
+    "layers/mutated_soldier_attack_grunt_v2.mp3",
+    "layers/mutated_soldier_attack_grunt_v3.mp3",
+    "layers/mutated_soldier_attack_grunt_v4.mp3"
+   ]
+  },
+  {
+   "layer": "attack_club",
+   "started": "2026-11-29T17:34:45.676Z",
+   "generation_ids": [
+    "X7z46hQ2oTGW6ncljJmQ",
+    "VvwYw9vBHe06nqTbiAHb",
+    "tyGrofZSmHHzFZTeX61D",
+    "9e9WlZzwGVy1GnsfNuqA"
+   ],
+   "files": [
+    "layers/mutated_soldier_attack_club_v1.mp3",
+    "layers/mutated_soldier_attack_club_v2.mp3",
+    "layers/mutated_soldier_attack_club_v3.mp3",
+    "layers/mutated_soldier_attack_club_v4.mp3"
+   ]
+  },
+  {
+   "layer": "hit_grunt",
+   "started": "2026-11-29T17:34:52.607Z",
+   "generation_ids": [
+    "r5D7QKvO3HcaO08aHmNA",
+    "LYFFPz5bOY7ZQljIefcH",
+    "feF3OgwdZrCErwdprxrO",
+    "Mr1bRnm80wF2MCojkuMt"
+   ],
+   "files": [
+    "layers/mutated_soldier_hit_grunt_v1.mp3",
+    "layers/mutated_soldier_hit_grunt_v2.mp3",
+    "layers/mutated_soldier_hit_grunt_v3.mp3",
+    "layers/mutated_soldier_hit_grunt_v4.mp3"
+   ]
+  },
+  {
+   "layer": "hit_armor",
+   "started": "2026-11-29T17:35:00.697Z",
+   "generation_ids": [
+    "hSwYiExH15686QJqoumT",
+    "DwuBYqojfnf4uDQaoPjA",
+    "cauA19lfJBwSC2H8EMrd",
+    "HSNl2q31d3S412yhqTgz"
+   ],
+   "files": [
+    "layers/mutated_soldier_hit_armor_v1.mp3",
+    "layers/mutated_soldier_hit_armor_v2.mp3",
+    "layers/mutated_soldier_hit_armor_v3.mp3",
+    "layers/mutated_soldier_hit_armor_v4.mp3"
+   ]
+  },
+  {
+   "layer": "death_groan",
+   "started": "2026-11-29T17:35:08.273Z",
+   "generation_ids": [
+    "PaGg6EA5lTeMMRHrwYuT",
+    "jCEQjJliA2RxwL5jTWSF",
+    "M4zVAJpqbT7yfVEcThaw",
+    "SJYk8fra8wENuXTtrE3m"
+   ],
+   "files": [
+    "layers/mutated_soldier_death_groan_v1.mp3",
+    "layers/mutated_soldier_death_groan_v2.mp3",
+    "layers/mutated_soldier_death_groan_v3.mp3",
+    "layers/mutated_soldier_death_groan_v4.mp3"
+   ]
+  },
+  {
+   "layer": "death_collapse",
+   "started": "2026-11-29T17:35:15.828Z",
+   "generation_ids": [
+    "B5lc9zZdNTBY9bCk4Lbw",
+    "aATQHpH2nFX59TyIpGAE",
+    "ewoo0NHF7iGOl8Xeakvz",
+    "Mw6dI0yaWXSWd4W2jx1r"
+   ],
+   "files": [
+    "layers/mutated_soldier_death_collapse_v1.mp3",
+    "layers/mutated_soldier_death_collapse_v2.mp3",
+    "layers/mutated_soldier_death_collapse_v3.mp3",
+    "layers/mutated_soldier_death_collapse_v4.mp3"
+   ]
+  },
+  {
+   "layer": "attack_club2",
+   "started": "2026-11-29T17:35:49.775Z",
+   "generation_ids": [
+    "vyXa01AyaaRNGRPbuCtV",
+    "I3kBYtvmyEt2TF6zFDP7",
+    "3ZlOqjoG7cHM1eJj7tL4",
+    "6XkaJxSzyKiS8gadgPhp"
+   ],
+   "files": [
+    "layers/mutated_soldier_attack_club2_v1.mp3",
+    "layers/mutated_soldier_attack_club2_v2.mp3",
+    "layers/mutated_soldier_attack_club2_v3.mp3",
+    "layers/mutated_soldier_attack_club2_v4.mp3"
+   ]
+  }
+ ],
+ "delivered_format": "MP3 128 kbit/s, 44.1 kHz stereo (as returned by the ElevenLabs Flow)"
+}

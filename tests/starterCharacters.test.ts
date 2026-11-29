@@ -33,9 +33,9 @@ function pngSize(file: string): { width: number; height: number } {
   return { width: b.readUInt32BE(16), height: b.readUInt32BE(20) };
 }
 
-test('starter hairstyles per gender, Bald first (male: 5 with hair, female: 6 with hair)', () => {
+test('starter hairstyles per gender: male Bald first + 5 with hair; female 6 with hair (no Bald)', () => {
   const male = ['bald', 'mohawk', 'side_swept', 'middle_part', 'slicked_back', 'long_middle_part'];
-  const female = ['bald', 'straight_bangs', 'bob', 'ponytail', 'twin_buns', 'fluffy_curls', 'long_side_part'];
+  const female = ['straight_bangs', 'bob', 'ponytail', 'twin_buns', 'fluffy_curls', 'long_side_part'];
   assert.deepEqual(STARTER_HAIRSTYLE_IDS, { male, female });
   assert.deepEqual(starterHairstyles('male').map((h) => h.id), male);
   assert.deepEqual(starterHairstyles('female').map((h) => h.id), female);
@@ -60,10 +60,9 @@ test('exactly the required starter appearances (every hairstyle with hair in all
     ...['blonde', 'black', 'silver', 'brown', 'red'].map((c) => ({ gender: 'male', hairstyleId: 'middle_part', hairColorId: c, outfitId: 'drifter' })),
     ...['blonde', 'black', 'silver', 'brown', 'red'].map((c) => ({ gender: 'male', hairstyleId: 'slicked_back', hairColorId: c, outfitId: 'drifter' })),
     ...['blonde', 'black', 'silver', 'brown', 'red'].map((c) => ({ gender: 'male', hairstyleId: 'long_middle_part', hairColorId: c, outfitId: 'drifter' })),
-    { gender: 'female', hairstyleId: 'bald', hairColorId: 'none', outfitId: 'drifter' },
     ...['straight_bangs', 'bob', 'ponytail', 'twin_buns', 'fluffy_curls', 'long_side_part'].flatMap((hs) => ['blonde', 'black', 'silver', 'brown', 'red'].map((c) => ({ gender: 'female', hairstyleId: hs, hairColorId: c, outfitId: 'drifter' }))),
   ]);
-  assert.equal(allStarterAppearances().length, 57, '2 bald + 11 hairstyles x 5 colours');
+  assert.equal(allStarterAppearances().length, 56, 'male bald + 11 hairstyles x 5 colours');
 });
 
 test('each starter resolves to approved Drifter sheets that exist on disk', () => {
@@ -129,8 +128,13 @@ test('new characters are always Drifters with an available hair colour', () => {
   assert.equal(createCharacterData('Sora', { gender: 'male', hairstyleId: 'side_swept', hairColorId: 'green' }).appearance.hairColorId, 'blonde');
   assert.equal(createCharacterData('Sora', { gender: 'male', hairstyleId: 'side_swept' }).appearance.hairColorId, 'blonde');
   assert.equal(createCharacterData('Bob', { gender: 'male', hairstyleId: 'bald', hairColorId: 'red' }).appearance.hairColorId, 'none');
+  // a female Bald is no longer offered: asked for, it becomes the first female hairstyle with hair
   const bald = createCharacterData('Bob', { gender: 'female', hairstyleId: 'bald' });
-  assert.deepEqual(bald.appearance, { gender: 'female', hairstyleId: 'bald', hairColorId: 'none', outfitId: 'drifter' });
+  assert.deepEqual(bald.appearance, { gender: 'female', hairstyleId: 'straight_bangs', hairColorId: 'blonde', outfitId: 'drifter' });
+  // ...but a character saved with it loads unchanged (its art stays in the project)
+  const old = restoreCharacterData({ name: 'Old', appearance: { gender: 'female', hairstyleId: 'bald', hairColorId: 'none', outfitId: 'drifter' }, classId: 'drifter', createdAt: 1 });
+  assert.deepEqual(old.appearance, { gender: 'female', hairstyleId: 'bald', hairColorId: 'none', outfitId: 'drifter' });
+  assert.ok(isApprovedCharacterSprite(getCharacterSpriteId(old.appearance)), 'female bald art is still registered');
   assert.equal(createDefaultAppearance().outfitId, 'drifter');
 });
 

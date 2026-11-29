@@ -1,0 +1,66 @@
+{
+ "note": "How each master in ../masters was built from the delivered ElevenLabs layers: the part of each layer used (from / to, ms), where it starts in the result (at, ms), its gain and fades. The whole mix was then limited at -1.5 dBFS and levelled to the in-game loudness target (LUFS, momentary max after the game's playback gain), with a 3 ms fade-in and tailFadeMs fade-out.",
+ "monster_undead_farmer_attack": {
+  "target": -16,
+  "tailFadeMs": 60,
+  "layers": [
+   {
+    "file": "layers/undead_farmer_attack_growl_v3.mp3",
+    "from": 0,
+    "to": 560,
+    "at": 0,
+    "gainDb": -5,
+    "fadeIn": 12,
+    "fadeOut": 140
+   },
+   {
+    "file": "layers/undead_farmer_attack_swipe_v1.mp3",
+    "from": 0,
+    "to": 360,
+    "at": 223,
+    "gainDb": 0,
+    "fadeIn": 0,
+    "fadeOut": 100
+   }
+  ]
+ },
+ "monster_undead_farmer_hit": {
+  "target": -16.5,
+  "tailFadeMs": 150,
+  "layers": [
+   {
+    "file": "layers/undead_farmer_hit_v4.mp3",
+    "from": 20,
+    "to": 420,
+    "at": 0,
+    "gainDb": 0,
+    "fadeIn": 6,
+    "fadeOut": 0
+   }
+  ]
+ },
+ "monster_undead_farmer_death": {
+  "target": -16,
+  "tailFadeMs": 80,
+  "layers": [
+   {
+    "file": "layers/undead_farmer_death_groan_v1.mp3",
+    "from": 0,
+    "to": 780,
+    "at": 0,
+    "gainDb": 0,
+    "fadeIn": 10,
+    "fadeOut": 180
+   },
+   {
+    "file": "layers/undead_farmer_death_collapse_v2.mp3",
+    "from": 0,
+    "to": 320,
+    "at": 610,
+    "gainDb": -3,
+    "fadeIn": 2,
+    "fadeOut": 0
+   }
+  ]
+ }
+}

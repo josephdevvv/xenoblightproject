@@ -29,7 +29,9 @@ export function characterInventorySource(character: CharacterData, canUnequip: (
     },
     scrollAt: (bagIndex) => {
       const stack = InventoryService.state(character).bag[bagIndex];
-      return stack && itemDefinition(stack.itemId)?.category === 'skill_scroll' ? stack.itemId : null;
+      // skill scrolls and skill tomes: USE teaches their skill (the game checks every rule)
+      const category = stack ? itemDefinition(stack.itemId)?.category : undefined;
+      return stack && (category === 'skill_scroll' || category === 'skill_tome') ? stack.itemId : null;
     },
     onChange: (listener) =>
       InventoryService.onChange((c) => {

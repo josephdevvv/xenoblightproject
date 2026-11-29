@@ -9,6 +9,8 @@ import {
   availablePoints,
   checkUpgrade,
   isCenterUnlocked,
+  prerequisiteMet,
+  prerequisiteRank,
   rankOf,
   spentPoints,
   tutorialStep,
@@ -515,7 +517,7 @@ export class PassiveTreeWindow {
     const tree = activeTreeDefinition(this.progress());
     const node = passiveNode(tree, id)!;
     if (error) {
-      const params: TranslationParams | undefined = error === 'level' ? { level: node.levelRequired ?? 0 } : node.requires ? { node: labels.passiveNode(node.requires) } : undefined;
+      const params: TranslationParams | undefined = node.requires ? { node: labels.passiveNode(node.requires), rank: prerequisiteRank(node) } : undefined;
       this.message = { key: `passive.errors.${error}` as TranslationKey, params, color: C.redText };
     } else if (tree.id === 'drifter' && !wasCenterUnlocked && isCenterUnlocked(this.progress())) {
       this.message = { key: 'passive.branchesOpen', color: C.redText };
@@ -609,7 +611,6 @@ export class PassiveTreeWindow {
     fitText(this.pointsText, dense ? t('passive.pointsSpent', { points, spent: spentPoints(p) }) : t('passive.points', { points }), pointsWidth - 6);
     this.pointsText.setColor(points > 0 ? C.redText : C.lineText);
     this.keysText.setText(t(dense ? 'passive.navKeys' : 'passive.keys'));
-    const level = this.character.status.level;
 
     // Lines: parent edge -> child edge, lit once the child has a rank.
     const stroke = this.navigable ? lineWidthAt(this.view.zoom) : 1;
@@ -635,8 +636,8 @@ export class PassiveTreeWindow {
     // Nodes: locked (dim), available (white, icon half bright), learned (white, full icon).
     for (const n of this.nodes) {
       const rank = rankOf(p, n.def.id);
-      const error = checkUpgrade(p, n.def.id, p.activeTree, level);
-      const locked = rank === 0 && (error === 'requires' || error === 'level');
+      // locked = its prerequisite is not ranked far enough yet
+      const locked = rank === 0 && checkUpgrade(p, n.def.id, p.activeTree) === 'requires';
       const left = n.x - (n.size - 1) / 2, top = n.y - (n.size - 1) / 2;
       n.frame.clear();
       drawOctagon(n.frame, left, top, n.size, n.cut, locked ? C.dim : C.line, C.fill, stroke);
@@ -673,21 +674,17 @@ export class PassiveTreeWindow {
       return;
     }
     const rank = rankOf(p, node.id);
-    const level = this.character.status.level;
     const pic = passiveNodeIcon(node.icon);
     this.detailIcon.setTexture(pic.texture, pic.frame);
     fitText(this.nameText, labels.passiveNode(node.id), D.info.right - D.info.x);
     this.rankText.setText(t('passive.rank', { rank, max: node.maxRank }));
-    // requirement line: the node before it and / or the character level, red while unmet
-    const levelMet = node.levelRequired === undefined || level >= node.levelRequired;
-    const levelPart = node.levelRequired !== undefined && node.requires ? `  ·  ${t('passive.requiresLevel', { level: node.levelRequired })}` : '';
+    // requirement line: the node before it and the rank it needs, red while unmet (no node needs a character level)
     if (!node.requires) {
-      const first = node.levelRequired !== undefined && !levelMet ? t('passive.requiresLevelOnly', { level: node.levelRequired }) : t('passive.requiresFirst');
-      this.requireText.setText(first).setColor(levelMet ? PALETTE.gray : C.redText);
+      this.requireText.setText(t('passive.requiresFirst')).setColor(PALETTE.gray);
     } else {
-      const met = rankOf(p, node.requires) >= 1;
-      fitText(this.requireText, t(met ? 'passive.requiresMet' : 'passive.requires', { node: labels.passiveNode(node.requires) }) + levelPart, D.info.right - D.info.x);
-      this.requireText.setColor(met && levelMet ? PALETTE.gray : C.redText);
+      const met = prerequisiteMet(p, node);
+      fitText(this.requireText, t(met ? 'passive.requiresMet' : 'passive.requires', { node: labels.passiveNode(node.requires), rank: prerequisiteRank(node) }), D.info.right - D.info.x);
+      this.requireText.setColor(met ? PALETTE.gray : C.redText);
     }
 
     const width = D.effect.right - D.effect.x;
@@ -702,7 +699,7 @@ export class PassiveTreeWindow {
 
     const maxed = rank >= node.maxRank;
     this.unlockButton.label.setText(t(maxed ? 'passive.maxed' : rank > 0 ? 'passive.upgrade' : 'passive.unlock'));
-    this.unlockButton.setEnabled(!maxed && points > 0 && checkUpgrade(p, node.id, p.activeTree, level) === null);
+    this.unlockButton.setEnabled(!maxed && points > 0 && checkUpgrade(p, node.id, p.activeTree) === null);
   }
 
   private text(x: number, y: number, value: string, role: TypographyRole, color: string): Phaser.GameObjects.Text {

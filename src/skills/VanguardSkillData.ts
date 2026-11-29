@@ -15,8 +15,10 @@ import type { SkillAim } from './SkillTargeting';
  * passive nodes do (SkillMods `aoeUpgrade` / `castRange`). Animation timing (frames, frame time, impact frame) is NOT
  * here: it comes from the approved Sprite Forge metadata of the skill's clip (characters/combat/VanguardCombatArt).
  *
- * Learning: the design teaches skills by scrolls and levels them by Skill EXP - neither exists yet (no prices, no EXP
- * table). Definitions carry no scroll; a test character gets its skills and skill levels in code (dev/VanguardFixture).
+ * Learning: a Vanguard learns each skill at Lv.1 by using its skill tome (`scrollItemId`, bought from the Vanguard
+ * Master; items/ConsumableUse.scrollProblem). Levels 2-5 come from Skill EXP on the chosen training skill
+ * (skills/SkillExpTables, SkillProgression, SkillTraining); a test character gets its skills and levels in code
+ * (dev/VanguardFixture).
  *
  * Icons: the supplied active-skill icons (Xenoblight_Vanguard_8_Active_Skill_Icons_64px), as 32 x 32 pixel art on one
  * sheet (tools/make-vanguard-skill-icons.mjs) - frame = the skill's place in VANGUARD_SKILLS.
@@ -41,8 +43,8 @@ export interface SkillArea {
 interface VanguardSkillBase extends SkillAim {
   id: VanguardSkillId;
   classId: 'vanguard';
-  /** No scroll teaches it yet. */
-  scrollItemId?: undefined;
+  /** The skill tome that teaches it (items/ItemCatalog tomeItemId: tome_<skill id>), sold by the Vanguard Master. */
+  scrollItemId: `tome_${VanguardSkillId}`;
   /** Cooldown at skill level 1 (ms) - the per-level table is on the definition. */
   cooldownMs: number;
   /** SP at every level (passives can lower it). */
@@ -84,34 +86,34 @@ const seconds = (...s: [number, number, number, number, number]): [number, numbe
 
 export const VANGUARD_SKILL_DEFINITIONS: Readonly<Record<VanguardSkillId, VanguardSkillDefinition>> = {
   cleaving_strike: {
-    id: 'cleaving_strike', classId: 'vanguard', kind: 'weapon', weapon: 'greatsword', clip: 'cleaving_strike', shape: 'single', targeting: 'enemy',
+    id: 'cleaving_strike', classId: 'vanguard', scrollItemId: 'tome_cleaving_strike', kind: 'weapon', weapon: 'greatsword', clip: 'cleaving_strike', shape: 'single', targeting: 'enemy',
     spCost: 8, damagePercent: [210, 280, 350, 425, 500], cooldownsMs: seconds(3, 2.75, 2.5, 2.25, 2), cooldownMs: 3000, area: { across: 1, deep: 1 }, icon: icon(0), maxLevel: 5,
   },
   crescent_slash: {
-    id: 'crescent_slash', classId: 'vanguard', kind: 'weapon', weapon: 'greatsword', clip: 'crescent_slash', shape: 'front', targeting: 'direction', castRange: 1.5,
+    id: 'crescent_slash', classId: 'vanguard', scrollItemId: 'tome_crescent_slash', kind: 'weapon', weapon: 'greatsword', clip: 'crescent_slash', shape: 'front', targeting: 'direction', castRange: 1.5,
     spCost: 12, damagePercent: [150, 200, 250, 300, 350], cooldownsMs: seconds(3.5, 3.25, 3, 2.75, 2.5), cooldownMs: 3500, area: { across: 3, deep: 1 }, upgradedArea: { across: 3, deep: 2 }, crowdThreshold: 2, icon: icon(1), maxLevel: 5,
   },
   earthshatter: {
-    id: 'earthshatter', classId: 'vanguard', kind: 'weapon', weapon: 'greatsword', clip: 'earthshatter', shape: 'leap', targeting: 'ground', castRange: 3,
+    id: 'earthshatter', classId: 'vanguard', scrollItemId: 'tome_earthshatter', kind: 'weapon', weapon: 'greatsword', clip: 'earthshatter', shape: 'leap', targeting: 'ground', castRange: 3,
     spCost: 18, damagePercent: [200, 260, 320, 385, 450], cooldownsMs: seconds(5, 4.6, 4.2, 3.8, 3.5), cooldownMs: 5000, area: { across: 3, deep: 3 }, upgradedArea: { across: 5, deep: 5 }, crowdThreshold: 3, icon: icon(2), maxLevel: 5,
   },
   shield_bash: {
-    id: 'shield_bash', classId: 'vanguard', kind: 'weapon', weapon: 'sword_shield', clip: 'shield_bash', shape: 'single', targeting: 'enemy',
+    id: 'shield_bash', classId: 'vanguard', scrollItemId: 'tome_shield_bash', kind: 'weapon', weapon: 'sword_shield', clip: 'shield_bash', shape: 'single', targeting: 'enemy',
     spCost: 7, damagePercent: [190, 235, 280, 330, 380], cooldownsMs: seconds(3, 2.75, 2.5, 2.25, 2), cooldownMs: 3000, area: { across: 1, deep: 1 }, icon: icon(3), maxLevel: 5,
   },
   sword_tempest: {
-    id: 'sword_tempest', classId: 'vanguard', kind: 'weapon', weapon: 'sword_shield', clip: 'sword_tempest', shape: 'front', targeting: 'direction', castRange: 1.5,
+    id: 'sword_tempest', classId: 'vanguard', scrollItemId: 'tome_sword_tempest', kind: 'weapon', weapon: 'sword_shield', clip: 'sword_tempest', shape: 'front', targeting: 'direction', castRange: 1.5,
     spCost: 10, damagePercent: [130, 165, 200, 235, 270], cooldownsMs: seconds(3, 2.75, 2.5, 2.25, 2), cooldownMs: 3000, area: { across: 3, deep: 1 }, upgradedArea: { across: 3, deep: 2 }, crowdThreshold: 2, icon: icon(4), maxLevel: 5,
   },
   shield_shockwave: {
-    id: 'shield_shockwave', classId: 'vanguard', kind: 'weapon', weapon: 'sword_shield', clip: 'shield_shockwave', shape: 'around', targeting: 'self_area',
+    id: 'shield_shockwave', classId: 'vanguard', scrollItemId: 'tome_shield_shockwave', kind: 'weapon', weapon: 'sword_shield', clip: 'shield_shockwave', shape: 'around', targeting: 'self_area',
     spCost: 14, damagePercent: [150, 190, 230, 270, 310], cooldownsMs: seconds(4.5, 4.1, 3.7, 3.3, 3), cooldownMs: 4500, area: { across: 3, deep: 3 }, upgradedArea: { across: 5, deep: 5 }, crowdThreshold: 3, icon: icon(5), maxLevel: 5,
   },
   war_cry: {
-    id: 'war_cry', classId: 'vanguard', kind: 'buff', buffId: 'war_cry', targeting: 'self', spCost: 15, cooldownMs: 30_000, durationMs: 120_000, effectPercent: [5, 10, 15, 20, 25], icon: icon(6), maxLevel: 5,
+    id: 'war_cry', classId: 'vanguard', scrollItemId: 'tome_war_cry', kind: 'buff', buffId: 'war_cry', targeting: 'self', spCost: 15, cooldownMs: 30_000, durationMs: 120_000, effectPercent: [5, 10, 15, 20, 25], icon: icon(6), maxLevel: 5,
   },
   iron_will: {
-    id: 'iron_will', classId: 'vanguard', kind: 'buff', buffId: 'iron_will', targeting: 'self', spCost: 15, cooldownMs: 30_000, durationMs: 120_000, effectPercent: [10, 15, 20, 25, 30], icon: icon(7), maxLevel: 5,
+    id: 'iron_will', classId: 'vanguard', scrollItemId: 'tome_iron_will', kind: 'buff', buffId: 'iron_will', targeting: 'self', spCost: 15, cooldownMs: 30_000, durationMs: 120_000, effectPercent: [10, 15, 20, 25, 30], icon: icon(7), maxLevel: 5,
   },
 };
 

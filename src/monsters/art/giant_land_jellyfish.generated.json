@@ -1,0 +1,255 @@
+{
+  "id": "giant_land_jellyfish",
+  "name": "Giant Land Jellyfish",
+  "nameTh": null,
+  "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+  ],
+  "source": {
+    "forge": "10_giant_land_jellyfish/monster_forge",
+    "stages": {
+      "idle": "static_v2",
+      "walk": "walk_v1",
+      "attack": "attack_v1",
+      "hit": "hit_reaction_v1",
+      "death": "death_v1",
+      "vfx": "attack_hit_vfx_v1"
+    },
+    "sha256": {
+      "idle": {
+        "file": "static_v2/giant_land_jellyfish_static_4dir_512x128.png",
+        "sha256": "2721ce824a49627239dd2f77850324fafa6395e6afb287ec75210c0c1590e4c4",
+        "stackedFromOneRow": true,
+        "imported": "84d94ca2e68e4e36b53aa821285b31b8dcbf9447125e3f49351138cc4583d581"
+      },
+      "walk": {
+        "file": "walk_v1/giant_land_jellyfish_walk_4dir_768x512.png",
+        "sha256": "70c5d621e557f31b1cd9b7606d0fd6cb90fd79894135b43ab75c0dc791fd8a02",
+        "imported": "70c5d621e557f31b1cd9b7606d0fd6cb90fd79894135b43ab75c0dc791fd8a02"
+      },
+      "attack": {
+        "file": "attack_v1/giant_land_jellyfish_attack_4dir_1024x512.png",
+        "sha256": "30404f8586d41ff7f7c283ff4ebc5307edbc26b0dec6f1c8711a3ca12633bfff",
+        "imported": "30404f8586d41ff7f7c283ff4ebc5307edbc26b0dec6f1c8711a3ca12633bfff"
+      },
+      "hit": {
+        "file": "hit_reaction_v1/giant_land_jellyfish_hit_reaction_4dir_768x512.png",
+        "sha256": "e026e64afb5768c38e6519efcb615767b2edff1de99e27290af16affe9bcf7ee",
+        "imported": "e026e64afb5768c38e6519efcb615767b2edff1de99e27290af16affe9bcf7ee"
+      },
+      "death": {
+        "file": "death_v1/giant_land_jellyfish_death_4dir_1024x512.png",
+        "sha256": "c25752a6efbf4c344300d93589d342aa56ffd3d44e8d85f454816ce969b7fec6",
+        "imported": "c25752a6efbf4c344300d93589d342aa56ffd3d44e8d85f454816ce969b7fec6"
+      },
+      "vfx": {
+        "file": "attack_hit_vfx_v1/giant_land_jellyfish_impact_vfx_4dir_204x120.png",
+        "sha256": "dbbbb146c854340d9a9ff246903b84d3899a6ca40b25fc84ab19f43e7711f3b5",
+        "imported": "dbbbb146c854340d9a9ff246903b84d3899a6ca40b25fc84ab19f43e7711f3b5"
+      }
+    }
+  },
+  "actions": {
+    "idle": {
+      "file": "idle.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 1,
+      "anchors": {
+        "SE": {
+          "x": 64,
+          "y": 119
+        },
+        "SW": {
+          "x": 64,
+          "y": 119
+        },
+        "NE": {
+          "x": 64,
+          "y": 119
+        },
+        "NW": {
+          "x": 64,
+          "y": 119
+        }
+      }
+    },
+    "walk": {
+      "file": "walk.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6,
+      "anchors": {
+        "SE": {
+          "x": 64,
+          "y": 119
+        },
+        "SW": {
+          "x": 64,
+          "y": 119
+        },
+        "NE": {
+          "x": 64,
+          "y": 119
+        },
+        "NW": {
+          "x": 64,
+          "y": 119
+        }
+      },
+      "frameDurationMs": 150,
+      "loop": true
+    },
+    "attack": {
+      "file": "attack.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 8,
+      "anchors": {
+        "SE": {
+          "x": 64,
+          "y": 119
+        },
+        "SW": {
+          "x": 64,
+          "y": 119
+        },
+        "NE": {
+          "x": 64,
+          "y": 119
+        },
+        "NW": {
+          "x": 64,
+          "y": 119
+        }
+      },
+      "frameDurationMs": 125,
+      "loop": false,
+      "impactFrame": 6
+    },
+    "hit": {
+      "file": "hit.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 6,
+      "anchors": {
+        "SE": {
+          "x": 64,
+          "y": 119
+        },
+        "SW": {
+          "x": 64,
+          "y": 119
+        },
+        "NE": {
+          "x": 64,
+          "y": 119
+        },
+        "NW": {
+          "x": 64,
+          "y": 119
+        }
+      },
+      "frameDurationMs": 100,
+      "loop": false,
+      "reactionFrame": 2
+    },
+    "death": {
+      "file": "death.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "frames": 8,
+      "anchors": {
+        "SE": {
+          "x": 64,
+          "y": 119
+        },
+        "SW": {
+          "x": 64,
+          "y": 119
+        },
+        "NE": {
+          "x": 64,
+          "y": 119
+        },
+        "NW": {
+          "x": 64,
+          "y": 119
+        }
+      },
+      "frameDurationMs": 125,
+      "loop": false,
+      "holdFinalFrame": true
+    }
+  },
+  "vfx": {
+    "file": "vfx_attack.png",
+    "frameWidth": 34,
+    "frameHeight": 30,
+    "frames": 6,
+    "frameDurationMs": 125,
+    "placement": "target",
+    "pivots": {
+      "SE": {
+        "x": 17,
+        "y": 14
+      },
+      "SW": {
+        "x": 16,
+        "y": 14
+      },
+      "NE": {
+        "x": 17,
+        "y": 14
+      },
+      "NW": {
+        "x": 16,
+        "y": 14
+      }
+    },
+    "origins": {
+      "SE": {
+        "x": 17,
+        "y": 14
+      },
+      "SW": {
+        "x": 16,
+        "y": 14
+      },
+      "NE": {
+        "x": 17,
+        "y": 14
+      },
+      "NW": {
+        "x": 16,
+        "y": 14
+      }
+    },
+    "offsets": {
+      "SE": {
+        "x": 0,
+        "y": 0
+      },
+      "SW": {
+        "x": 0,
+        "y": 0
+      },
+      "NE": {
+        "x": 0,
+        "y": 0
+      },
+      "NW": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "attackFrames": null
+  },
+  "qa": {
+    "notes": []
+  },
+  "hoverPx": 8
+}

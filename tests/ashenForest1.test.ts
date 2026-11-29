@@ -25,12 +25,12 @@ const centre = (t: { col: number; row: number }): { x: number; y: number } => ({
 const walker = (m: MapLayout): Pathfinder => new Pathfinder(m, { radius: R, goalSearchRadius: 0 });
 const ashen = new Set<string>(Object.values(ASHEN_FAMILIES).flat());
 
-test('Ashen Forest 1: 100 x 100, Ashen category and music, registered for the game and the editor; no monsters, no NPCs', () => {
+test('Ashen Forest 1: 100 x 100, Ashen category and music, registered for the game and the editor; its monsters, no NPCs', () => {
   assert.deepEqual([D.id, D.name, D.cols, D.rows], ['ashen_forest1', 'Ashen Forest 1', 100, 100]);
   assert.equal(MAP_REGISTRY[D.id].definition(), withSavedObjects(D));
   assert.equal(mapCategory(D.id), 'ashen');
   assert.equal(CATEGORY_BGM.ashen, 'ashen_zone', 'the Ashen zone music (AshenZoneBGM)');
-  assert.equal(MONSTER_SPAWNS[D.id], undefined, 'no monsters');
+  assert.equal(MONSTER_SPAWNS[D.id]!.length, 81, 'its 81 monsters (tests/forestMonsters.test.ts)');
   assert.deepEqual(npcsOnMap(D.id), []);
   assert.deepEqual(D.structures, []);
   for (const id of Object.keys(MAP_REGISTRY)) for (const m of [en, th]) assert.ok((m.maps as Record<string, string>)[id], `${id}: a display name in every language`);

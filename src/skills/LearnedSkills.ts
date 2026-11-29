@@ -1,13 +1,15 @@
 import { isSkillId, type SkillId } from './SkillDefinitions';
+import { skillExpTable, skillExpToNext, skillMaxLevel } from './SkillExpTables';
 
-/** The skills a character has learned (from skill scrolls) - pure. Kept in the character and in save files. */
+/** The skills a character has learned (scrolls, tomes) and how far they are trained - pure. Kept in save files. */
 export interface SkillsState {
   readonly learned: readonly SkillId[];
-  /**
-   * Skill levels above 1 (1..5; absent = level 1). Nothing in the game raises a level yet - Skill EXP has no rules
-   * so far - the field is where a level lives once it does (and where a test character's levels are set).
-   */
+  /** Skill levels above 1 (1..5; absent = level 1). Raised by Skill EXP (skills/SkillProgression). */
   readonly levels?: Readonly<Partial<Record<SkillId, number>>>;
+  /** Skill EXP toward each skill's next level (absent = 0). Never kept at the max level. */
+  readonly exp?: Readonly<Partial<Record<SkillId, number>>>;
+  /** The one skill that receives Skill EXP (a learned skill with an EXP table); absent = none. */
+  readonly training?: SkillId;
 }
 
 export const SKILL_LEVEL_MAX = 5;
@@ -18,13 +20,30 @@ export function skillLevelOf(s: SkillsState | undefined, id: string): number {
   return typeof level === 'number' && Number.isFinite(level) ? Math.min(SKILL_LEVEL_MAX, Math.max(1, Math.floor(level))) : 1;
 }
 
-/** Sets a learned skill's level (1..5). null = not learned / not a level (nothing changes). */
+/** Skill EXP toward the next level (0 when none / at the max level). */
+export function skillExpOf(s: SkillsState | undefined, id: string): number {
+  const exp = s?.exp?.[id as SkillId];
+  return typeof exp === 'number' && Number.isFinite(exp) ? Math.max(0, Math.floor(exp)) : 0;
+}
+
+/** Builds a state without empty tables (so a state with nothing trained stays `{ learned }`, as before). */
+export function skillsState(learned: readonly SkillId[], levels: Partial<Record<SkillId, number>> = {}, exp: Partial<Record<SkillId, number>> = {}, training?: SkillId): SkillsState {
+  const out: { learned: readonly SkillId[]; levels?: Partial<Record<SkillId, number>>; exp?: Partial<Record<SkillId, number>>; training?: SkillId } = { learned };
+  if (Object.keys(levels).length) out.levels = levels;
+  if (Object.keys(exp).length) out.exp = exp;
+  if (training) out.training = training;
+  return out;
+}
+
+/** Sets a learned skill's level (1..5); its Skill EXP toward the next level starts again at 0. null = nothing changes. */
 export function withSkillLevel(s: SkillsState, id: string, level: number): SkillsState | null {
   if (!isSkillId(id) || !hasLearned(s, id) || !Number.isInteger(level) || level < 1 || level > SKILL_LEVEL_MAX) return null;
   const levels = { ...(s.levels ?? {}) };
   if (level === 1) delete levels[id];
   else levels[id] = level;
-  return Object.keys(levels).length ? { learned: s.learned, levels } : { learned: s.learned };
+  const exp = { ...(s.exp ?? {}) };
+  delete exp[id];
+  return skillsState(s.learned, levels, exp, s.training);
 }
 
 export function createSkills(): SkillsState {
@@ -35,10 +54,10 @@ export function hasLearned(s: SkillsState | undefined, id: string): boolean {
   return !!s && (s.learned as readonly string[]).includes(id);
 }
 
-/** Learns a skill. null = already learned or not a skill (nothing changes). */
+/** Learns a skill (at Lv.1). null = already learned or not a skill (nothing changes). */
 export function learnSkill(s: SkillsState, id: string): SkillsState | null {
   if (!isSkillId(id) || hasLearned(s, id)) return null;
-  return s.levels ? { learned: [...s.learned, id], levels: s.levels } : { learned: [...s.learned, id] };
+  return skillsState([...s.learned, id], { ...(s.levels ?? {}) }, { ...(s.exp ?? {}) }, s.training);
 }
 
 /** Stored data -> valid state: known skill ids, each once. Missing data = nothing learned. */
@@ -62,5 +81,28 @@ export function sanitizeSkills(raw: unknown): { state: SkillsState; dropped: str
       } else dropped.push(`skills.levels: ${id}`);
     }
   } else if (rawLevels !== undefined) dropped.push('skills.levels');
-  return { state: Object.keys(levels).length ? { learned, levels } : { learned }, dropped };
+  // Skill EXP: learned skills with an EXP table, a whole number below their next requirement (none at the max level)
+  const rawExp = (raw as { exp?: unknown }).exp;
+  const exp: Partial<Record<SkillId, number>> = {};
+  if (typeof rawExp === 'object' && rawExp !== null && !Array.isArray(rawExp)) {
+    for (const [id, value] of Object.entries(rawExp as Record<string, unknown>)) {
+      const need = isSkillId(id) && learned.includes(id) ? skillExpToNext(id, levels[id] ?? 1) : null;
+      if (need !== null && typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < need) {
+        if (value > 0) exp[id as SkillId] = value;
+      } else dropped.push(`skills.exp: ${id}`);
+    }
+  } else if (rawExp !== undefined) dropped.push('skills.exp');
+  // a level above what the skill's table allows is lowered to its max level
+  for (const id of Object.keys(levels) as SkillId[]) {
+    if (levels[id]! > skillMaxLevel(id) && skillExpTable(id)) {
+      levels[id] = skillMaxLevel(id);
+      dropped.push(`skills.levels: ${id} (above max)`);
+    }
+  }
+  // the training skill: a learned skill that has Skill EXP
+  const rawTraining = (raw as { training?: unknown }).training;
+  let training: SkillId | undefined;
+  if (isSkillId(rawTraining) && learned.includes(rawTraining) && skillExpTable(rawTraining)) training = rawTraining;
+  else if (rawTraining !== undefined) dropped.push('skills.training');
+  return { state: skillsState(learned, levels, exp, training), dropped };
 }

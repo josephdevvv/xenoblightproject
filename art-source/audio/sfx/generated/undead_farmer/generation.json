@@ -1,0 +1,131 @@
+{
+ "tool": "ElevenLabs MCP (https://api.elevenlabs.io/v1/mcp-creative), Flows, node type sfx",
+ "model": "eleven_text_to_sound_v3",
+ "flow_id": "Te0FUeeNePGM7c9JaJXK",
+ "flow_name": "Xenoblight Monster SFX - Undead Farmer",
+ "layers": [
+  {
+   "key": "attack_growl",
+   "prompt": "Zombie attack growl, raspy guttural undead snarl, close-mic, dry, no reverb",
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  },
+  {
+   "key": "attack_swipe",
+   "prompt": "Fast claw swipe whoosh ending in a sharp fleshy scratch hit, close-mic, dry, no reverb",
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  },
+  {
+   "key": "hit",
+   "prompt": "Short undead pain grunt, raspy zombie groan, close-mic, dry, no reverb",
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  },
+  {
+   "key": "death_groan",
+   "prompt": "Decaying zombie dying groan, long raspy wet moan fading out, close-mic, dry, no reverb",
+   "duration_seconds": 0.9,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  },
+  {
+   "key": "death_collapse",
+   "prompt": "Body falling onto dirt ground, heavy thud with a dry bone crack, close-mic, dry, no reverb",
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  }
+ ],
+ "runs": [
+  {
+   "layer": "attack_growl",
+   "started": "2026-11-29T17:02:15.008Z",
+   "generation_ids": [
+    "9ZGtYPnZOTuuoRZk8bHc",
+    "49hf7s3QdsnIJBzk96gx",
+    "pmBgRbtHhkoDsTLXKJdk",
+    "ESTBQYj8FhPpDIFnsMx1"
+   ],
+   "files": [
+    "layers/undead_farmer_attack_growl_v1.mp3",
+    "layers/undead_farmer_attack_growl_v2.mp3",
+    "layers/undead_farmer_attack_growl_v3.mp3",
+    "layers/undead_farmer_attack_growl_v4.mp3"
+   ]
+  },
+  {
+   "layer": "attack_swipe",
+   "started": "2026-11-29T17:02:21.947Z",
+   "generation_ids": [
+    "jDLvFicrlQpzZAkDYeHN",
+    "I80BPG3qC5alVB01FuL3",
+    "giZrBIt6erf1jWVhqy8N",
+    "L4pQulz2NUZhdYBoDJc0"
+   ],
+   "files": [
+    "layers/undead_farmer_attack_swipe_v1.mp3",
+    "layers/undead_farmer_attack_swipe_v2.mp3",
+    "layers/undead_farmer_attack_swipe_v3.mp3",
+    "layers/undead_farmer_attack_swipe_v4.mp3"
+   ]
+  },
+  {
+   "layer": "hit",
+   "started": "2026-11-29T17:02:29.166Z",
+   "generation_ids": [
+    "Mhn0wm3p1mU3Y2icLPc0",
+    "Dsd1STEzDXXAy2uFkI3Y",
+    "HsPEGy6MrnHULVrmx6Ic",
+    "rhDLSpMPuWndFxwSA8Pa"
+   ],
+   "files": [
+    "layers/undead_farmer_hit_v1.mp3",
+    "layers/undead_farmer_hit_v2.mp3",
+    "layers/undead_farmer_hit_v3.mp3",
+    "layers/undead_farmer_hit_v4.mp3"
+   ]
+  },
+  {
+   "layer": "death_groan",
+   "started": "2026-11-29T17:02:36.692Z",
+   "generation_ids": [
+    "fsWiHaAX4HULxia3KeRP",
+    "eNyDMnr0pCgWL5TMk6pv",
+    "OscofMJHvXUzNcDZJ3gd",
+    "wRxApYvj4fWmz0kCbotn"
+   ],
+   "files": [
+    "layers/undead_farmer_death_groan_v1.mp3",
+    "layers/undead_farmer_death_groan_v2.mp3",
+    "layers/undead_farmer_death_groan_v3.mp3",
+    "layers/undead_farmer_death_groan_v4.mp3"
+   ]
+  },
+  {
+   "layer": "death_collapse",
+   "started": "2026-11-29T17:02:43.509Z",
+   "generation_ids": [
+    "6SRpmgM2OBA49mfIwCyO",
+    "plaQqcSLyMDsaJd4K2iK",
+    "TTF6zVhoytwXnd64W1iK",
+    "IjxAQNG7pX3AWiyPOt16"
+   ],
+   "files": [
+    "layers/undead_farmer_death_collapse_v1.mp3",
+    "layers/undead_farmer_death_collapse_v2.mp3",
+    "layers/undead_farmer_death_collapse_v3.mp3",
+    "layers/undead_farmer_death_collapse_v4.mp3"
+   ]
+  }
+ ],
+ "delivered_format": "MP3 128 kbit/s, 44.1 kHz stereo (as returned by the ElevenLabs Flow)"
+}

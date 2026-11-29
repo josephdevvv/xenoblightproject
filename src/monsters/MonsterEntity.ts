@@ -7,9 +7,10 @@ import type { IsometricMap } from '../world/IsometricMap';
 import type { TileBox } from '../world/structures/StructureLayer';
 import { MONSTER_FACINGS, facingForDirection, type MonsterFacing } from './art/MonsterArt';
 import { MonsterAnimator } from './MonsterAnimator';
-import type { MonsterDefinition } from './MonsterDefinition';
+import { monsterInfoName, type MonsterDefinition } from './MonsterDefinition';
 import { WanderBehavior } from './WanderBehavior';
 import type { MonsterSound } from '../audio/SfxRules';
+import { ELITE_RESPAWNS } from './EliteRespawn';
 
 let nextMonsterId = 1;
 
@@ -18,6 +19,16 @@ const STUCK_MS = 1500;
 /** Seconds the corpse stays (after the death clip) before fading out. */
 const CORPSE_MS = 900;
 const FADE_MS = 450;
+/**
+ * Aggressive monsters: after giving up on a target it could not reach, it waits at least this long before it chases
+ * again, and does not chase again while the player still stands where the failed chase was heading.
+ */
+export const AGGRO_RETRY_MS = 4000;
+/** "Still standing there": within this many tiles of the spot the unreachable chase was heading for. */
+export const AGGRO_SAME_SPOT_TILES = 1.5;
+
+/** Why a monster is chasing: it was attacked (retaliation, leash rules) or it saw the player (aggressive, its radius). */
+export type ChaseReason = 'retaliate' | 'aggro';
 
 /**
  * Behaviour states. `wander` is the original idle wandering; `chase` starts when the monster is attacked
@@ -63,6 +74,17 @@ export class MonsterEntity {
   private flightClock = 0;
   private readonly shadow: Phaser.GameObjects.Ellipse | null;
   private lifeCount = 1;
+  private chaseReason: ChaseReason = 'retaliate';
+  /** Aggressive monsters: no new chase before this runs out, nor near the spot of the last unreachable target. */
+  private aggroBlockedMs = 0;
+  private unreachableSpot: Point | null = null;
+  /**
+   * Called whenever it is attacked (a hit, a miss or the killing blow) - the spawner's Social Aggro hook. Joining the
+   * fight (joinFight) never calls it, so the call never spreads further.
+   */
+  onProvoked: ((monster: MonsterEntity) => void) | null = null;
+  /** Elites: the spawn point's key in the respawn book (ELITE_RESPAWNS) - its respawn runs on that wall clock. */
+  eliteKey: string | null = null;
 
   constructor(
     scene: Phaser.Scene,
@@ -84,7 +106,8 @@ export class MonsterEntity {
     // Deterministic starting facing so a group of the same monster does not all look the same way.
     const facing: MonsterFacing = MONSTER_FACINGS[Math.abs(seed) % MONSTER_FACINGS.length];
     this.animator = new MonsterAnimator(scene, definition.art, facing);
-    this.label = createNameLabel(scene, definition.displayName, NAME_LABEL_COLORS.monster);
+    // its name (an Elite is marked: "[Elite] Giant Land Jellyfish")
+    this.label = createNameLabel(scene, monsterInfoName(definition), NAME_LABEL_COLORS.monster);
     this.hpBar = new NameplateBars(scene, ['hp']);
     this.shadow = definition.flight ? scene.add.ellipse(0, 0, 18, 7, 0x000000, 0.32) : null;
     this.syncSprite();
@@ -163,6 +186,7 @@ export class MonsterEntity {
    */
   takeDamage(amount: number): boolean {
     if (!this.isAlive()) return false;
+    this.onProvoked?.(this); // attacked: its kind nearby may join (Social Aggro), even when this blow kills it
     this.hp = Math.max(0, this.hp - amount);
     if (this.hp === 0) {
       this.die();
@@ -171,6 +195,7 @@ export class MonsterEntity {
     // damaged and still alive: its hit sound (a miss - 0 damage - only wakes it up)
     if (amount > 0) this.onSound?.('hit');
     if (this.mode === 'wander' || this.mode === 'return') this.startChase();
+    this.chaseReason = 'retaliate'; // attacked: the normal retaliation rules from now on (also after an aggressive start)
     // mid-attack the attack still lands: only flash red; otherwise play the hit reaction
     if (this.animator.isAttacking()) this.animator.flash();
     else this.animator.hit();
@@ -184,6 +209,32 @@ export class MonsterEntity {
   }
 
   /**
+   * Social Aggro: another of its kind nearby was attacked - it joins the fight against the same attacker (the player)
+   * when it is alive and not fighting yet. It does not alert anyone itself (no chain).
+   */
+  joinFight(): boolean {
+    if (this.mode !== 'wander' && this.mode !== 'return') return false;
+    this.startChase();
+    this.chaseReason = 'retaliate';
+    return true;
+  }
+
+  /** Why it chases now (only meaningful in the 'chase' mode). */
+  getChaseReason(): ChaseReason {
+    return this.chaseReason;
+  }
+
+  /** An Elite that died before this map was entered: it starts gone and comes back when its respawn time is up. */
+  startGone(): void {
+    this.mode = 'gone';
+    this.hp = 0;
+    this.sprite.setVisible(false);
+    this.label.setVisible(false);
+    this.shadow?.setVisible(false);
+    this.hpBar.setVisible(false);
+  }
+
+  /**
    * Advances movement / combat by one frame.
    * @param canStand whether this monster may stand at a point (collision + other monsters + buildings)
    */
@@ -192,15 +243,17 @@ export class MonsterEntity {
       this.flightClock = (this.flightClock + deltaMs) % this.definition.flight.bobPeriodMs;
       this.animator.sprite.y = Math.round(this.world.y) - this.lift();
     }
+    if (this.eliteKey && !this.isAlive()) this.respawnInMs = ELITE_RESPAWNS.remainingMs(this.eliteKey); // wall clock
+    this.aggroBlockedMs = Math.max(0, this.aggroBlockedMs - deltaMs);
     switch (this.mode) {
       case 'gone':
-        this.respawnInMs -= deltaMs;
+        if (!this.eliteKey) this.respawnInMs -= deltaMs;
         // never pop up on top of the player
         if (this.respawnInMs <= 0 && (!ctx.player || Math.hypot(ctx.player.x - this.home.x, ctx.player.y - this.home.y) > 2)) this.respawn();
         return;
       case 'dying':
         // the respawn delay counts from the death itself; the death clip and fade always play out first
-        this.respawnInMs -= deltaMs;
+        if (!this.eliteKey) this.respawnInMs -= deltaMs;
         return;
       case 'chase':
         this.updateChase(deltaMs, ctx);
@@ -209,9 +262,27 @@ export class MonsterEntity {
         this.updateReturn(deltaMs);
         return;
       case 'wander':
+        if (this.seesPlayer(ctx.player)) {
+          this.startChase();
+          this.chaseReason = 'aggro';
+          this.updateChase(deltaMs, ctx);
+          return;
+        }
         this.updateWander(deltaMs, canStand);
         return;
     }
+  }
+
+  /** Aggressive monsters: the player is within its radius and not where an earlier chase could not reach. */
+  private seesPlayer(player: Point | null): boolean {
+    const a = this.definition.aggressive;
+    if (!a || !player || this.aggroBlockedMs > 0) return false;
+    const p = this.movement.position;
+    if (Math.hypot(player.x - p.x, player.y - p.y) > a.radiusTiles) return false;
+    const spot = this.unreachableSpot;
+    if (spot && Math.hypot(player.x - spot.x, player.y - spot.y) <= AGGRO_SAME_SPOT_TILES) return false;
+    this.unreachableSpot = null;
+    return true;
   }
 
   destroy(): void {
@@ -263,6 +334,12 @@ export class MonsterEntity {
     const dx = target.x - p.x;
     const dy = target.y - p.y;
     const dist = Math.hypot(dx, dy);
+    // an aggressive chase (not provoked) ends once the player is beyond its radius: back to its roaming
+    const aggro = this.definition.aggressive;
+    if (this.chaseReason === 'aggro' && aggro && dist > aggro.radiusTiles && !this.animator.isAttacking()) {
+      this.startReturn();
+      return;
+    }
     const facing = facingForDirection(dx, dy, this.animator.getFacing());
     if (dist <= c.attackRange) {
       this.stuckMs = 0;
@@ -277,7 +354,14 @@ export class MonsterEntity {
       return;
     }
     if (this.animator.isAttacking()) return; // finish the swing before moving again
-    this.moveTowards(dx / dist, dy / dist, deltaMs, facing, () => this.startReturn());
+    this.moveTowards(dx / dist, dy / dist, deltaMs, facing, () => {
+      if (this.chaseReason === 'aggro') {
+        // could not reach the player: give up, and do not try again at once nor while the player stays there
+        this.aggroBlockedMs = AGGRO_RETRY_MS;
+        this.unreachableSpot = { ...target };
+      }
+      this.startReturn();
+    });
   }
 
   private updateReturn(deltaMs: number): void {
@@ -340,6 +424,7 @@ export class MonsterEntity {
     this.mode = 'dying';
     this.onSound?.('death'); // once per death: a dying monster cannot be damaged again (takeDamage refuses)
     this.respawnInMs = this.definition.combat.respawnMs;
+    if (this.eliteKey) ELITE_RESPAWNS.died(this.eliteKey, this.definition.combat.respawnMs);
     this.hpBar.setVisible(false);
     this.animator.die(() => {
       const scene = this.sprite.scene;
@@ -360,7 +445,11 @@ export class MonsterEntity {
   }
 
   private respawn(): void {
+    if (this.eliteKey) ELITE_RESPAWNS.respawned(this.eliteKey);
     this.lifeCount++;
+    this.chaseReason = 'retaliate';
+    this.aggroBlockedMs = 0;
+    this.unreachableSpot = null;
     const p = this.movement.position;
     p.x = this.home.x;
     p.y = this.home.y;

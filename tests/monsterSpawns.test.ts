@@ -97,9 +97,9 @@ test('safety: at least 8 tiles (straight and walking) from the player spawn and 
   assert.deepEqual(NPC_DEFINITIONS.roland_01.tile, { col: 8, row: 77 });
 });
 
-test('respawn: one shared 5 s rule for every monster; combat numbers unchanged', () => {
+test('respawn: one shared 5 s rule for every Normal monster (an Elite has its own); combat numbers unchanged', () => {
   assert.equal(MONSTER_RESPAWN_DELAY_MS, 5000);
-  for (const def of Object.values(MONSTER_DEFINITIONS)) assert.equal(def.combat.respawnMs, MONSTER_RESPAWN_DELAY_MS, def.id);
+  for (const def of Object.values(MONSTER_DEFINITIONS)) if (def.tier === 'normal') assert.equal(def.combat.respawnMs, MONSTER_RESPAWN_DELAY_MS, def.id);
   const { voidmite: v, mutant_wolf: w } = MONSTER_DEFINITIONS;
   assert.deepEqual([v.combat.maxHp, v.combat.atk, v.combat.def, w.combat.maxHp, w.combat.atk, w.combat.def], [24, 15, 1, 45, 23, 2]);
 });

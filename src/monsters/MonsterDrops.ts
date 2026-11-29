@@ -20,6 +20,12 @@ export const MONSTER_DROPS: Readonly<Record<MonsterId, readonly DropEntry[]>> = 
   mutant_wolf: [{ itemId: 'loot_mutant_pelt', chance: 0.6 }],
   dark_avian: [{ itemId: 'loot_vulture_feather', chance: 0.6 }],
   mutant_boar: [{ itemId: 'loot_boar_tusk', chance: 0.6 }],
+  // no loot table was given for these yet: they drop nothing
+  mutant_deer: [],
+  mutant_crocodile: [],
+  undead_farmer: [],
+  mutated_soldier: [],
+  giant_land_jellyfish: [],
 };
 
 /** The drop table of a monster (none: []). */

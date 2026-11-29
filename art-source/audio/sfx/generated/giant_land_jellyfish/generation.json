@@ -1,0 +1,131 @@
+{
+ "tool": "ElevenLabs MCP (https://api.elevenlabs.io/v1/mcp-creative), Flows, node type sfx",
+ "model": "eleven_text_to_sound_v3",
+ "flow_id": "Tnd3mzQsTch1PIoEpXyv",
+ "flow_name": "Xenoblight Monster SFX - Giant Land Jellyfish",
+ "layers": [
+  {
+   "key": "attack_whip",
+   "prompt": "Wet rubbery tentacle whip lash, fast slimy crack, close-mic, dry, no reverb",
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  },
+  {
+   "key": "attack_zap",
+   "prompt": "Short electric discharge zap, crackling electrical shock burst, close-mic, dry, no reverb",
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  },
+  {
+   "key": "hit",
+   "prompt": "Short distorted aquatic creature squeal, wet gurgling shriek, close-mic, dry, no reverb",
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  },
+  {
+   "key": "death_deflate",
+   "prompt": "Large wet organic body deflating, squelching air release and gooey collapse, close-mic, dry, no reverb",
+   "duration_seconds": 1.2,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  },
+  {
+   "key": "death_electric",
+   "prompt": "Electrical energy fading out, crackling buzz powering down, dying sparks, close-mic, dry, no reverb",
+   "duration_seconds": 1.2,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  }
+ ],
+ "runs": [
+  {
+   "layer": "attack_whip",
+   "started": "2026-11-29T17:44:27.411Z",
+   "generation_ids": [
+    "pYnaCpxTwDcKAreoPCYp",
+    "diuSjMxKMPj4Fx7KyKYr",
+    "yeyRiJ6cesGYuJHBSRcv",
+    "gx1DAP7WA3qtAdjxIRZ7"
+   ],
+   "files": [
+    "layers/giant_land_jellyfish_attack_whip_v1.mp3",
+    "layers/giant_land_jellyfish_attack_whip_v2.mp3",
+    "layers/giant_land_jellyfish_attack_whip_v3.mp3",
+    "layers/giant_land_jellyfish_attack_whip_v4.mp3"
+   ]
+  },
+  {
+   "layer": "attack_zap",
+   "started": "2026-11-29T17:44:35.622Z",
+   "generation_ids": [
+    "jWPCv2hOrs3xEjIUFPN6",
+    "TkM07bDhm6PDWPGtYkEL",
+    "585RjGPjcBgn9gZbvU6A",
+    "NNGJIyLDkqLCNRfPWilY"
+   ],
+   "files": [
+    "layers/giant_land_jellyfish_attack_zap_v1.mp3",
+    "layers/giant_land_jellyfish_attack_zap_v2.mp3",
+    "layers/giant_land_jellyfish_attack_zap_v3.mp3",
+    "layers/giant_land_jellyfish_attack_zap_v4.mp3"
+   ]
+  },
+  {
+   "layer": "hit",
+   "started": "2026-11-29T17:44:43.465Z",
+   "generation_ids": [
+    "YmwLvzvfXWTzxnOzWEF7",
+    "roMifLNolO8a4INrekQN",
+    "gleEqm8L54w8fDuMEq7Z",
+    "DmKQIqa6MrIdnBUJiU4H"
+   ],
+   "files": [
+    "layers/giant_land_jellyfish_hit_v1.mp3",
+    "layers/giant_land_jellyfish_hit_v2.mp3",
+    "layers/giant_land_jellyfish_hit_v3.mp3",
+    "layers/giant_land_jellyfish_hit_v4.mp3"
+   ]
+  },
+  {
+   "layer": "death_deflate",
+   "started": "2026-11-29T17:44:51.714Z",
+   "generation_ids": [
+    "z3Lh0Z9TrwHtTdNMTxqJ",
+    "QFDPFJZNsTkRseHZkAAo",
+    "k1xPbUDyGA7hMDfq59s8",
+    "maTlQj1jIfnHLDxMPtbD"
+   ],
+   "files": [
+    "layers/giant_land_jellyfish_death_deflate_v1.mp3",
+    "layers/giant_land_jellyfish_death_deflate_v2.mp3",
+    "layers/giant_land_jellyfish_death_deflate_v3.mp3",
+    "layers/giant_land_jellyfish_death_deflate_v4.mp3"
+   ]
+  },
+  {
+   "layer": "death_electric",
+   "started": "2026-11-29T17:44:58.197Z",
+   "generation_ids": [
+    "gCW2cjR1JDz4vNHPDrq4",
+    "Eby3Q8fUxwRi3kaNdPsN",
+    "VhZNTZ54jmdzJmPSVsM0",
+    "qMdGGV791NF9lleToBW1"
+   ],
+   "files": [
+    "layers/giant_land_jellyfish_death_electric_v1.mp3",
+    "layers/giant_land_jellyfish_death_electric_v2.mp3",
+    "layers/giant_land_jellyfish_death_electric_v3.mp3",
+    "layers/giant_land_jellyfish_death_electric_v4.mp3"
+   ]
+  }
+ ],
+ "delivered_format": "MP3 128 kbit/s, 44.1 kHz stereo (as returned by the ElevenLabs Flow)"
+}

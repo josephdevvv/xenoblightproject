@@ -8,9 +8,11 @@ import { ATTACK_IMPACT_FRAME } from '../src/combat/AttackTiming';
 import { MONSTER_CURSOR } from '../src/ui/world/MonsterCursor';
 import { readPng } from './helpers/png';
 
-test('monster attacks land on the global hit frame 4 (every attack animation has at least 4 frames); the Mutant Boar on frame 6', () => {
+test('monster attacks land on the global hit frame 4 (every attack animation has at least 4 frames); the Mutant Boar and the Monster Forge monsters on frame 6', () => {
+  const ON_SIX = ['mutant_boar', 'mutant_deer', 'mutant_crocodile', 'undead_farmer', 'mutated_soldier', 'giant_land_jellyfish'];
   for (const art of Object.keys(MONSTER_ART) as MonsterArtId[]) {
-    assert.equal(MONSTER_ART[art].impactFrame, art === 'mutant_boar' ? 6 : ATTACK_IMPACT_FRAME, art);
+    // (Monster Forge: the approved impactFrame of each set's metadata)
+    assert.equal(MONSTER_ART[art].impactFrame, ON_SIX.includes(art) ? 6 : ATTACK_IMPACT_FRAME, art);
     assert.ok(MONSTER_ART[art].meta.actions.attack.frames >= ATTACK_IMPACT_FRAME, `${art}: attack has a frame 4`);
   }
 });

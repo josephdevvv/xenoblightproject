@@ -77,7 +77,7 @@ export interface InventorySource {
   onChange(listener: () => void): () => void;
   /** The consumable in a bag slot (its item id), or null. Absent = no consumables. */
   consumableAt?(bagIndex: number): string | null;
-  /** The skill scroll in a bag slot (its item id), or null. */
+  /** The skill scroll or skill tome in a bag slot (its item id), or null. */
   scrollAt?(bagIndex: number): string | null;
 }
 

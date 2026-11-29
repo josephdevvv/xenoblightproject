@@ -26,7 +26,7 @@ interface SkillBase extends SkillAim {
   id: SkillId;
   /** Class whose Skill window lists it. */
   classId: ClassId;
-  /** The skill scroll that teaches it (none yet for the Vanguard's skills: no scrolls exist for them). */
+  /** The item that teaches it: a skill scroll (the Drifter's), a skill tome (the Vanguard's). */
   scrollItemId?: string;
   /** Cooldown (a levelled skill: at skill level 1 - see SkillMath.skillCooldownMs). */
   cooldownMs: number;

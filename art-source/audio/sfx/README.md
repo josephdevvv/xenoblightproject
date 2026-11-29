@@ -32,3 +32,10 @@
 | `party_buff` | เสียงสกิลบัพ | Reserved for future party buff skills (nothing plays it yet) |
 
 Which event plays which sound, the levels and the limits: `src/audio/SfxRules.ts`.
+
+## Generated sounds (Ashen Forest 1)
+
+Fifteen monster sounds made with ElevenLabs for the Mutant Deer, Undead Farmer, Mutated Soldier, Giant Land
+Jellyfish and Mutant Crocodile (attack, hit, death each) are in `generated/`: the WAV masters, every delivered layer, the prompts and the
+mix of each. They are the one exception to "copied unchanged": the importer encodes them from their masters to OGG
+Vorbis (+ an AAC `.m4a` fallback). See `generated/README.md`.

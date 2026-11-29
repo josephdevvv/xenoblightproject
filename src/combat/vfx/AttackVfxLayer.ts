@@ -13,6 +13,8 @@ export interface AttackVfxRequest {
   anim: string;
   target: VfxTarget;
   scale?: number;
+  /** The point of the frame (0..1 of its size) put on the target's hit anchor - default its centre. */
+  origin?: { x: number; y: number };
 }
 
 /**
@@ -34,7 +36,7 @@ export class AttackVfxLayer {
     const entry = { sprite, target: request.target };
     this.active.push(entry);
     this.spawned++;
-    sprite.setTexture(request.texture).setOrigin(0.5, 0.5).setScale(request.scale ?? 1).setAlpha(1).setVisible(true).setActive(true);
+    sprite.setTexture(request.texture).setOrigin(request.origin?.x ?? 0.5, request.origin?.y ?? 0.5).setScale(request.scale ?? 1).setAlpha(1).setVisible(true).setActive(true);
     this.place(entry);
     sprite.play(request.anim);
     return sprite;

@@ -8,7 +8,8 @@ import { isSkillId, type SkillId } from '../skills/SkillDefinitions';
  * texts under `items.<id>` in src/i18n (labels.itemName / labels.itemDescription).
  */
 /**
- * skill_tome: a class skill's tome (sold by class masters); what using one does is not decided yet - it only exists.
+ * skill_tome: a class skill's tome (sold by class masters): USE from the Inventory teaches its skill at Lv.1 for good,
+ * to a character of that class only (items/ConsumableUse.scrollProblem); the tome is used up.
  * loot: dropped by monsters (MonsterDrops), stacks, has no use but its sell price.
  */
 export const ITEM_CATEGORIES = ['equipment', 'consumable', 'skill_scroll', 'skill_tome', 'loot'] as const;
@@ -59,7 +60,7 @@ export interface ItemDefinition {
   use?: Readonly<ItemUseEffect>;
   /** Skill scrolls only: the skill one use teaches (for good; the scroll is used up). */
   teaches?: SkillId;
-  /** Skill tomes only: the skill the tome belongs to (it does not teach it yet - learning comes separately). */
+  /** Skill tomes only: the skill one use teaches (for good; the tome is used up) - its class's characters only. */
   tomeOf?: SkillId;
   /** Gold a shop pays for one (whole number). Absent = 0: the item cannot be sold (every item until it gets a price). */
   sellPrice?: number;

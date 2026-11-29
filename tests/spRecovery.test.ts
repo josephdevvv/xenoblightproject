@@ -34,6 +34,7 @@ test('SP Recovery Potion: definition exactly as specified, 32x32 icon, both lang
     specialEffects: [],
     stackable: true,
     use: { restoreSpPercent: 30 },
+    sellPrice: 1, // the Potion Merchant buys it back (2026-11-30)
   });
   assert.deepEqual(itemProblems(def), []);
   assert.deepEqual(icon, { url: 'assets/items/consumables/sp_recovery_potion_32x32.png', width: 32, height: 32 });

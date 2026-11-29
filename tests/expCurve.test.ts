@@ -89,7 +89,7 @@ test('characters: a Vanguard levels on the new line; level, EXP, stats and passi
   });
 });
 
-test('nothing else changed: monster EXP and Gold rewards', () => {
-  assert.deepEqual({ ...MONSTER_EXP_REWARDS }, { voidmite: 20, mutant_wolf: 32, dark_avian: 54, mutant_boar: 60 });
-  assert.deepEqual({ ...MONSTER_GOLD_REWARDS }, { voidmite: 1, mutant_wolf: 1, dark_avian: 2, mutant_boar: 2 });
+test('monster EXP and Gold rewards: the nine of the 2026-11-30 rebalance', () => {
+  assert.deepEqual({ ...MONSTER_EXP_REWARDS }, { voidmite: 20, mutant_wolf: 30, dark_avian: 50, mutant_boar: 70, mutant_deer: 85, mutant_crocodile: 100, undead_farmer: 115, mutated_soldier: 130, giant_land_jellyfish: 250 });
+  assert.deepEqual({ ...MONSTER_GOLD_REWARDS }, { voidmite: 1, mutant_wolf: 1, dark_avian: 2, mutant_boar: 2, mutant_deer: 3, mutant_crocodile: 3, undead_farmer: 4, mutated_soldier: 4, giant_land_jellyfish: 10 });
 });

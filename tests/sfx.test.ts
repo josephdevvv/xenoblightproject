@@ -12,6 +12,8 @@ import {
   HIT_REACTION_SFX,
   isSfxId,
   MONSTER_SFX,
+  monsterAttackAlign,
+  monsterImpactDelayMs,
   monsterSfx,
   NPC_FRAME_SFX,
   npcFrameSfx,
@@ -33,6 +35,7 @@ import { VANGUARD_CAST_CLIP_IDS, VANGUARD_CASTS, VANGUARD_CLIPS, vanguardCastFra
 import { PLAYER_ATTACKS } from '../src/combat/PlayerAttacks';
 import { WEAPON_ATTACK_CLIPS } from '../src/combat/WeaponAttackClip';
 import { MONSTER_DEFINITIONS } from '../src/monsters/MonsterDefinition';
+import { MONSTER_ART } from '../src/monsters/art/MonsterArt';
 import { IdleCycle } from '../src/npcs/IdleCycle';
 import { NPC_DEFINITIONS } from '../src/npcs/NpcDefinition';
 import { SKILL_DEFINITIONS } from '../src/skills/SkillDefinitions';
@@ -42,16 +45,20 @@ import { readPng } from './helpers/png';
 const root = process.cwd();
 const read = (file: string): string => fs.readFileSync(path.join(root, file), 'utf8');
 const sha = (file: string): string => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+/** The sounds made for the game (ElevenLabs, OGG) - the rest are the supplied MP3 files. */
+const GENERATED_IDS = SFX_IDS.filter((id) => SFX_ASSETS[id].file.endsWith('.ogg'));
+const SUPPLIED_IDS = SFX_IDS.filter((id) => !GENERATED_IDS.includes(id));
 
 test('sound assets: every supplied file imported unchanged under an English id; the sources are kept', () => {
   const sourceDir = path.join(root, 'art-source/audio/sfx/source');
   const supplied = fs.readdirSync(sourceDir).filter((f) => f.endsWith('.mp3'));
   // (the request counts 29; the pack and the request's own list hold 30 - all of them are in)
   assert.equal(supplied.length, 30);
-  assert.equal(SFX_IDS.length, 30);
+  assert.equal(SUPPLIED_IDS.length, 30);
+  assert.equal(SFX_IDS.length, 30 + GENERATED_IDS.length);
   assert.deepEqual(Object.keys(SFX_ASSETS).sort(), [...SFX_IDS].sort());
   const usedSources = new Set<string>();
-  for (const id of SFX_IDS) {
+  for (const id of SUPPLIED_IDS) {
     assert.match(id, /^[a-z0-9_]+$/, 'an English id');
     const a = SFX_ASSETS[id];
     assert.equal(a.file, `assets/audio/sfx/${id}.mp3`);
@@ -66,8 +73,55 @@ test('sound assets: every supplied file imported unchanged under an English id; 
     assert.ok(isSfxId(id));
   }
   assert.equal(usedSources.size, 30, 'every supplied file has exactly one id');
-  assert.deepEqual(fs.readdirSync(path.join(root, 'public/assets/audio/sfx')).sort(), SFX_IDS.map((id) => `${id}.mp3`).sort(), 'nothing else is shipped');
+  const shippedFiles = [...SUPPLIED_IDS.map((id) => `${id}.mp3`), ...GENERATED_IDS.flatMap((id) => [`${id}.ogg`, `${id}.m4a`])];
+  assert.deepEqual(fs.readdirSync(path.join(root, 'public/assets/audio/sfx')).sort(), shippedFiles.sort(), 'nothing else is shipped');
   assert.ok(!isSfxId('nope') && !isSfxId(undefined));
+});
+
+test('generated sounds (Ashen Forest 1): WAV masters kept as sources, OGG Vorbis in the game + an AAC fallback', () => {
+  assert.deepEqual(GENERATED_IDS, ['mutant_deer', 'undead_farmer', 'mutated_soldier', 'giant_land_jellyfish', 'mutant_crocodile'].flatMap((m) => ['attack', 'hit', 'death'].map((s) => `monster_${m}_${s}`)));
+  const masters = path.join(root, 'art-source/audio/sfx/generated/masters');
+  assert.deepEqual(fs.readdirSync(masters).sort(), GENERATED_IDS.map((id) => `${id}.wav`).sort(), 'one master per sound, nothing else');
+  for (const id of GENERATED_IDS) {
+    const a = SFX_ASSETS[id];
+    assert.equal(a.file, `assets/audio/sfx/${id}.ogg`);
+    assert.equal(a.fallbackFile, `assets/audio/sfx/${id}.m4a`);
+    assert.equal(a.source, `generated/masters/${id}.wav`);
+    const master = fs.readFileSync(path.join(masters, `${id}.wav`));
+    assert.equal(master.toString('latin1', 0, 4), 'RIFF', `${id}: a WAV master`);
+    assert.equal(master.toString('latin1', 8, 12), 'WAVE');
+    const ogg = fs.readFileSync(path.join(root, 'public', a.file));
+    assert.equal(ogg.toString('latin1', 0, 4), 'OggS', `${id}.ogg`);
+    assert.ok(ogg.subarray(0, 64).includes(Buffer.from('\x01vorbis', 'latin1')), `${id}.ogg is Vorbis`);
+    assert.equal(sha(path.join(root, 'public', a.file)), a.sha256);
+    assert.equal(fs.readFileSync(path.join(root, 'public', a.fallbackFile!)).toString('latin1', 4, 8), 'ftyp', `${id}.m4a`);
+    // trimmed to the sound itself with faded edges: the whole file plays (no lead-in skipped, no tail cut)
+    assert.equal(a.onsetMs, 0);
+    assert.equal(a.endMs, a.durationMs);
+    const death = id.endsWith('_death');
+    assert.ok(death ? a.durationMs >= 800 && a.durationMs <= 1500 : a.durationMs >= 300 && a.durationMs <= 800, `${id}: ${a.durationMs} ms`);
+    assert.ok(a.peakMs < a.durationMs && a.peak > 0 && a.peak <= 1);
+  }
+  // how each one was made: the ElevenLabs layers as delivered, the prompts, and the mix
+  for (const m of ['mutant_deer', 'undead_farmer', 'mutated_soldier', 'giant_land_jellyfish', 'mutant_crocodile']) {
+    const dir = path.join(root, 'art-source/audio/sfx/generated', m);
+    const generation = JSON.parse(fs.readFileSync(path.join(dir, 'generation.json'), 'utf8')) as { model: string; layers: { prompt: string }[] };
+    assert.equal(generation.model, 'eleven_text_to_sound_v3');
+    assert.ok(generation.layers.length >= 3 && generation.layers.every((l) => l.prompt.length > 10));
+    const recipe = JSON.parse(fs.readFileSync(path.join(dir, 'recipe.json'), 'utf8')) as Record<string, { layers?: { file: string }[] }>;
+    for (const sound of ['attack', 'hit', 'death']) {
+      const layers = recipe[`monster_${m}_${sound}`]?.layers ?? [];
+      assert.ok(layers.length > 0, `${m} ${sound}: its recipe`);
+      for (const l of layers) assert.ok(fs.existsSync(path.join(dir, l.file)), `${m} ${sound}: ${l.file} is kept`);
+    }
+  }
+  // the player: the AAC copy only when the OGG cannot be fetched or decoded
+  const player = read('src/audio/Sfx.ts');
+  assert.match(player, /for \(const url of fallbackFile \? \[file, fallbackFile\] : \[file\]\) \{/);
+  // the importer encodes them from the masters, and leaves the supplied files untouched
+  const importer = read('tools/import-sfx.mjs');
+  assert.match(importer, /encode\(\['-i', from, '-map_metadata', '-1', '-fflags', '\+bitexact', '-flags:a', '\+bitexact', '-c:a', 'libvorbis', '-q:a', '6', ogg\]\);/, 'q6 OGG Vorbis, the same bytes on every import');
+  assert.match(importer, /fs\.copyFileSync\(from, to\);/);
 });
 
 test('loudness: every sound is brought to about the same peak - never boosted past x2.5, never into clipping', () => {
@@ -84,8 +138,11 @@ test('loudness: every sound is brought to about the same peak - never boosted pa
   assert.equal(sfxBaseGain('heal'), SFX_MAX_BOOST, 'the quietest file: the largest boost allowed');
 });
 
-test('monster sounds: all four monsters have their attack, hit and death sound', () => {
+test('monster sounds: every monster has its attack, hit and death sound', () => {
   assert.deepEqual(Object.keys(MONSTER_SFX).sort(), Object.keys(MONSTER_DEFINITIONS).sort(), 'every monster of the game, nothing else');
+  for (const m of ['mutant_deer', 'undead_farmer', 'mutated_soldier', 'giant_land_jellyfish', 'mutant_crocodile']) {
+    assert.deepEqual(MONSTER_SFX[m], { attack: `monster_${m}_attack`, hit: `monster_${m}_hit`, death: `monster_${m}_death` });
+  }
   assert.deepEqual(MONSTER_SFX.voidmite, { attack: 'monster_voidmite_attack', hit: 'monster_voidmite_hit', death: 'monster_voidmite_death' });
   assert.deepEqual(MONSTER_SFX.dark_avian, { attack: 'monster_avian_attack', hit: 'monster_avian_hit', death: 'monster_avian_death' });
   assert.deepEqual(MONSTER_SFX.mutant_wolf, { attack: 'monster_wolf_attack', hit: 'monster_wolf_hit', death: 'monster_wolf_death' });
@@ -109,7 +166,7 @@ test('monster sounds: all four monsters have their attack, hit and death sound',
 });
 
 test('player attack sounds: by the attack clip of the weapon in hand; the skills by their own id', () => {
-  assert.deepEqual(BASIC_ATTACK_SFX, { unarmed_punch: 'attack_unarmed', dagger_thrust: 'attack_dagger', greatsword_basic_attack: 'attack_greatsword', sword_shield_basic_attack: 'attack_sword_shield' });
+  assert.deepEqual(BASIC_ATTACK_SFX, { unarmed_punch: 'attack_unarmed', unarmed_basic_attack: 'attack_unarmed', dagger_thrust: 'attack_dagger', greatsword_basic_attack: 'attack_greatsword', sword_shield_basic_attack: 'attack_sword_shield' });
   // every weapon type's basic attack clip has a sound
   for (const clip of ['unarmed_punch', ...Object.values(WEAPON_ATTACK_CLIPS)]) assert.ok(BASIC_ATTACK_SFX[clip], clip);
   const source = (id: SfxId): string => SFX_ASSETS[id].source;
@@ -193,6 +250,26 @@ test('sync: the impact of a sound lands on the animation frame; a lead-in longer
   assert.deepEqual(sfxCue('skill_shield_shockwave_lightning', 'onset', 0), { delayMs: 0, offsetMs: SFX_ASSETS.skill_shield_shockwave_lightning.onsetMs });
   assert.deepEqual(sfxCue('hit_female', 'onset', 120), { delayMs: 120, offsetMs: SFX_ASSETS.hit_female.onsetMs });
   assert.deepEqual(sfxCue('heal', 'onset', -5), { delayMs: 0, offsetMs: SFX_ASSETS.heal.onsetMs });
+});
+
+test('monster attack sync: the Ashen Forest 1 hits land on their approved impact frames, the whole sound plays', () => {
+  // the first four keep their supplied timing: from the first frame of the attack
+  for (const m of ['voidmite', 'dark_avian', 'mutant_wolf', 'mutant_boar', 'unknown_beast', 'constructor']) assert.equal(monsterAttackAlign(m), 'onset', m);
+  assert.equal(monsterImpactDelayMs(6, 10), 500);
+  assert.equal(monsterImpactDelayMs(6, 8), 625);
+  assert.equal(monsterImpactDelayMs(1, 10), 0);
+  assert.equal(monsterImpactDelayMs(6, 0), 0);
+  const impacts: Record<string, number> = { mutant_deer: 500, undead_farmer: 500, mutated_soldier: 500, giant_land_jellyfish: 625, mutant_crocodile: 625 };
+  for (const [m, expected] of Object.entries(impacts)) {
+    assert.equal(monsterAttackAlign(m), 'peak', m);
+    const art = MONSTER_ART[MONSTER_DEFINITIONS[m as keyof typeof MONSTER_DEFINITIONS].art];
+    const impact = monsterImpactDelayMs(art.impactFrame, art.timing.attack.frameRate);
+    assert.equal(impact, expected, `${m}: impact frame ${art.impactFrame}`);
+    const id = monsterSfx(m, 'attack')!;
+    const cue = sfxCue(id, 'peak', impact);
+    assert.equal(cue.offsetMs, 0, `${m}: the lead-in fits before the impact - nothing is cut`);
+    assert.equal(cue.delayMs + SFX_ASSETS[id].peakMs, impact, `${m}: the hit lands on the impact frame`);
+  }
 });
 
 test('NPC shield taps: Jack and Sonny, exactly two per sequence, on the frames where the weapon touches the shield', () => {
@@ -323,7 +400,12 @@ test('wiring: every sound has its event; cancelled swings take their sounds with
   // the scene: the player's sounds at full level; monsters and NPCs by distance, each its own source
   const scene = read('src/scenes/GameScene.ts');
   assert.match(scene, /this\.combat\.sfx = \(id, offsetMs\) => void playSfx\(id, \{ offsetMs \}\);/);
-  assert.match(scene, /if \(id && this\.ready\) playSfx\(id, \{ distance: heardFrom\(m\.position\), source: `monster\$\{i\}` \}\);/);
+  assert.match(scene, /const play = \(offsetMs\?: number\): boolean => this\.ready && playSfx\(id, \{ offsetMs, distance: heardFrom\(m\.position\), source: `monster\$\{i\}` \}\);/);
+  // a monster's attack sound: with the animation (the first four), or its hit on the impact frame (Ashen Forest 1) -
+  // scheduled once per swing, dropped when the monster is dead or no longer swinging when it is due
+  assert.match(scene, /if \(sound !== 'attack' \|\| monsterAttackAlign\(m\.definition\.id\) === 'onset'\) \{\s*play\(\);\s*return;\s*\}/);
+  assert.match(scene, /const cue = sfxCue\(id, 'peak', monsterImpactDelayMs\(art\.impactFrame, art\.timing\.attack\.frameRate\)\);/);
+  assert.match(scene, /else this\.time\.delayedCall\(cue\.delayMs, \(\) => m\.isAlive\(\) && m\.animator\.isAttacking\(\) && play\(cue\.offsetMs\)\);/);
   assert.match(scene, /for \(const n of this\.npcs\) n\.onSound = \(id\) => this\.ready && playSfx\(id, \{ distance: heardFrom\(n\.position\), source: n\.definition\.id \}\);/);
   // the heal sound: with the heal SKILL only - not with potions or regeneration
   assert.equal(scene.split('HEAL_SFX').length - 1, 2, 'imported and played once');

@@ -17,6 +17,7 @@ const DELIVERED: Record<string, string> = {
   roland_01: 'art-source/npcs/roland_01/NPCRolandIdleAnimation.png',
   vanguard_instructor: 'art-source/npcs/vanguard_instructor/VanguardInstructor.png',
   vanguard_master: 'art-source/npcs/vanguard_master/VanguardMaster.png',
+  potion_merchant: 'art-source/npcs/potion_merchant/PotionMerchant.png',
 };
 
 function standsFree(def: NpcDefinition): boolean {
@@ -89,8 +90,8 @@ for (const def of ALL) {
     assert.ok(def.art.url.endsWith(meta.file));
     assert.ok(fs.readFileSync(shipped).equals(fs.readFileSync(delivered)), 'byte-identical to the delivered file');
     const img = readPng(shipped);
-    // (the Vanguard Instructor and the Vanguard Master are one supplied picture each: a 1 x 1 sheet, nothing to play)
-    const single = def.id === 'vanguard_instructor' || def.id === 'vanguard_master';
+    // (the Vanguard Instructor, the Vanguard Master and the Potion Merchant are one supplied picture each: a 1 x 1 sheet, nothing to play)
+    const single = def.id === 'vanguard_instructor' || def.id === 'vanguard_master' || def.id === 'potion_merchant';
     const grid = single ? 1 : def.id === 'roland_01' ? 5 : 4;
     const used = single ? 1 : def.id === 'roland_01' ? 25 : 13;
     assert.equal(img.width, 64 * grid);

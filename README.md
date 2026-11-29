@@ -44,6 +44,14 @@ Open http://localhost:5173.
   are written to the player's settings (`xenoblight.settings.v1`). If a test did change them, restore the
   player's values (or remove that key) afterwards.
 
+### Class rules
+
+- **Every newly implemented class must include its outfit preview in Character Creation.** The Trial Outfit
+  selector is data-driven: it lists the outfit of every class in `src/classes/ClassDefinitions.ts`
+  (`StarterCharacters.CLASS_OUTFIT_IDS`), so a new class appears there by its definition alone. Its approved
+  Sprite Forge art must cover every starter look (gender, hairstyle, hair colour). `tests/characterCreation.test.ts`
+  refuses a class without it. The preview never changes what is created: every new character starts as a Drifter.
+
 ## Controls
 
 | Input         | Action                               |

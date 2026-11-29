@@ -5,7 +5,8 @@ import type { CollisionQuery } from '../player/PlayerMovement';
 import type { PerformanceManager } from '../systems/performance/PerformanceManager';
 import type { IsometricMap } from '../world/IsometricMap';
 import type { TileBox } from '../world/structures/StructureLayer';
-import { MONSTER_DEFINITIONS } from './MonsterDefinition';
+import { ELITE_RESPAWNS, eliteSpawnKey } from './EliteRespawn';
+import { isElite, MONSTER_DEFINITIONS } from './MonsterDefinition';
 import { MonsterEntity, type MonsterCombatContext } from './MonsterEntity';
 import type { MonsterSpawnPoint } from './MonsterSpawns';
 
@@ -14,6 +15,8 @@ export interface SpawnConstraints {
   avoid: { world: Point; minDistancePx: number };
   /** Tile-space areas monsters must not overlap (e.g. the player's spawn collision box). */
   reserved: TileBox[];
+  /** The map (Elites keep their respawn time per map spawn point across visits). */
+  mapId?: string;
 }
 
 export interface SpawnReport {
@@ -66,6 +69,12 @@ export class MonsterSpawner {
         point.col * 1009 + point.row * 31 + 7,
       );
       self = monster;
+      if (definition.socialAggro) monster.onProvoked = (m) => this.alertPack(m);
+      if (isElite(definition) && constraints.mapId) {
+        monster.eliteKey = eliteSpawnKey(constraints.mapId, point.monster, point.col, point.row);
+        // died on an earlier visit and not due yet: it waits, gone, for exactly the time that is left
+        if (ELITE_RESPAWNS.remainingMs(monster.eliteKey) > 0) monster.startGone();
+      }
       this.monsters.push(monster);
       report.spawned.push(monster);
     }
@@ -97,6 +106,19 @@ export class MonsterSpawner {
 
   getMonsters(): readonly MonsterEntity[] {
     return this.monsters;
+  }
+
+  /**
+   * Social Aggro: a monster was attacked - the living ones of its kind within its radius (from where it stands) that
+   * are not fighting yet join against the same attacker. One step only: those that join alert nobody.
+   */
+  alertPack(attacked: MonsterEntity): MonsterEntity[] {
+    const social = attacked.definition.socialAggro;
+    if (!social) return [];
+    const at = attacked.position;
+    return this.monsters.filter(
+      (m) => m !== attacked && m.definition.id === attacked.definition.id && m.isAlive() && Math.hypot(m.position.x - at.x, m.position.y - at.y) <= social.radiusTiles && m.joinFight(),
+    );
   }
 
   /** Map collision + no buildings + no other monster + not onto the player's tile. */

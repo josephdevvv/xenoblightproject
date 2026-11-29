@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { CLASS_DEFINITIONS, CLASS_IDS } from '../src/classes/ClassDefinitions';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -12,6 +13,7 @@ import {
   STARTER_HAIRSTYLE_IDS,
   STARTER_OUTFIT_ID,
   starterHairColors,
+  CLASS_OUTFIT_IDS,
   TRIAL_OUTFIT_IDS,
   trialAppearance,
 } from '../src/data/StarterCharacters';
@@ -60,8 +62,8 @@ test('selector row layout: arrows at both ends, the value centred between them; 
   assert.ok(ys.every((y, i) => i === 0 || y - ys[i - 1]! === 44), 'the same gap between every row');
 });
 
-test('female starters: Bald + 6 hairstyles, each hairstyle in all 5 colours, with approved Drifter and base art on disk', () => {
-  assert.deepEqual(STARTER_HAIRSTYLE_IDS.female, ['bald', 'straight_bangs', ...NEW_FEMALE]);
+test('female starters: 6 hairstyles (no Bald), each in all 5 colours, with approved art for every trial outfit on disk', () => {
+  assert.deepEqual(STARTER_HAIRSTYLE_IDS.female, ['straight_bangs', ...NEW_FEMALE]);
   for (const hairstyleId of NEW_FEMALE) {
     assert.deepEqual(starterHairColors(hairstyleId), COLOURS, hairstyleId);
     assert.ok(!STARTER_HAIRSTYLE_IDS.male.includes(hairstyleId), `${hairstyleId} is female only`);
@@ -101,7 +103,9 @@ test('female combat art: every new hairstyle / colour has all approved combat an
 });
 
 test('Trial Outfit: a preview only - every starter look has art for each trial outfit; the character starts in Drifter', () => {
-  assert.deepEqual(TRIAL_OUTFIT_IDS, ['drifter', 'basic']);
+  // every class's outfit (from the class definitions), the starter class first, then the base look
+  assert.deepEqual(TRIAL_OUTFIT_IDS, ['drifter', 'vanguard', 'basic']);
+  assert.deepEqual(CLASS_OUTFIT_IDS, CLASS_IDS.map((id) => CLASS_DEFINITIONS[id].outfitId));
   assert.equal(TRIAL_OUTFIT_IDS[0], STARTER_OUTFIT_ID, 'the starter outfit is shown first');
   const starters = allStarterAppearances();
   assert.equal(allTrialAppearances().length, starters.length * TRIAL_OUTFIT_IDS.length);
@@ -112,11 +116,14 @@ test('Trial Outfit: a preview only - every starter look has art for each trial o
   }
   const bob = starters.find((a) => a.gender === 'female' && a.hairstyleId === 'bob' && a.hairColorId === 'red')!;
   assert.deepEqual(trialAppearance(bob, 'basic'), { ...bob, outfitId: 'basic' });
+  assert.deepEqual(trialAppearance(bob, 'vanguard'), { ...bob, outfitId: 'vanguard' });
+  assert.equal(getCharacterSpriteId(trialAppearance(bob, 'vanguard')), 'char_female_bob_red_vanguard', 'the preview follows gender, hairstyle and colour');
   assert.deepEqual(trialAppearance(bob, 'no_such_outfit'), bob, 'an unknown outfit = the starter outfit');
   assert.equal(bob.outfitId, 'drifter', 'the selection itself is never changed by the preview');
   // creating a character ignores the trial outfit: gender, hairstyle and colour only
   const created = createCharacterData('Trial', { gender: 'female', hairstyleId: 'bob', hairColorId: 'red' });
   assert.deepEqual(created.appearance, { gender: 'female', hairstyleId: 'bob', hairColorId: 'red', outfitId: 'drifter' });
+  assert.equal(created.classId, 'drifter', 'every new character starts as a Drifter, whatever the preview wore');
 });
 
 test('save / load: every female starter look comes back unchanged, and so do older looks', () => {

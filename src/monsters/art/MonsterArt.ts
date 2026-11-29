@@ -1,14 +1,23 @@
 import { ATTACK_IMPACT_FRAME } from '../../combat/AttackTiming';
 import darkAvian from './dark_avian.generated.json';
+import giantLandJellyfish from './giant_land_jellyfish.generated.json';
 import mutantBoar from './mutant_boar.generated.json';
+import mutantCrocodile from './mutant_crocodile.generated.json';
+import mutantDeer from './mutant_deer.generated.json';
 import mutantWolf from './mutant_wolf.generated.json';
+import mutatedSoldier from './mutated_soldier.generated.json';
+import undeadFarmer from './undead_farmer.generated.json';
 import voidMite from './void_mite.generated.json';
 
 /**
- * Monster sprite sets from the delivered packs (art-source/monsters/<id>/), imported by
+ * Monster sprite sets. The first four come from the delivered packs (art-source/monsters/<id>/), imported by
  * tools/import-monster-packs.mjs into one sheet per action (rows SE, SW, NE, NW) plus generated metadata:
- * frame sizes and counts, ground anchors per direction (measured from the art) and the attack VFX offset.
- * Timing and the frames that matter for combat (contact, red hit flash) are design data and live here.
+ * frame sizes and counts, ground anchors per direction (measured from the art) and the attack VFX offset; their
+ * timing and combat frames (contact, red hit flash) are design data written here.
+ *
+ * The Monster Forge monsters (Mutant Deer, Mutant Crocodile, Undead Farmer, Mutated Soldier, Giant Land Jellyfish) are
+ * imported by tools/import-monster-forge.mjs: the approved atlases unchanged, and their approved metadata - frame
+ * timing, impactFrame, reactionFrame, ground anchor, the hit VFX pivot - in the generated json, read by forgeArt().
  *
  * Visual only: nothing here is stats, AI or combat.
  */
@@ -27,6 +36,11 @@ export interface MonsterSheetMeta {
   frames: number;
   /** Ground contact point (feet / root) inside a frame, per facing. */
   anchors: Record<MonsterFacing, { x: number; y: number }>;
+  /** Monster Forge sets: the approved frame duration, loop and key frames of this action. */
+  frameDurationMs?: number;
+  loop?: boolean;
+  impactFrame?: number;
+  reactionFrame?: number;
 }
 
 export interface MonsterArtMeta {
@@ -43,6 +57,9 @@ export interface MonsterArtMeta {
     origins: Record<MonsterFacing, { x: number; y: number }>;
     /** Old attacker-relative offsets (import data only). Runtime: the VFX is drawn ON the target's body. */
     offsets: Record<MonsterFacing, { x: number; y: number }>;
+    /** Monster Forge sets: the approved pivot per facing - the VFX frame point placed on the target's hit point. */
+    pivots?: Record<MonsterFacing, { x: number; y: number }>;
+    frameDurationMs?: number;
   };
 }
 
@@ -69,6 +86,26 @@ export const MUTANT_BOAR_IMPACT_FRAME = 6;
 
 /** Multiplicative red: outlines stay dark, transparency is untouched. */
 export const HIT_TINT = 0xff5050;
+
+/**
+ * A Monster Forge set: every timing and key frame from its approved metadata (frame duration -> frame rate, loop,
+ * impactFrame), the static as a 1-frame loop, the death held on its last frame, the red flash from the first frame
+ * to the approved reactionFrame (the global [1, 2] rule).
+ */
+function forgeArt(meta: MonsterArtMeta, basePath: string): MonsterArt {
+  const a = meta.actions;
+  const rate = (ms: number | undefined): number => 1000 / (ms ?? 100);
+  const once = (m: MonsterSheetMeta): MonsterActionTiming => ({ frameRate: rate(m.frameDurationMs), repeat: m.loop ? -1 : 0 });
+  if (!a.attack.impactFrame || !a.hit.reactionFrame || !meta.vfx.frameDurationMs) throw new Error(`${meta.id}: Monster Forge metadata incomplete`);
+  return {
+    meta,
+    basePath,
+    timing: { idle: { frameRate: 1, repeat: -1 }, walk: { frameRate: rate(a.walk.frameDurationMs), repeat: -1 }, attack: once(a.attack), hit: once(a.hit), death: once(a.death) },
+    impactFrame: a.attack.impactFrame,
+    vfxFrameRate: rate(meta.vfx.frameDurationMs),
+    hitTintFrames: Array.from({ length: a.hit.reactionFrame }, (_, i) => i + 1),
+  };
+}
 
 export const MONSTER_ART = {
   void_mite: {
@@ -132,6 +169,13 @@ export const MONSTER_ART = {
     vfxFrameRate: 14,
     hitTintFrames: [1, 2],
   },
+  // Monster Forge (approved 4-direction sets; every timing from their metadata - see forgeArt)
+  mutant_deer: forgeArt(mutantDeer as MonsterArtMeta, 'assets/monsters/mutant_deer/'),
+  mutant_crocodile: forgeArt(mutantCrocodile as MonsterArtMeta, 'assets/monsters/mutant_crocodile/'),
+  undead_farmer: forgeArt(undeadFarmer as MonsterArtMeta, 'assets/monsters/undead_farmer/'),
+  mutated_soldier: forgeArt(mutatedSoldier as MonsterArtMeta, 'assets/monsters/mutated_soldier/'),
+  // floating: the approved frames already hover 8 px over the ground anchor (no lift, the death lands by itself)
+  giant_land_jellyfish: forgeArt(giantLandJellyfish as MonsterArtMeta, 'assets/monsters/giant_land_jellyfish/'),
 } as const satisfies Record<string, MonsterArt>;
 
 export type MonsterArtId = keyof typeof MONSTER_ART;
@@ -140,6 +184,17 @@ export const monsterSheetKey = (art: MonsterArtId, action: MonsterAction): strin
 export const monsterVfxKey = (art: MonsterArtId): string => `monster.${art}.vfx`;
 export const monsterAnimKey = (art: MonsterArtId, action: MonsterAction, facing: MonsterFacing): string => `monster.${art}.${action}.${facing}`;
 export const monsterVfxAnimKey = (art: MonsterArtId, facing: MonsterFacing): string => `monster.${art}.vfx.${facing}`;
+
+/**
+ * Where a monster's hit VFX sits on its target (fractions of the VFX frame put on the target's hit anchor): the
+ * approved Monster Forge pivot of that facing, else the frame's centre (the older packs).
+ */
+export function monsterVfxOrigin(art: MonsterArtId, facing: MonsterFacing): { x: number; y: number } {
+  const v: MonsterArtMeta['vfx'] = MONSTER_ART[art].meta.vfx;
+  const p = v.pivots?.[facing];
+  // (a pivot is a zero-based pixel: its centre is half a pixel in)
+  return p ? { x: (p.x + 0.5) / v.frameWidth, y: (p.y + 0.5) / v.frameHeight } : { x: 0.5, y: 0.5 };
+}
 
 /** Facing for a movement direction in tile space (screen x = dx - dy, screen y = dx + dy). */
 export function facingForDirection(dx: number, dy: number, current: MonsterFacing): MonsterFacing {

@@ -37,9 +37,9 @@ import { POTION_KEY_LABEL, potionKind, potionSlotOfKey, type PotionSlotKey } fro
 import { potionTutorialStep, TUTORIAL_QUEST_04, type PotionTutorialStep } from '../quests/TutorialQuest04';
 import { DIALOGUES } from '../dialogue/Dialogues';
 import { NPC_DEFINITIONS } from '../npcs/NpcDefinition';
-import type { ScrollProblem, UseProblem } from '../items/ConsumableUse';
+import { skillTaughtBy, type ScrollProblem, type UseProblem } from '../items/ConsumableUse';
 import { SkillWindow } from '../ui/skills/SkillWindow';
-import { skillsOfClass } from '../skills/SkillDefinitions';
+import { SKILL_DEFINITIONS, skillsOfClass } from '../skills/SkillDefinitions';
 import { AutoPlayWindow } from '../ui/autoplay/AutoPlayWindow';
 import { AutoPlayService } from '../autoplay/AutoPlayService';
 import { AUTO_INFO_STEPS, autoTutorialStep, potionHotkeyFinished, potionHotkeyStep, TUTORIAL_QUEST_07, type AutoInfoStep, type PotionHotkeyView } from '../quests/TutorialQuest07';
@@ -279,7 +279,7 @@ export class GameUIScene extends Phaser.Scene {
       // null = used (so no `??` fallback here: it would turn a success into a problem)
       const game = this.gameScene();
       const problem = game ? game.useItem(itemId, bagIndex) : 'notUsable';
-      this.reportUse(problem);
+      this.reportUse(problem, itemId);
       // the scroll tutorial goes on at the HUD's Skill button: the Inventory steps aside once the skill is learned
       if (problem === null && itemDefinition(itemId)?.category === 'skill_scroll' && QuestService.quest06(character).state === 'SCROLL_TUTORIAL') this.inventoryWindow?.close();
     };
@@ -307,6 +307,7 @@ export class GameUIScene extends Phaser.Scene {
     const skills = new SkillWindow(this, 13, character, skillsOfClass(character.classId));
     this.skillWindow = skills;
     skills.onAssign = (skillId) => assign.open({ type: 'skill', skillId }, labels.skillName(skillId), () => HotbarService.state(character));
+    skills.onTrainingSet = (skillId) => this.itemNotifications?.showText(t('notifications.trainingSet', { skill: labels.skillName(skillId) }));
     assign.onChoose = (slot, entry) => {
       if (!HotbarService.assign(character, slot, entry)) return;
       assign.close();
@@ -341,6 +342,11 @@ export class GameUIScene extends Phaser.Scene {
       if (c === character) this.itemNotifications?.showText(t('notifications.skillLearned', { skill: labels.skillName(skillId) }));
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, offLearned);
+    // Skill EXP: a skill that levels up says so (its new numbers apply to the next cast)
+    const offSkillLevel = SkillService.onLevelUp((c, skillId, level) => {
+      if (c === character) this.itemNotifications?.showText(t('notifications.skillLevelUp', { skill: labels.skillName(skillId), level }));
+    });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, offSkillLevel);
     const offHotbar = HotbarService.onChange((c) => {
       if (c === character && assign.isOpen) assign.refresh();
     });
@@ -1264,11 +1270,16 @@ export class GameUIScene extends Phaser.Scene {
   }
 
   /** Says why an item could not be used, where that helps (a tutorial block and death say nothing). */
-  private reportUse(problem: UseProblem | ScrollProblem | null): void {
+  private reportUse(problem: UseProblem | ScrollProblem | null, itemId?: string): void {
     if (problem === 'hpFull') this.itemNotifications?.showText(t('notifications.hpFull'));
     else if (problem === 'spFull') this.itemNotifications?.showText(t('notifications.spFull'));
     else if (problem === 'none') this.itemNotifications?.showText(t('notifications.noItemLeft'));
     else if (problem === 'alreadyLearned') this.itemNotifications?.showText(t('notifications.alreadyLearned'));
+    else if (problem === 'wrongClass') {
+      // a skill tome of another class: say whose it is
+      const skill = itemId ? skillTaughtBy(itemId) : null;
+      if (skill) this.itemNotifications?.showText(t('notifications.wrongClass', { class: labels.className(SKILL_DEFINITIONS[skill].classId), skill: labels.skillName(skill) }));
+    }
   }
 
   private isPlayerAlive(): boolean {

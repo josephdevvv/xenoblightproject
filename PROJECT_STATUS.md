@@ -1565,3 +1565,426 @@ Not committed, not deployed.
 - Cleanup:
   - All test placements were restored: the map file is byte-identical to the committed one.
   - The test server was stopped, and the throwaway password and cookie files were deleted.
+
+## Vanguard Skill Tomes teach their skills (2026-11-29)
+
+- **Rule.** USE on a Vanguard skill tome in the Inventory teaches its skill at Skill Lv.1 and uses up exactly one tome.
+  - It reuses the Drifter skill-scroll path: `CharacterInventorySource.scrollAt` offers USE for `skill_tome` too, and
+    `GameScene.useItem` sends both categories to `useScroll`.
+  - `items/ConsumableUse`: `skillTaughtBy(itemId)` gives a scroll's `teaches` or a tome's `tomeOf`.
+    `scrollProblem` checks a tome's class against `classId`: a non-Vanguard gets `wrongClass`.
+  - Every rule (alive, not blocked, one in the bag, class, not known yet) is checked before anything leaves the bag,
+    so a refusal keeps the tome.
+  - The weapon in hand does not matter for learning. Casting still checks it (`GameScene.skillUsable`, unchanged).
+  - Drifter scrolls are unchanged: no class rule.
+- **Notices.**
+  - Success: the existing `notifications.skillLearned`.
+  - Refusals: `notifications.alreadyLearned` and the new `notifications.wrongClass`
+    ("Only a {class} can learn {skill}" / "เฉพาะ {class} เท่านั้นที่เรียนสกิล {skill} ได้").
+  - Tome info line: `itemInfo.tomeLearn` replaces `tomeNotYet`.
+- **Skill window.** Each Vanguard skill's `scrollItemId` is now its tome (`tome_<skill>`), so a locked skill's hint
+  names the tome.
+- **Refresh.** The Skill window, the hotbar, the touch controls and the Auto Play window already refresh on
+  `SkillService.onLearned`. Learned skills are kept in the save file and across weapon swaps, as before.
+- **Not changed.** Tome prices stay at 1 Gold. No Skill EXP and no levels 2-5. No balance changes.
+- **Tests.** 775/775. New `tests/vanguardTomes.test.ts` covers:
+  - all 8 tomes bought, learned at Lv.1 and used up;
+  - the refusals keep the tome;
+  - learning with any weapon, with the casting weapon rule still enforced;
+  - hotbar, Auto Play rotation, weapon swaps and Save / Load;
+  - the Inventory USE action, both languages, and the wiring.
+  - `shop` and `vanguard` tests were updated for the new tome text and `scrollItemId`. tsc and the build pass.
+- **Verified in the dev server, audio muted.** A code-made Lv.10 Vanguard with no skills, in memory only (nothing
+  saved):
+  - **Shop:** bought all 8 tomes from the Vanguard Master (Gold 20 -> 12) plus a second Cleaving Strike tome.
+  - **Learning:** learned all 8 from the Inventory with no weapon, then the Greatsword, then the Sword & Shield. Each
+    showed "เรียนรู้สกิล ... แล้ว".
+  - **Refusals:** the duplicate tome was refused ("เรียนสกิลนี้ไปแล้ว") and kept. With the class set to Drifter, the
+    tome was refused with the class notice and kept.
+  - **Hotbar:** all 8 assigned from the Skill window to slots 1-8.
+  - **Manual casting:** each skill cast once with its weapon. Each paid its SP and started its cooldown.
+    - Cleaving Strike with the Sword & Shield was refused with the wrong-weapon notice.
+    - Earthshatter out of range was refused without paying anything.
+  - **Auto Play:** with the Greatsword it cast War Cry, Iron Will, Cleaving Strike, Crescent Slash and Earthshatter.
+    With the Sword & Shield it cast Shield Bash, Sword Tempest and Shield Shockwave, and never another weapon's skill.
+  - **Save / Load** (in memory) kept the class, all 8 skills at Lv.1 and the hotbar.
+  - No console errors.
+
+## Vanguard Passive Tree: rank 3 of the node before, no level requirements (2026-11-29)
+
+- **Rule.**
+  - No passive node needs a character level any more, capstones included. `levelRequired`, the `level` upgrade
+    error and its texts (`passive.requiresLevel`, `requiresLevelOnly`, `errors.level`) are gone.
+  - The root still comes first. Every other Vanguard node needs its preceding connected node, the one its line comes
+    from (`requires` = `drawFrom`), at rank 3. When that node has fewer than 3 ranks, it needs all of them
+    (`requiresRank`, set in `VanguardTree.ts`; `VANGUARD_PREREQUISITE_RANK = 3`).
+    - Root (1/1) opens the two Masteries, Weapon Training, Lasting Fury and Lasting Defense.
+    - A Mastery at 3 opens its weapon branches and Retaliation; each next node needs the one before it at 3.
+    - Earthshatter Mastery 3/3 opens Titan's Leap and Cataclysm.
+    - Weapon Grandmaster follows its line from Martial Proficiency (3).
+  - `PassiveProgress.prerequisiteRank` / `prerequisiteMet` serve the rule and the window. The Drifter tree is
+    unchanged (rank 1).
+  - Points are unchanged: 10 at the class change, +1 per level, 50 at Lv.50.
+- **Window.**
+  - A node is drawn locked until its prerequisite rank is met.
+  - Requirement line: "Requires {node} Rank {rank}" / "(met)", red while unmet.
+  - The error reads "Requires {node} Rank {rank} first." (Thai: "ต้องมี {node} ระดับ {rank} ก่อน").
+- **Saves (decided: refund on load).**
+  - `sanitizePassiveProgress` refunds every ranked node whose prerequisite is below the rank it needs, then every node
+    after it in the chain. It repeats until nothing changes, because grid chains are not ordered by `step`.
+  - This includes points spent under the old level rules (e.g. Mastery 1/5 with branch nodes). The refunded points
+    are free to spend again. Nodes that meet the rule keep their ranks.
+  - Rank caps, unknown nodes, points from the level and overspending are repaired as before.
+  - The Drifter tree uses the same check at rank 1, so nothing changes for it.
+- **Not changed.** Effects, max ranks, connections, icons, layout and balance.
+- **Tests.** 777/777 (`tests/vanguard.test.ts`):
+  - data: no level requirements; each node's prerequisite and rank;
+  - progression at Lv.10 / 15 / 23 / 50, including a capstone on a Lv.23 character;
+  - the new reset test;
+  - loading: old-rule ranks refunded with their dependents, rule-meeting ranks kept, an out-of-order chain followed
+    to its end, overspend reset, Drifter orphan refunded;
+  - the new Save / Load test.
+  - tsc and the build pass.
+  - `docs/vanguard.md` (unresolved decision 1) records the decided rule.
+- **Verified in the dev server, audio muted.** A code-made Lv.15 Vanguard, in memory only:
+  - Only the root was available at first. After it, its five neighbours lit up.
+  - Greatsword Mastery at 2/5 kept Crescent Mastery locked ("ต้องมี Greatsword Mastery ระดับ 3", button disabled). At
+    3/5 the three Greatsword branches opened ("(ผ่าน)").
+  - Efficient Sweep (Lv.20 under the old rule) unlocked on the Lv.15 character.
+  - Enter on locked Heavy Cleave showed "ต้องมี Focused Cleave ระดับ 3 ก่อน" and spent nothing.
+  - Save / Load (in memory) brought back the same ranks and points.
+  - Reset refunded 10 points, kept the root and locked the branches again.
+  - No console errors.
+
+## Vanguard Skill EXP and Skill Levels 1-5 (2026-11-29)
+
+- **Data.** `src/skills/SkillExpTables.ts` holds one table per class.
+  - Vanguard: 16,000 / 49,000 / 95,000 / 175,000 (335,000 in all), max Skill Lv.5.
+  - The Drifter has no table, so its skills are unchanged.
+  - The existing Lv.1-5 scaling rows (damage, cooldown, buff value) are used as they were. SP costs are unchanged.
+- **State.** `SkillsState` gains `exp` (EXP toward each skill's next level) and `training` (the one training skill).
+  - Saved in the save file. `sanitizeSkills` keeps only valid values: learned skills with a table, EXP below the
+    next requirement, a trainable training skill.
+  - Older files load as they were.
+- **Rules.**
+  - `SkillProgression.addSkillExp`: levels up automatically and carries extra EXP over (several levels at once if
+    enough). At Lv.5 nothing more is kept.
+  - `SkillService` adds: `training`, `setTraining`, `progress`, `gainSkillExp`, `onLevelUp`, `onProgress`.
+  - Changing the training skill keeps every skill's level and EXP.
+- **Earning (`SkillTraining`, wired in `CombatSystem`).**
+  - `strike` records the weapon skill that took HP from a monster (`SkillParticipation`, per monster life). This
+    covers every target of an area skill, one by one; misses and counters do not count.
+  - `onKill` pays after the once-per-life kill claim, and after Character EXP / Gold / drops:
+    - the training skill gets 100 % of the monster's EXP reward (`monsterExpReward`, so every present and future
+      monster counts);
+    - an attack skill gets it if it damaged that monster (any finishing blow, basic attacks included);
+    - War Cry / Iron Will get it if their buff is running at the kill.
+  - Paid at Lv.50 too: Character EXP is capped there, Skill EXP is not.
+  - Never paid for casting alone or from quests.
+  - A record is taken at the death, so a death never pays twice.
+  - Records are pruned when the monster is gone, has respawned (another life) or went home healed. All records are
+    cleared when the player is defeated; a map change starts a new CombatSystem with none.
+- **Skill window (Vanguard).**
+  - Rows: "Lv.N", "MAX LEVEL" at Lv.5, and "Training" for the training skill, which also gets a purple outline.
+  - Detail panel: "Skill EXP x / y (p%)" with a progress bar, or "Skill Lv.5 · MAX LEVEL" with a full bar.
+  - TRAIN THIS SKILL sits next to ASSIGN HOTKEY and reads "Training" (disabled) for the current one.
+  - Notices: "{skill} reached Skill Lv.{level}!" and "Now training {skill}" (EN / TH).
+  - The Drifter's window layout is unchanged.
+- **Pace.** The character EXP from Lv.10 to Lv.40 is 335,130, so one skill trained from Lv.10 reaches Lv.5 at about
+  character Lv.40 (tested).
+- **Tests.** 790/790. New `tests/skillExp.test.ts` (13 tests):
+  - table and pace; level-ups with carry-over and the Lv.5 stop; scaling rows apply at once;
+  - training switch keeps progress; eligibility rules; participation (once per death, lives, pruning, defeat);
+  - AoE and basic-attack finishes; all 8 skills Lv.1 -> 5 on kills; Lv.50; Save / Load and bad data;
+  - window layout; both languages; wiring.
+  - tsc and the build pass.
+- **Verified in the dev server, audio muted.** A code-made Vanguard with all 8 skills at Lv.1, in memory only:
+  - **Training choice:** TRAIN THIS SKILL in the Skill window set Crescent Slash; the row was highlighted and the
+    notice shown.
+  - **Kill without the skill:** a mite killed by a basic attack alone gave no Skill EXP.
+  - **Single-target kill:** a Cleaving Strike kill gave 20 (the mite's EXP).
+  - **Level-up:** at 15,990 EXP, the next kill reached Lv.2 with 10 carried, and "Cleaving Strike
+    เลเวลสกิลเพิ่มเป็น Lv.2!" was shown. The window then showed 280 % / 2.75 s.
+  - **Buff training:** War Cry training paid 20 for a basic-attack kill while War Cry was running.
+  - **Auto Play:** paid Crescent Slash for its own kills (20 each).
+  - **AoE:** one Shield Shockwave killed 3 grouped mites and paid 60.
+  - **Lv.50:** a Shockwave kill of 2 mites paid 40 Skill EXP while Character EXP stayed unchanged.
+  - **MAX LEVEL:** shown for a Lv.5 skill.
+  - **Save / Load + map change:** levels, EXP and the training skill came back exactly.
+  - No console errors.
+  - A player death was not played through in the browser. The skill data lives on the character and a defeat only
+    clears combat records (tested).
+
+## Movement and pathfinding: no more getting stuck on map objects (2026-11-29)
+
+- **Root causes.** Found offline by walking the game's own movement, pathfinder and follower on the real maps,
+  thousands of random walks, with and without moving monsters.
+  1. `Pathfinder.clearLine` tested the footprint only at points 0.1 tile apart. Objects' thin ground-collision
+     pieces (posts and the like) between two samples were missed. A planned line ran through one, and the
+     character stopped flush against it.
+  2. The search started from the centre of the character's tile. When that centre was blocked (a post in the tile,
+     standing against a wall), no path was found at all, so the replan after (1) failed and the walk ended.
+     Clicks from such spots did nothing.
+  3. The combat approach re-plans every 350 ms, and each new walk reset the 400 ms stuck timer. Stuck detection
+     therefore never fired during a combat or Auto Play chase, and the same blocked route was retried forever.
+- **Fixes.**
+  - `clearLine` sweeps: every 0.1-tile step is tested as one box covering the footprint at both ends, so nothing
+    between samples is missed.
+  - The search starts from the real position: its own tile and the 8 around it, each reached by a swept line from
+    that point.
+  - Goal tiles whose centre is blocked use the nearest standable tile.
+  - `PlayerMovement`: diagonal steps go straight when everything they sweep over is free (checked in 0.005-tile
+    pieces), so the walk follows the planned line and never squeezes past a corner.
+  - Axis steps check the swept box, so a fast step can no longer jump over a thin post (pre-existing gap).
+  - Speed is unchanged: 3.6 tiles/s straight and diagonal (tested).
+  - `PathFollower`:
+    - **Stuck detection:** stuck means less than 0.25 tile of real ground progress in 400 ms, and it carries across
+      re-plans to the same goal (within 1.5 tiles).
+    - **When stuck:** the tile ahead is avoided for 3 s (`AvoidedTiles`, planning only) and the walk is re-planned
+      around it, so the same blocked route is never taken again.
+    - **Re-plan cap:** at most 8 re-plans in a row; the count resets only when the remaining route reaches a new
+      low by 1+ tile. Oscillation and endless loops are impossible, yet long walks through traffic are not
+      given up.
+    - **Clearance re-checks:** run from the start of the current leg (the same line as planned), so crossing a
+      tile no longer triggers needless re-plans.
+    - **Short endings:** a walk that ended short of its goal looks once more and continues only if that gets
+      closer.
+  - **Manual click (`nearest`):** when the destination cannot be reached, the walk ends on the reachable tile
+    nearest to it, and the search may cover the whole map (long ways round Dawnkeep's walls exceeded the 6000-node
+    budget). Combat approach, Navigate and Auto Play stay strict, so an unreachable target still fails and Auto Play
+    picks another (`onUnreachable`, unchanged).
+  - **Portals:** routes never cross a portal tile unless the walk is to that portal (`PlayerController.keepOff`,
+    set by GameScene). Before, an ordinary route could step onto a portal and warp the character to another map.
+- **Never bypassed.** Nothing moves the character except collision-checked steps (no teleport, no pushing out).
+  Monsters and NPCs still block by their tiles. The Combat Animation Lock still holds the walker.
+- **Not handled.** A character placed inside an object's collision (only possible by a debug teleport, or a map
+  edit placing an object over a saved position) cannot move. Freeing it would need bypassing collision, which is
+  not allowed.
+- **Offline results** (300 random walks per map, the real collision):
+  - Static: every walk arrives, or ends at the nearest tile when the goal is truly unreachable. 0 stalls,
+    0 oscillation.
+  - 12 moving monsters on the route: 279 / 295 / 294 of 300 reached (Dawnkeep / Ashen Crossroads / Ashen Forest1);
+    the original code reached 84 / 45 / 40 of 200. The rest are mostly monsters standing at the goal. 0 stalls.
+  - Search time: median 1-3 ms, worst ~55 ms (original ~48 ms).
+- **Tests.** 802/802. New `tests/pathing.test.ts` (12 tests): both root cases on the real Dawnkeep data, swept lines,
+  real-position start, nearest-tile endings, no corner squeezing, speed, stuck recovery, combat re-plan
+  stuck carry-over, moving monsters on all three maps, static walks on all three maps, portal keep-off with the
+  full-map search, wiring. One collision.test wiring line updated. tsc and the build pass.
+- **Verified in the dev server, audio muted.**
+  - **Dawnkeep:** 6 walks (gate, plaza stalls, church, castle, west quarter, back) all arrived, 24 tiles in about
+    6.4 s. The once-failing click outside the wall now stops inside it on the same map (no warp). A real click into
+    the ruined wall section walked into the ruin.
+  - **Ashen Crossroads:** 6 walks among 80 live monsters arrived. Auto Play kept killing (5 + 7 kills in 80 s) with
+    no stuck chases in the later windows.
+  - **Ashen Forest1:** 6 walks between farmstead, grove, clearing and cottage arrived.
+  - No console errors.
+
+## Character Creation update, class outfit previews, Vanguard unarmed combat, Male Bald coverage (2026-11-29)
+
+- **Character Creation.**
+  - Female Bald is no longer offered (`STARTER_HAIRSTYLE_IDS.female`); Male Bald stays.
+  - Female Bald master art stays registered and on disk (Drifter, basic, Vanguard), and a saved female Bald character
+    still loads unchanged (tested).
+  - Gender switch: `StarterCharacters.hairstyleForGender` always lands on a hairstyle the new gender offers. Hair
+    stays hair (the same place among hairstyles with hair), male Bald becomes Straight Bangs, and the colour is
+    kept.
+- **Class outfit previews (data-driven).**
+  - `TRIAL_OUTFIT_IDS` = every class's outfit from `CLASS_DEFINITIONS` (`CLASS_OUTFIT_IDS`: Drifter, Vanguard), then
+    Basic Wraps.
+  - The preview follows gender, hairstyle and colour, e.g. `char_female_bob_red_vanguard`.
+  - New characters still start as Drifters.
+  - **Permanent rule** (README "Class rules", memory, `tests/characterCreation.test.ts`): every newly implemented class
+    must include its outfit preview in Character Creation, with art for every starter look.
+- **Vanguard unarmed combat.**
+  - `tools/export-vanguard.mjs` exports the 4 approved unarmed clips for all 57 looks (26 male, 31 female, Bald
+    included, all 5 colours, rows SE SW NE NW, SHA-256 checked): 228 new sheets.
+  - Every existing sheet (1,044) was byte-identical to the latest approved revision, so nothing else changed.
+  - Approved timing: stance 1 frame; idle 6 × 150 ms looping; basic attack 8 × 100 ms with impactFrame 5; hit
+    reaction 6 × 100 ms with reactionFrame 2.
+  - `VanguardCombatAnimator` uses the unarmed set whenever neither Greatsword nor Sword & Shield is in hand, and
+    switches at once on equip / unequip.
+  - `attackClipFor(weapon, classId)`: an empty-handed Vanguard swings `unarmed_basic_attack`, timed and locked on its
+    own impact frame (hit at 400 ms, lock 800 ms). The Drifter keeps Unarmed Punch.
+  - The unarmed swing plays the existing punch SFX (`attack_unarmed`).
+- **Male Bald.**
+  - Vanguard: complete. Static, walk, both weapon sets, the 6 skill clips, both shared cast clips, and the unarmed
+    set: the same sheets as any hairstyle (tested).
+  - Drifter: static + walk were already in.
+- **Missing in the Sprite Forge** (reported, nothing made up):
+  1. Male Bald Drifter dagger combat set (combat_idle, dagger_thrust, self_heal, hit_reaction).
+     - Only SE / NE are registered for Bald + Drifter. The SW / NW mirrors and the combined 4-direction sheets /
+       metadata were never approved, so `export_game_combat.mjs` cannot export the set.
+     - The game therefore has no Male Bald Drifter combat set (no `unarmed_punch` either: the game's Drifter combat
+       sets need the dagger set).
+     - The approved Male Bald Drifter unarmed stance / idle / punch / hit sheets exist in the forge but cannot be used
+       until then.
+  2. Death animations: none are approved in the Sprite Forge for any character, Drifter or Vanguard. The game has no
+     death clip (unchanged).
+  3. Unarmed buff-aura offsets: the War Cry / Iron Will aura offsets are approved per weapon stance only. Unarmed, the
+     aura uses the Greatsword offsets as before.
+- **Tests.** 809/809. New `tests/characterCreation.test.ts` (7 tests). Updated: starterCharacters, creationSelectors,
+  vanguard, vanguardCast, unarmedPunch and sfx. tsc and the build pass.
+- **Verified in the dev server, audio muted.**
+  - **Creation:** outfits cycle Drifter → Vanguard → Basic Wraps. Female hairstyles cycle without Bald. Male Bald →
+    female Straight Bangs, Long Side Part (red) ↔ male Long Middle Part (red).
+  - **Loading:** all 228 unarmed sheets load at the right sizes. The game's loader built all 4 unarmed animations in
+    every facing for all 57 looks.
+  - **Male Bald Vanguard, no weapon:**
+    - unarmed attack → hit about 440 ms after the swing started → back to the unarmed combat idle;
+    - hit reaction when struck;
+    - equip / unequip switched between the Greatsword, Sword & Shield and unarmed idles and swings at once;
+    - Auto Play: 8 unarmed swings, 8 kills, lock ≤ 0.86 s, punch SFX cued on every swing.
+  - **Female Twin Buns Silver Vanguard, mobile touch mode (740 × 360):**
+    - the touch attack button walked to the locked mite, then `unarmed_basic_attack` → kill → unarmed idle;
+    - with the Greatsword equipped: `greatsword_basic_attack` and its idle; unequipped again: the unarmed swing;
+    - unarmed hit reaction when struck;
+    - no console errors; the settings key was removed afterwards.
+  - Real-device mobile was not tested.
+
+## Buff aura: shown 2 s after the cast, then faded out (2026-11-29)
+
+- **Timing (global).** `src/combat/vfx/BuffAuraTiming.ts`: `BUFF_AURA_TIMING = { showMs: 2000, fadeMs: 500 }`, used
+  by every persistent buff aura (War Cry, Iron Will, and any later one through `BuffAuraLayer`).
+  - `auraOpacity` is 1 while shown, then fades in a straight line to 0.
+  - `auraFinished` marks the removal.
+- **`BuffAuraLayer`.**
+  - `play(id)`: a successful cast or recast (`BuffService` "started") replays the aura from full opacity. One
+    still showing is replaced, never doubled.
+  - `update(delta)`: advances each aura's own game-time clock, sets the opacity, and destroys its sprites when the
+    fade ends.
+  - `sync(active)`: removes an aura at once when its buff ends or is cleared. It no longer starts auras, so buffs
+    still running from the map before show none.
+- **Unchanged.**
+  - The buff itself keeps its whole duration and effect.
+  - Assets, sizes, positions, colours, stance offsets, layers, cast clips and the cast frame.
+  - Offensive skill VFX and the healing VFX (not using this timing; tested).
+- **Buff icons.** The game has no buff icons or duration indicators yet, so there was nothing to keep visible.
+  Nothing was added.
+- **Tests.** 812/812. New `tests/buffAura.test.ts` (3 tests); updated aura wiring assertions in vanguard and
+  vanguardCast. tsc and the build pass.
+- **Verified in the dev server, audio muted.**
+  - War Cry, then Iron Will 1 s later: both auras together, each fading on its own clock.
+  - A clean run: full opacity for 2.0 s, removed at 2.5 s, 3 sprites.
+  - A recast while showing restarted it at full opacity, still 3 sprites.
+  - After the auras were gone, both buffs kept running (66 s / 111 s left, stats unchanged).
+  - Auto Play recast both buffs; each aura was removed 2.5 s later.
+  - No console errors.
+  - Screenshots taken while an aura shows pause the page, and the aura runs on game time like the buffs, so its
+    on-screen time then looks longer.
+
+## Ashen Forest 1 monster sounds, made with ElevenLabs (2026-11-30)
+
+Attack, Get Hit and Death sounds for all five Ashen Forest 1 monsters - **Mutant Deer, Undead Farmer, Mutated
+Soldier, Giant Land Jellyfish, Mutant Crocodile** (15 sounds) - generated through the ElevenLabs MCP server (Remote
+MCP, OAuth, user scope in Claude Code) and approved one monster at a time with their animations.
+
+- **Files:** WAV masters + every delivered layer, prompts and mix recipes in `art-source/audio/sfx/generated/`
+  (its README has the method, lengths, loudness and credits); the game loads `public/assets/audio/sfx/<id>.ogg`
+  (OGG Vorbis q6, 11-27 KB each) and falls back to `<id>.m4a` (AAC) where OGG Vorbis cannot be decoded
+  (`Sfx.ts` load, Safari before 18.4). `tools/import-sfx.mjs` encodes them from the masters (`GENERATED`, bitexact:
+  re-importing gives the same bytes); the 30 supplied MP3 files and their catalog entries are unchanged.
+- **Events:** hit - when the monster is damaged (its hit reaction); death - once, when it dies; attack - its hit lands
+  on the attack's approved **impact frame** (frame 6: 500 ms, the jellyfish and the crocodile 625 ms) with the growl / wind-up before
+  it (`MONSTER_ATTACK_SFX_ALIGN` 'peak', `monsterImpactDelayMs`, scheduled in `GameScene`). The first four
+  monsters keep their sounds starting with the attack animation ('onset'), unchanged.
+- **No duplicates:** one attack sound per swing; a swing whose monster died (or stopped swinging) before the sound is
+  due plays nothing; one death sound per death; the existing per-source repeat guard and voice limits apply (the
+  deaths: 2 voices, 150 ms).
+- **Loudness:** matched to the existing monster sounds as heard in game (momentary max after the game's playback
+  gain): existing -21.0 to -12.1 LUFS (median -16.2), new -17.4 to -14.1 (median about -15.7; the crocodile's attack
+  is the quietest so its short jaw snap is not limited flat).
+- **Tests:** `tests/sfx.test.ts` - the supplied-file test now covers the 30 supplied MP3s, a new test checks the
+  generated set (masters, OGG Vorbis, m4a, layers and recipes kept, whole-file playback, lengths: attack / hit
+  0.3-0.8 s, death 0.8-1.5 s), a new test checks the impact sync against the real Monster Forge timing, and the
+  monster-sound and scene-wiring assertions were updated. Typecheck, build and `npm test` (842 / 842) pass.
+- **Verified in the dev server** (Ashen Forest 1, game stepped at 60 fps, audio muted at runtime): all 45 sounds
+  decode, none failed; for each of the five monsters the attack sound's hit came 1-6 ms from the animation's impact
+  frame (500 / 500 / 500 / 633 / 633 ms), played whole (offset 0); a hit played the hit sound at once; a monster killed
+  mid-swing played its death sound once and no attack sound; every m4a fallback decodes. Browser storage left empty.
+- **Not verified:** listening in the game, real iOS / Android devices.
+
+## Ashen Forest 1 monsters: five Monster Forge monsters, all nine rebalanced, Elite tier (2026-11-30)
+
+The Mutant Deer, Mutant Crocodile, Undead Farmer, Mutated Soldier and Giant Land Jellyfish from Monster Forge are in
+the game, spawned in Ashen Forest 1, and all nine monsters carry the specified stats. Existing ids are kept (the Dark
+Avian stays `dark_avian`).
+
+- **Art:** `tools/import-monster-forge.mjs` reads each approved stage folder (from the monster's manifest, or the
+  Complete bundle's versions for the Deer, or the only version for the Crocodile) and writes
+  `public/assets/monsters/<id>/` + `src/monsters/art/<id>.generated.json`. Atlases are byte copies; the one-row
+  static is stacked into the usual 4-row layout with every pixel unchanged (checked). Checked on import: sheet size
+  = frames x canvas x 4 facings, binary alpha, no empty facing, the static's feet on its ground anchor (the Jellyfish
+  hovers 8 px above it). The metadata keeps frame duration, loop, `impactFrame` (6 for all five), `reactionFrame`,
+  the ground anchor (origin = anchor + (0.5, 1)), the hit VFX pivot per facing and the source / imported sha256.
+  `MonsterArt.forgeArt()` turns it into timing (frame rate = 1000 / ms), hit frame and red-flash frames (1..reactionFrame).
+- **Hit VFX:** drawn on the target as before; for the Monster Forge sets the approved pivot of the facing lands on the
+  target's hit anchor (`monsterVfxOrigin`, `AttackVfxRequest.origin`); the older four stay centred.
+- **Stats (all nine, `MonsterDefinition` / `MonsterExpRewards` / `MonsterGoldRewards`):** Level, HP, ATK, DEF, HIT,
+  FLEE, EXP, Gold, respawn and type exactly as the table (Mutant Wolf EXP 30, Dark Avian 50, Mutant Boar HP 120 /
+  DEF 4 / FLEE 70 / EXP 70, ...). Proposed (not specified, change freely): footprint, wandering, attack interval,
+  reach, chase speed and leash of the five new ones. Loot: the existing tables unchanged; the five new monsters drop
+  nothing (no table was given).
+- **Elite tier:** `tier: 'normal' | 'elite'` on every monster (data). The Giant Land Jellyfish is the first Elite:
+  one spawn point (never two), respawn 600 s after its death (`ELITE_RESPAWN_DELAY_MS`). The time runs on the wall
+  clock in `EliteRespawnBook` keyed by map + spawn point, so leaving and re-entering the map never brings it back
+  early (it starts "gone" for the time left). The monster info shows "[Elite] Giant Land Jellyfish" (world nameplate
+  and the touch target HUD). No other multipliers or abilities.
+- **Social Aggro (Mutant Crocodile, 3 tiles):** any attack on a crocodile (hit, miss or the killing blow, via
+  `takeDamage`) makes the living crocodiles within 3 tiles of it that are not fighting yet join against the player
+  (`MonsterSpawner.alertPack` -> `joinFight`); joiners alert nobody (no chain). Collision, movement and disengage are
+  the normal ones.
+- **Aggressive (Undead Farmer, 3 tiles):** a wandering farmer chases the player within 3 tiles and gives up (walks
+  home, back to roaming) once the player is farther than 3 tiles. If it cannot reach the player (stuck), it waits at
+  least 4 s and does not chase again while the player stays within 1.5 tiles of that spot. Attacked, it follows the
+  normal retaliation rules. Every other monster keeps its behaviour.
+- **Spawns (`MonsterSpawns.ashen_forest1`, 81):** Zone 1 (upper left) 20 Mutant Deer, Zone 2 (lower left) 20 Mutant
+  Crocodiles in packs of 3 (one of 2, 2-2.8 tiles apart so Social Aggro matters), Zone 3 (centre) the Jellyfish on
+  the clearing's plaza north of the road, Zone 4 (upper right) 20 Mutated Soldiers, Zone 5 (lower right) 20 Undead
+  Farmers. Every point is a free tile with room for the footprint, off roads / lanes and houses and vents, at least
+  8 tiles (straight and walking) from the arrival and the portal, reachable, 6+ tiles from the next monster (outside
+  the packs). The map layout is unchanged.
+- **Auto Play:** the five are hunted by default (also for older saves, once); its window lists the map's five.
+- **Sounds:** the Deer, Farmer, Soldier and Jellyfish sounds came from the Sound System session (entry above). The
+  Mutant Crocodile has none yet.
+- **Tests:** new `tests/forestMonsters.test.ts` (stats of all nine, tiers, behaviour data, loot, art / timing / VFX
+  pivots per monster, spawns, crocodile packs, the Elite respawn book and the behaviour wiring); old assertions
+  updated to the rebalance (`autoPlay`, `expCurve`, `interaction`, `ashenForest1`, `monsterArt`, `monsterDrops`,
+  `monsterSpawns`, `progression`, `questFlow`). Typecheck, build and `npm test` (841 / 841) pass.
+- **Verified in the dev server** (Lv.25 Vanguard, audio muted, game stepped at 60 fps): 81 spawned, none rejected;
+  labels incl. "[Elite] Giant Land Jellyfish"; a provoked crocodile pulled its pack mates within 3 tiles and no one
+  farther (A-B-C in a line 2.5 tiles apart: C stayed); a farmer ignored the player at 3.6 tiles, chased at 2.6,
+  attacked, gave up at 5 tiles and went back to roaming; killing the Jellyfish paid 250 EXP and 10 Gold and played
+  its hit VFX; re-entering the map kept it gone; its respawn time was 600 s after the death; Auto Play hunts all nine.
+- **Open points:** the Crocodile's Attack Hit VFX metadata still says `status: "review"`, it has no manifest / Complete
+  ZIP, and Monster Forge's CLAUDE.md lists Codex as its owner - imported as delivered, worth a final approval. The
+  Deer's VFX folder is `attack_hit_vfx_review_v1` (the version its Complete ZIP ships). Not verified: Skill EXP from
+  the new monsters in the browser (same code path as every monster, unit-tested), listening, mobile.
+
+## Potion Merchant in Dawnkeep, Yellow Potion (2026-11-30)
+
+A new shop NPC beside the Vanguard Master sells the three potions; the new Yellow Potion restores 200 HP.
+
+- **NPC:** `potion_merchant` "Potion Merchant", Dawnkeep tile (39, 43) between the market stalls (39, 41) and (39, 45),
+  as in the placement reference, facing SE. The supplied 64 x 64 picture is used unchanged
+  (`art-source/npcs/potion_merchant/PotionMerchant.png` -> `public/assets/npcs/potion_merchant/`), feet on row 56
+  (anchor 32, 57), head marker point (32, 7). Talking to it opens its shop at once (the existing `shopOfNpc` flow).
+- **Item:** `consumable_yellow_healing_potion` - EN "Yellow Potion", TH "ยาเหลืองฟื้นฟู"; stackable consumable,
+  `use.restoreHp` 200 (never above Max HP), sell price 1. Icon: the supplied 16 x 16
+  (`art-source/items/yellow_healing_potion_16x16.png`) doubled to 32 x 32 by nearest neighbour. It uses the existing
+  potion rules unchanged: Inventory USE, the Q potion slot (any HP potion goes there), the 300 ms double-use guard,
+  99 per stack, and Auto Play's HP Potion rule (it drinks whatever is on Q, 1 s apart).
+- **Shop (`SHOPS.potion_merchant`):** Red Healing Potion 1, Yellow Potion 2, SP Recovery Potion ("Blue", ยาฟ้าฟื้นฟู)
+  1 Gold; it buys items at their own sell price (`buysItems`). Sell prices: all three potions 1 Gold (the Red and
+  SP potions had none - 0, unsellable - and got 1 by the user's choice; any shop that buys items, the Vanguard Master's
+  too, pays that).
+- **Tests:** new `tests/potionMerchant.test.ts` (item, names, icon pixels, HP cap and use rules, Q slot + save/load,
+  NPC tile on open ground between the stalls, art unchanged, shop list and prices, buy / sell / not enough Gold /
+  not for sale, selling all three potions, save/load of Gold and bag); item and NPC lists updated in `items`,
+  `quest02`, `starterArmor`, `classChange`, `npc`, `monsterDrops` (sell prices), `potionSlots`; the Red / SP potion
+  definitions in `rolandFlow` / `spRecovery` now include their sell price. Typecheck, build and `npm test`
+  (849 / 849) pass.
+- **Verified in the dev server** (audio muted): the merchant stands between the two stalls; clicking it opened its
+  shop (Red 1, Yellow 2, Blue 1, Thai names and descriptions); bought 3 Yellow (10 -> 4 Gold, one stack of 3), sold 1
+  through the confirm dialog (4 -> 5 Gold, 2 left); USE restored 100 -> 300 HP and capped 450 -> 480 (Max HP); Q
+  drank one from the Q slot; Auto Play at 12 % HP drank the last one. No console errors; browser storage left empty.
+- **Not changed:** map objects, the other NPCs, the Red / SP potion effects, the Vanguard Master's listings.

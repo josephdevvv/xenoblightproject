@@ -111,7 +111,7 @@ test('class change: nothing changes below Level 10', () => {
 
 test('Vanguard Instructor: stands in Dawnkeep by the fountain on open ground, one picture used as supplied', () => {
   assert.deepEqual([npc.id, npc.mapId, npc.tile, npc.facing], ['vanguard_instructor', 'dawnkeep', { col: 47, row: 51 }, 'SE']);
-  assert.deepEqual(npcsOnMap('dawnkeep').map((n) => n.id), ['vanguard_instructor', 'vanguard_master']);
+  assert.deepEqual(npcsOnMap('dawnkeep').map((n) => n.id), ['vanguard_instructor', 'vanguard_master', 'potion_merchant']);
   // beside the fountain (3 x 3 from (46, 47)): in its middle column, two tiles in front of its near-left side
   const played = withSavedObjects(DAWNKEEP);
   const fountain = played.objects.find((o) => o.type === 'dk2_fountain')!;

@@ -76,6 +76,7 @@ test('Red Healing Potion: definition, untouched 16x16 icon, texts in both langua
     specialEffects: [],
     stackable: true,
     use: { restoreHp: 50 },
+    sellPrice: 1, // the Potion Merchant buys it back (2026-11-30)
   });
   const file = path.join(process.cwd(), 'public', icon.url);
   const img = readPng(file);

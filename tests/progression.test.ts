@@ -57,17 +57,18 @@ test('existing level-up rewards stay: 3 stat points per level gained (no new sta
   assert.equal(s.statPoints, 6);
 });
 
-test('monster EXP: Void Mite 20, Mutant Wolf 32 (separate from combat stats); reference pacing', () => {
+test('monster EXP: Void Mite 20, Mutant Wolf 30 (separate from combat stats); reference pacing', () => {
   assert.equal(monsterExpReward('voidmite'), 20);
-  assert.equal(monsterExpReward('mutant_wolf'), 32);
+  assert.equal(monsterExpReward('mutant_wolf'), 30);
   for (const id of Object.keys(MONSTER_DEFINITIONS)) assert.ok(id in MONSTER_EXP_REWARDS, `${id} has a reward`);
   for (const def of Object.values(MONSTER_DEFINITIONS)) assert.ok(!('exp' in def.combat), 'no EXP in combat stats');
   const monsterExp = 20 * monsterExpReward('voidmite') + 25 * monsterExpReward('mutant_wolf');
-  assert.equal(monsterExp, 1200);
-  assert.equal(monsterExp + TUTORIAL_QUEST_EXP_BUDGET.total, 2100);
-  // since Lv 8 -> 9 = 1,000 and Lv 9 -> 10 = 1,500 the quests and this reference hunt leave 1,700 EXP: Reach Level 10
+  // (the Mutant Wolf gives 30 since the 2026-11-30 rebalance: 1,200 -> 1,150)
+  assert.equal(monsterExp, 1150);
+  assert.equal(monsterExp + TUTORIAL_QUEST_EXP_BUDGET.total, 2050);
+  // since Lv 8 -> 9 = 1,000 and Lv 9 -> 10 = 1,500 the quests and this reference hunt leave 1,750 EXP: Reach Level 10
   // (Tutorial Quest 07) sends the player to hunt for them
-  assert.equal(totalExpBetween(1, 10) - (monsterExp + TUTORIAL_QUEST_EXP_BUDGET.total), 1700);
+  assert.equal(totalExpBetween(1, 10) - (monsterExp + TUTORIAL_QUEST_EXP_BUDGET.total), 1750);
 });
 
 test('kill rewards: once per monster life (a respawn pays again, a repeat never)', () => {

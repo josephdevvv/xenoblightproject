@@ -1,0 +1,107 @@
+{
+ "tool": "ElevenLabs MCP (https://api.elevenlabs.io/v1/mcp-creative), Flows, node type sfx",
+ "model": "eleven_text_to_sound_v3",
+ "flow_id": "YOvGXvyEvMpm8ynLXpOw",
+ "flow_name": "Xenoblight Monster SFX - Mutant Crocodile",
+ "layers": [
+  {
+   "key": "attack_growl",
+   "prompt": "Low crocodile growl, deep guttural reptilian rumble, close-mic, dry, no reverb",
+   "duration_seconds": 0.7,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  },
+  {
+   "key": "attack_snap",
+   "prompt": "Powerful crocodile jaws snapping shut, hard bony clack with a wet bite, close-mic, dry, no reverb",
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  },
+  {
+   "key": "hit",
+   "prompt": "Sharp aggressive reptilian hiss, short angry crocodile hiss, close-mic, dry, no reverb",
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  },
+  {
+   "key": "death",
+   "prompt": "Deep reptilian dying growl, low crocodile rumble slowly fading into silence, close-mic, dry, no reverb",
+   "duration_seconds": 1.3,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "variations": 4
+  }
+ ],
+ "runs": [
+  {
+   "layer": "attack_growl",
+   "started": "2026-11-29T17:59:54.961Z",
+   "generation_ids": [
+    "5iaEBt1JZTRPB9UUKRw1",
+    "TmWwx5VSD7svunPe9Z0n",
+    "DF4Xjxw6jnYtOitH4wlS",
+    "w59vmH187gXZogtQrqKj"
+   ],
+   "files": [
+    "layers/mutant_crocodile_attack_growl_v1.mp3",
+    "layers/mutant_crocodile_attack_growl_v2.mp3",
+    "layers/mutant_crocodile_attack_growl_v3.mp3",
+    "layers/mutant_crocodile_attack_growl_v4.mp3"
+   ]
+  },
+  {
+   "layer": "attack_snap",
+   "started": "2026-11-29T18:00:02.763Z",
+   "generation_ids": [
+    "TafvpQFKgueZicjt4vIx",
+    "lihoyOoNgBCuhBLY1bm9",
+    "obtpXsK2IWSiMLLfue1L",
+    "Ahtx3oQwk1q0YWygw0ky"
+   ],
+   "files": [
+    "layers/mutant_crocodile_attack_snap_v1.mp3",
+    "layers/mutant_crocodile_attack_snap_v2.mp3",
+    "layers/mutant_crocodile_attack_snap_v3.mp3",
+    "layers/mutant_crocodile_attack_snap_v4.mp3"
+   ]
+  },
+  {
+   "layer": "hit",
+   "started": "2026-11-29T18:00:10.470Z",
+   "generation_ids": [
+    "n42OoascJ410hpw0wGRA",
+    "s851xF2FoULW7fm5GJgw",
+    "MZDa7DBnqY0eBXsNQ25w",
+    "Luiusa6kwkMbOlfTcKBb"
+   ],
+   "files": [
+    "layers/mutant_crocodile_hit_v1.mp3",
+    "layers/mutant_crocodile_hit_v2.mp3",
+    "layers/mutant_crocodile_hit_v3.mp3",
+    "layers/mutant_crocodile_hit_v4.mp3"
+   ]
+  },
+  {
+   "layer": "death",
+   "started": "2026-11-29T18:00:18.447Z",
+   "generation_ids": [
+    "HXvChx225EJA6c2INQTR",
+    "Hja1bMCcCadiL6rk2Z7P",
+    "3SnmqaDErK1GWTWAGGKO",
+    "G2Eyz21C9weyAg4S7LUy"
+   ],
+   "files": [
+    "layers/mutant_crocodile_death_v1.mp3",
+    "layers/mutant_crocodile_death_v2.mp3",
+    "layers/mutant_crocodile_death_v3.mp3",
+    "layers/mutant_crocodile_death_v4.mp3"
+   ]
+  }
+ ],
+ "delivered_format": "MP3 128 kbit/s, 44.1 kHz stereo (as returned by the ElevenLabs Flow)"
+}

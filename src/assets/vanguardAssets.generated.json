@@ -1,9 +1,9 @@
 {
  "schema": "xenoblight/vanguard-assets@1",
- "exportedAt": "2026-11-29T01:30:03.440Z",
+ "exportedAt": "2026-11-29T16:10:59.006Z",
  "note": "GENERATED from the Sprite Forge approved registry (export_vanguard.mjs). Do not edit by hand; re-export instead.",
  "source": {
-  "manifestRecords": 4562,
+  "manifestRecords": 5474,
   "vfx": [
    "vfx_vanguard_cleaving_strike r1",
    "vfx_vanguard_crescent_slash_trail r1",
@@ -265,6 +265,68 @@
   "sword_shield_hit_reaction": {
    "file": "sword_shield_hit_reaction.png",
    "weapon": "sword_shield",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "frames": 6,
+   "frameMs": 100,
+   "loop": false,
+   "reactionFrame": 2
+  },
+  "unarmed_combat_stance": {
+   "file": "unarmed_combat_stance.png",
+   "weapon": "unarmed",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "frames": 1,
+   "frameMs": 100,
+   "loop": false
+  },
+  "unarmed_combat_idle": {
+   "file": "unarmed_combat_idle.png",
+   "weapon": "unarmed",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "frames": 6,
+   "frameMs": 150,
+   "loop": true
+  },
+  "unarmed_basic_attack": {
+   "file": "unarmed_basic_attack.png",
+   "weapon": "unarmed",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+   ],
+   "frames": 8,
+   "frameMs": 100,
+   "loop": false,
+   "impactFrame": 5
+  },
+  "unarmed_hit_reaction": {
+   "file": "unarmed_hit_reaction.png",
+   "weapon": "unarmed",
    "frameWidth": 64,
    "frameHeight": 64,
    "rows": [

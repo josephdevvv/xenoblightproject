@@ -1,3 +1,4 @@
+import { SKILL_DEFINITIONS, type SkillId } from '../skills/SkillDefinitions';
 import { itemDefinition } from './ItemCatalog';
 
 /** Why an item could not be used. */
@@ -32,20 +33,31 @@ export function useProblem(itemId: string, ctx: UseContext): UseProblem | null {
   return null;
 }
 
-/** Why a skill scroll could not be used. */
-export type ScrollProblem = 'notScroll' | 'dead' | 'blocked' | 'none' | 'alreadyLearned';
+/** Why a skill scroll or a skill tome could not be used. */
+export type ScrollProblem = 'notScroll' | 'dead' | 'blocked' | 'none' | 'wrongClass' | 'alreadyLearned';
+
+/** The skill an item teaches when used: a skill scroll's `teaches`, a skill tome's `tomeOf`. null = none. */
+export function skillTaughtBy(itemId: string): SkillId | null {
+  const def = itemDefinition(itemId);
+  if (def?.category === 'skill_scroll') return def.teaches ?? null;
+  if (def?.category === 'skill_tome') return def.tomeOf ?? null;
+  return null;
+}
 
 /**
- * Can a skill scroll be used now - pure. Checked BEFORE anything is taken out of the bag: a scroll is only ever
- * used up by teaching its skill, never for a skill the character already knows. null = it can.
+ * Can a skill scroll or a skill tome be used now - pure. Checked BEFORE anything is taken out of the bag: it is only
+ * ever used up by teaching its skill (at Lv.1), never for a skill the character already knows. A tome teaches its
+ * class's skill to a character of that class only (`classId`); the weapon in hand does not matter here - it is
+ * checked when the skill is cast. null = it can.
  */
-export function scrollProblem(itemId: string, ctx: { alive: boolean; blocked: boolean; quantity: number; learned: (skill: string) => boolean }): ScrollProblem | null {
-  const def = itemDefinition(itemId);
-  if (!def || def.category !== 'skill_scroll' || !def.teaches) return 'notScroll';
+export function scrollProblem(itemId: string, ctx: { alive: boolean; blocked: boolean; quantity: number; learned: (skill: string) => boolean; classId?: string }): ScrollProblem | null {
+  const skill = skillTaughtBy(itemId);
+  if (!skill) return 'notScroll';
   if (!ctx.alive) return 'dead';
   if (ctx.blocked) return 'blocked';
   if (ctx.quantity < 1) return 'none';
-  if (ctx.learned(def.teaches)) return 'alreadyLearned';
+  if (itemDefinition(itemId)?.category === 'skill_tome' && ctx.classId !== SKILL_DEFINITIONS[skill].classId) return 'wrongClass';
+  if (ctx.learned(skill)) return 'alreadyLearned';
   return null;
 }
 

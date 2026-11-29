@@ -117,9 +117,9 @@ test('drop probability: about 60% over many deaths, for every monster', () => {
   }
 });
 
-test('Gold rewards: Void Mite 1, Mutant Wolf 1, Corrupted Avian 2, Mutant Boar 2; EXP unchanged', () => {
+test('Gold rewards: Void Mite 1, Mutant Wolf 1, Corrupted Avian 2, Mutant Boar 2; EXP as rebalanced (2026-11-30)', () => {
   assert.deepEqual(LOOT.map((l) => monsterGoldReward(l.monster)), [1, 1, 2, 2]);
-  assert.deepEqual({ ...MONSTER_EXP_REWARDS }, { voidmite: 20, mutant_wolf: 32, dark_avian: 54, mutant_boar: 60 });
+  assert.deepEqual({ ...MONSTER_EXP_REWARDS }, { voidmite: 20, mutant_wolf: 30, dark_avian: 50, mutant_boar: 70, mutant_deer: 85, mutant_crocodile: 100, undead_farmer: 115, mutated_soldier: 130, giant_land_jellyfish: 250 });
 });
 
 test('loot in the bag: 99 per slot, more opens a new stack; a full bag takes nothing and loses nothing', () => {
@@ -170,10 +170,11 @@ test('kill wiring: the one kill credit (manual play and Auto Play) rolls once an
   assert.match(read('src/scenes/GameScene.ts'), /this\.combat\.onLootLost = \(\) => this\.uiScene\(\)\?\.notifications\?\.showText\(t\('notifications\.bagFull'\)\);/);
 });
 
-test('sell prices: loot has its price; every other item (tutorial rewards, potions, scrolls, tomes) defaults to 0', () => {
+test('sell prices: loot has its price, the three potions 1; every other item (tutorial rewards, scrolls, tomes) defaults to 0', () => {
+  const POTIONS = ['consumable_red_healing_potion', 'consumable_yellow_healing_potion', 'consumable_sp_recovery_potion'];
   for (const def of ITEM_CATALOG.values()) {
     const loot = LOOT.find((l) => l.item === def.id);
-    assert.equal(sellPriceOf(def), loot ? loot.price : 0, def.id);
+    assert.equal(sellPriceOf(def), loot ? loot.price : POTIONS.includes(def.id) ? 1 : 0, def.id);
   }
   assert.equal(sellPriceOf(undefined), 0);
   assert.equal(sellPriceOf({ sellPrice: -4 }), 0);
@@ -204,8 +205,9 @@ test('sale rules: the slot must hold the item and enough of it; a price; room fo
   assert.equal(error(tusk, 'loot_insect_leg', 1), 'wrongItem');
   assert.equal(error(bag.bag.indexOf(null), 'loot_boar_tusk', 1), 'emptySlot');
   for (const i of [-1, INVENTORY_SLOT_COUNT, 2.5]) assert.equal(error(i, 'loot_boar_tusk', 1), 'emptySlot', String(i));
-  // zero-price items: the tutorial dagger, a skill scroll, a potion
-  for (const id of ['weapon_rusty_dagger', 'scroll_heal', 'consumable_red_healing_potion']) assert.equal(error(slot(id), id, 1), 'noPrice', id);
+  // zero-price items: the tutorial dagger, a skill scroll (the potions sell for 1 since the Potion Merchant)
+  for (const id of ['weapon_rusty_dagger', 'scroll_heal']) assert.equal(error(slot(id), id, 1), 'noPrice', id);
+  assert.equal(error(slot('consumable_red_healing_potion'), 'consumable_red_healing_potion', 1), null, 'a potion has a price');
   assert.equal(error(tusk, 'loot_boar_tusk', 1, MAX_GOLD - 6), 'goldFull');
   assert.equal(error(tusk, 'loot_boar_tusk', 1, MAX_GOLD - 7), null);
   assert.equal(error(tusk, 'loot_boar_tusk', 1, 0, { ...SHOP, buysItems: false }), 'notBuying');

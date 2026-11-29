@@ -1,6 +1,7 @@
 import { t } from '../i18n';
 import { labels } from '../i18n/labels';
 import type { ItemInfo } from '../inventory/InventorySlots';
+import { SKILL_DEFINITIONS } from '../skills/SkillDefinitions';
 import type { DerivedBonusKey } from '../status/DerivedBonuses';
 import { DERIVED_DISPLAY, formatStatValue } from '../status/DerivedStats';
 import { itemDefinition, itemIconKey } from './ItemCatalog';
@@ -22,8 +23,8 @@ export function itemInfo(id: string): ItemInfo | null {
   if (def.use?.restoreHp) effects.push(t('itemInfo.restoreHp', { value: def.use.restoreHp }));
   if (def.use?.restoreSpPercent) effects.push(t('itemInfo.restoreSpPercent', { value: def.use.restoreSpPercent }));
   if (def.teaches) effects.push(t('itemInfo.teaches', { skill: labels.skillName(def.teaches) }));
-  // a tome only names its skill: learning from it comes later
-  if (def.tomeOf) effects.push(t('itemInfo.tomeOf', { skill: labels.skillName(def.tomeOf) }), t('itemInfo.tomeNotYet'));
+  // a tome: its skill, and whose class learns it (USE)
+  if (def.tomeOf) effects.push(t('itemInfo.tomeOf', { skill: labels.skillName(def.tomeOf) }), t('itemInfo.tomeLearn', { class: labels.className(SKILL_DEFINITIONS[def.tomeOf].classId) }));
   if (def.bonuses.physicalAtk !== 0) effects.push(t('itemInfo.physicalAtk', { value: signed(def.bonuses.physicalAtk) }));
   if (def.bonuses.magicAtk !== 0) effects.push(t('itemInfo.magicAtk', { value: signed(def.bonuses.magicAtk) }));
   for (const [key, value] of Object.entries(def.additionalStats) as [DerivedBonusKey, number][]) {

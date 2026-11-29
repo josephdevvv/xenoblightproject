@@ -1,0 +1,260 @@
+{
+  "id": "mutant_crocodile",
+  "name": "Mutant Crocodile",
+  "nameTh": null,
+  "rows": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+  ],
+  "source": {
+    "forge": "07_mutant_crocodile/monster_forge",
+    "stages": {
+      "idle": "static_v1",
+      "walk": "walk_v1",
+      "attack": "attack_v1",
+      "hit": "hit_reaction_v1",
+      "death": "death_v1",
+      "vfx": "attack_hit_vfx_v1"
+    },
+    "sha256": {
+      "idle": {
+        "file": "static_v1/mutant_crocodile_static_4dir_512x96.png",
+        "sha256": "170dfc5e4e55f3a3780068df2d18a194ae9c876b5682c54d3f4f870b402fb540",
+        "stackedFromOneRow": true,
+        "imported": "67ff1ef94f29ea9af4e557168182edd180ef87d143ecd4c1727b48b8655bea02"
+      },
+      "walk": {
+        "file": "walk_v1/mutant_crocodile_walk_4dir_768x384.png",
+        "sha256": "73698088e8c8b7a8cd022c303de43b3428960514d816e58706d05e47aafa7f90",
+        "imported": "73698088e8c8b7a8cd022c303de43b3428960514d816e58706d05e47aafa7f90"
+      },
+      "attack": {
+        "file": "attack_v1/mutant_crocodile_attack_4dir_1024x384.png",
+        "sha256": "f509623d56ca621463a63998c312f04bd088eaa5c679e3c3c12898a6d3676815",
+        "imported": "f509623d56ca621463a63998c312f04bd088eaa5c679e3c3c12898a6d3676815"
+      },
+      "hit": {
+        "file": "hit_reaction_v1/mutant_crocodile_hit_reaction_4dir_768x384.png",
+        "sha256": "74d9ae05db15249fa4d6b8bde1e11b21298d93d870f76676476c6565ebd2f409",
+        "imported": "74d9ae05db15249fa4d6b8bde1e11b21298d93d870f76676476c6565ebd2f409"
+      },
+      "death": {
+        "file": "death_v1/mutant_crocodile_death_4dir_1024x384.png",
+        "sha256": "d55789d5e8aee00a8c6d6e7dbf5d57360e3424369f6761acb3b70f4b74fdc88a",
+        "imported": "d55789d5e8aee00a8c6d6e7dbf5d57360e3424369f6761acb3b70f4b74fdc88a"
+      },
+      "vfx": {
+        "file": "attack_hit_vfx_v1/crushing_bite_vfx_4dir_120x144.png",
+        "sha256": "0499e7169bcf4aaf3494224d067743fca27f34afa4881c70b46d60170aa36bef",
+        "imported": "0499e7169bcf4aaf3494224d067743fca27f34afa4881c70b46d60170aa36bef"
+      }
+    }
+  },
+  "actions": {
+    "idle": {
+      "file": "idle.png",
+      "frameWidth": 128,
+      "frameHeight": 96,
+      "frames": 1,
+      "anchors": {
+        "SE": {
+          "x": 64,
+          "y": 76
+        },
+        "SW": {
+          "x": 64,
+          "y": 76
+        },
+        "NE": {
+          "x": 64,
+          "y": 76
+        },
+        "NW": {
+          "x": 64,
+          "y": 76
+        }
+      }
+    },
+    "walk": {
+      "file": "walk.png",
+      "frameWidth": 128,
+      "frameHeight": 96,
+      "frames": 6,
+      "anchors": {
+        "SE": {
+          "x": 64,
+          "y": 76
+        },
+        "SW": {
+          "x": 64,
+          "y": 76
+        },
+        "NE": {
+          "x": 64,
+          "y": 76
+        },
+        "NW": {
+          "x": 64,
+          "y": 76
+        }
+      },
+      "frameDurationMs": 150,
+      "loop": true
+    },
+    "attack": {
+      "file": "attack.png",
+      "frameWidth": 128,
+      "frameHeight": 96,
+      "frames": 8,
+      "anchors": {
+        "SE": {
+          "x": 64,
+          "y": 76
+        },
+        "SW": {
+          "x": 64,
+          "y": 76
+        },
+        "NE": {
+          "x": 64,
+          "y": 76
+        },
+        "NW": {
+          "x": 64,
+          "y": 76
+        }
+      },
+      "frameDurationMs": 125,
+      "loop": false,
+      "impactFrame": 6
+    },
+    "hit": {
+      "file": "hit.png",
+      "frameWidth": 128,
+      "frameHeight": 96,
+      "frames": 6,
+      "anchors": {
+        "SE": {
+          "x": 64,
+          "y": 76
+        },
+        "SW": {
+          "x": 64,
+          "y": 76
+        },
+        "NE": {
+          "x": 64,
+          "y": 76
+        },
+        "NW": {
+          "x": 64,
+          "y": 76
+        }
+      },
+      "frameDurationMs": 100,
+      "loop": false,
+      "reactionFrame": 2
+    },
+    "death": {
+      "file": "death.png",
+      "frameWidth": 128,
+      "frameHeight": 96,
+      "frames": 8,
+      "anchors": {
+        "SE": {
+          "x": 64,
+          "y": 76
+        },
+        "SW": {
+          "x": 64,
+          "y": 76
+        },
+        "NE": {
+          "x": 64,
+          "y": 76
+        },
+        "NW": {
+          "x": 64,
+          "y": 76
+        }
+      },
+      "frameDurationMs": 125,
+      "loop": false,
+      "holdFinalFrame": true
+    }
+  },
+  "vfx": {
+    "file": "vfx_attack.png",
+    "frameWidth": 40,
+    "frameHeight": 36,
+    "frames": 3,
+    "frameDurationMs": 125,
+    "placement": "target",
+    "pivots": {
+      "SE": {
+        "x": 16,
+        "y": 18
+      },
+      "SW": {
+        "x": 23,
+        "y": 18
+      },
+      "NE": {
+        "x": 16,
+        "y": 18
+      },
+      "NW": {
+        "x": 23,
+        "y": 18
+      }
+    },
+    "origins": {
+      "SE": {
+        "x": 16,
+        "y": 18
+      },
+      "SW": {
+        "x": 23,
+        "y": 18
+      },
+      "NE": {
+        "x": 16,
+        "y": 18
+      },
+      "NW": {
+        "x": 23,
+        "y": 18
+      }
+    },
+    "offsets": {
+      "SE": {
+        "x": 0,
+        "y": 0
+      },
+      "SW": {
+        "x": 0,
+        "y": 0
+      },
+      "NE": {
+        "x": 0,
+        "y": 0
+      },
+      "NW": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "attackFrames": [
+      5,
+      6,
+      7
+    ]
+  },
+  "qa": {
+    "notes": [
+      "vfx metadata status is \"review\""
+    ]
+  }
+}

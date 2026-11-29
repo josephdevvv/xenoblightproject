@@ -47,7 +47,7 @@ test('every male / female hairstyle and colour with combat art has the punch, ti
 test('wiring: each swing picks the clip from the weapon slot; the animation and the hit timing use that same clip', () => {
   const combat = read('src/combat/CombatSystem.ts');
   const swing = combat.slice(combat.indexOf('private playerAttack('), combat.indexOf('private resolvePendingHits('));
-  assert.match(swing, /const clip = attackClipFor\(equippedWeaponType\(this\.character\.inventory\)\);/, 'read at every swing: equip / unequip counts at once');
+  assert.match(swing, /const clip = attackClipFor\(equippedWeaponType\(this\.character\.inventory\), this\.character\.classId\);/, 'read at every swing: equip / unequip counts at once');
   assert.match(swing, /playerSwingMs\(this\.spriteId, attack, clip\)/);
   assert.match(swing, /actions\.play\('attack', [^;]*, speed, clip\);/);
   assert.match(swing, /playerImpactDelayMs\(this\.spriteId, attack, clip\) \/ speed/);

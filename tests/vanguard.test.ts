@@ -58,6 +58,16 @@ function fullMods(...groups: string[]): ModMap {
   return combineMods(...VANGUARD_TREE.nodes.filter((n) => groups.includes(n.group ?? '')).flatMap((n) => n.effects.flatMap((e) => (e.kind === 'mod' ? [{ [e.key]: e.amount * n.maxRank }] : []))));
 }
 
+/** Puts the ranks a node's prerequisite chain needs (root first), so the node itself can take its first rank. */
+function reach(c: ReturnType<typeof createVanguardTestCharacter>, nodeId: string): void {
+  const node = VANGUARD_TREE.nodes.find((n) => n.id === nodeId)!;
+  if (!node.requires) return;
+  reach(c, node.requires);
+  const need = node.requiresRank ?? 1;
+  const have = rankOf(c.passives!, node.requires);
+  if (have < need) put(c, node.requires, need - have);
+}
+
 /** Spends points on a node until `ranks` (asserting every step is allowed). */
 function put(c: ReturnType<typeof createVanguardTestCharacter>, nodeId: string, ranks = 1): void {
   for (let i = 0; i < ranks; i++) assert.equal(PassiveTreeService.upgrade(c, nodeId), null, `${nodeId} rank ${i + 1}`);
@@ -65,15 +75,16 @@ function put(c: ReturnType<typeof createVanguardTestCharacter>, nodeId: string, 
 
 // ----------------------------------------------------------------------------------------------- assets
 
-test('Vanguard assets: every approved hairstyle and colour, male and female - static, walk and 14 combat sheets on disk', () => {
+test('Vanguard assets: every approved hairstyle and colour, male and female - static, walk and 18 combat sheets on disk', () => {
   const expected = [
     ['male', 'bald', 'none'], ...MALE_HAIR.flatMap((h) => COLOURS.map((c) => ['male', h, c])),
     ['female', 'bald', 'none'], ...FEMALE_HAIR.flatMap((h) => COLOURS.map((c) => ['female', h, c])),
   ];
   assert.equal(VANGUARD_VARIANTS.length, 57, '26 male + 31 female looks');
   assert.deepEqual(VANGUARD_VARIANTS.map((v) => [v.gender, v.hairstyleId, v.hairColorId]), expected);
-  // (4106 + the shared cast records: 208 male (26 looks) + 248 female (31 looks); tests/vanguardCast.test.ts)
-  assert.equal(VANGUARD_ASSETS.source.manifestRecords, 4562);
+  // (4106 + the shared cast records: 208 male (26 looks) + 248 female (31 looks); tests/vanguardCast.test.ts) + the unarmed
+  // set: 57 looks x 4 clips x 4 directions
+  assert.equal(VANGUARD_ASSETS.source.manifestRecords, 4562 + 57 * 4 * 4);
   for (const v of VANGUARD_VARIANTS) {
     const id = getCharacterSpriteId({ gender: v.gender, hairstyleId: v.hairstyleId, hairColorId: v.hairColorId, outfitId: 'vanguard' });
     assert.equal(id, v.spriteId);
@@ -99,6 +110,7 @@ test('Vanguard clips: frame counts, frame times, loops and impact / reaction fra
     cleaving_strike: [8, 100, false, 5], crescent_slash: [8, 100, false, 5], earthshatter: [8, 110, false, 6], greatsword_hit_reaction: [6, 100, false, undefined, 2],
     sword_shield_combat_stance: [1, 100, false], sword_shield_combat_idle: [6, 150, true], sword_shield_basic_attack: [8, 100, false, 5],
     shield_bash: [8, 100, false, 5], sword_tempest: [8, 100, false, 5], shield_shockwave: [10, 100, false, 6], sword_shield_hit_reaction: [6, 100, false, undefined, 2],
+    unarmed_combat_stance: [1, 100, false], unarmed_combat_idle: [6, 150, true], unarmed_basic_attack: [8, 100, false, 5], unarmed_hit_reaction: [6, 100, false, undefined, 2],
   };
   assert.deepEqual([...VANGUARD_CLIP_IDS].sort(), Object.keys(expected).sort());
   for (const [id, [frames, ms, loop, impact, reaction]] of Object.entries(expected)) {
@@ -112,6 +124,8 @@ test('Vanguard clips: frame counts, frame times, loops and impact / reaction fra
   assert.deepEqual([vanguardImpactMs('shield_shockwave'), vanguardClipMs('shield_shockwave')], [500, 1000]);
   // basic attacks follow the weapon in hand and their own impact frame (5), for any Vanguard appearance - the Drifter's stay on frame 4
   assert.deepEqual([attackClipFor('greatsword'), attackClipFor('sword_shield'), attackClipFor('dagger'), attackClipFor(null)], ['greatsword_basic_attack', 'sword_shield_basic_attack', 'dagger_thrust', 'unarmed_punch']);
+  // empty hands: the class's own unarmed attack - the Vanguard's unarmed basic attack, the Drifter's Unarmed Punch
+  assert.deepEqual([attackClipFor(null, 'vanguard'), attackClipFor(null, 'drifter'), attackClipFor('greatsword', 'vanguard')], ['unarmed_basic_attack', 'unarmed_punch', 'greatsword_basic_attack']);
   for (const sprite of ['char_male_bald_none_vanguard', 'char_female_ponytail_red_vanguard']) {
     for (const clip of ['greatsword_basic_attack', 'sword_shield_basic_attack'] as const) {
       assert.equal(playerImpactDelayMs(sprite, PLAYER_ATTACKS.basic, clip), 400);
@@ -234,7 +248,7 @@ test('a Vanguard test character: Lv.10 with 10 passive points; +1 per level; 50 
 
 // ----------------------------------------------------------------------------------------------- passive tree
 
-test('Vanguard passive tree: 64 nodes with the design\'s names, ranks, level requirements and one icon each', () => {
+test('Vanguard passive tree: 64 nodes with the design\'s names, ranks and one icon each; no level requirements', () => {
   const nodes = VANGUARD_TREE.nodes;
   assert.equal(nodes.length, 64);
   assert.equal(new Set(nodes.map((n) => n.id)).size, 64);
@@ -253,24 +267,23 @@ test('Vanguard passive tree: 64 nodes with the design\'s names, ranks, level req
   }
   setLanguage('th');
   assert.deepEqual(findMissingTranslations(), { th: [], en: [] });
-  // [max rank, level] per node, as in the design tables (pages 2, 4-7)
-  const table: Record<string, [number, number][]> = {
-    base: [[1, 10], [5, 10], [5, 10]],
-    cleaving_strike: [[5, 10], [5, 15], [5, 20], [5, 25], [5, 35], [4, 45], [1, 50]],
-    crescent_slash: [[5, 10], [5, 15], [5, 20], [5, 25], [5, 35], [4, 45], [1, 50]],
-    earthshatter: [[5, 10], [5, 15], [5, 20], [5, 25], [5, 35], [3, 45], [1, 50], [1, 50]],
-    shield_bash: [[5, 10], [5, 15], [5, 20], [5, 25], [5, 35], [4, 45], [1, 50]],
-    sword_tempest: [[5, 10], [5, 15], [5, 20], [5, 25], [5, 35], [4, 45], [1, 50]],
-    shield_shockwave: [[5, 10], [5, 15], [5, 20], [5, 25], [5, 35], [4, 45], [1, 50]],
-    retaliation: [[5, 10], [5, 15], [5, 20], [5, 25], [5, 35], [4, 45], [1, 50]],
-    martial_mastery: [[5, 10], [5, 15], [5, 20], [5, 25], [5, 35], [4, 45], [1, 50]],
-    war_cry: [[5, 15], [5, 30]],
-    iron_will: [[5, 15], [5, 30]],
+  // max rank per node, as in the design tables (pages 2, 4-7)
+  const table: Record<string, number[]> = {
+    base: [1, 5, 5],
+    cleaving_strike: [5, 5, 5, 5, 5, 4, 1],
+    crescent_slash: [5, 5, 5, 5, 5, 4, 1],
+    earthshatter: [5, 5, 5, 5, 5, 3, 1, 1],
+    shield_bash: [5, 5, 5, 5, 5, 4, 1],
+    sword_tempest: [5, 5, 5, 5, 5, 4, 1],
+    shield_shockwave: [5, 5, 5, 5, 5, 4, 1],
+    retaliation: [5, 5, 5, 5, 5, 4, 1],
+    martial_mastery: [5, 5, 5, 5, 5, 4, 1],
+    war_cry: [5, 5],
+    iron_will: [5, 5],
   };
-  for (const [group, rows] of Object.entries(table)) {
-    const got = nodes.filter((n) => n.group === group).map((n) => [n.maxRank, n.levelRequired]);
-    assert.deepEqual(got, rows, group);
-  }
+  for (const [group, rows] of Object.entries(table)) assert.deepEqual(nodes.filter((n) => n.group === group).map((n) => n.maxRank), rows, group);
+  // no node - capstones included - asks for a character level
+  for (const n of nodes) assert.ok(!('levelRequired' in n), `${n.id} has no level requirement`);
   // 30 points fill each skill / basic / counter branch, 10 each buff, 5 each mastery, 1 the root
   const total = (g: string): number => nodes.filter((n) => n.group === g).reduce((s, n) => s + n.maxRank, 0);
   for (const g of ['cleaving_strike', 'crescent_slash', 'earthshatter', 'shield_bash', 'sword_tempest', 'shield_shockwave', 'retaliation', 'martial_mastery']) assert.equal(total(g), 30, g);
@@ -281,12 +294,52 @@ test('Vanguard passive tree: 64 nodes with the design\'s names, ranks, level req
   for (const g of ['shield_bash', 'sword_tempest', 'shield_shockwave', 'retaliation']) assert.deepEqual(weaponOf(g), ['sword_shield'], g);
   for (const g of ['martial_mastery', 'war_cry', 'iron_will']) assert.deepEqual(weaponOf(g), [undefined], g);
   assert.deepEqual(nodes.filter((n) => n.group === 'base').map((n) => n.weapon), [undefined, 'greatsword', 'sword_shield']);
-  // prerequisites: only what the design states - the root first, the weapon sides from their Mastery, the rest from the root
+  // prerequisites: the root first; every other node needs its preceding connected node (its line) at rank 3, or at
+  // every rank when that node has fewer than 3
   assert.equal(VANGUARD_TREE.centerId, 'vanguard');
+  const byId = new Map(nodes.map((n) => [n.id, n]));
   for (const n of nodes) {
-    const expected = n.id === 'vanguard' ? null : n.weapon === 'greatsword' && n.group !== 'base' ? 'greatsword_mastery' : n.weapon === 'sword_shield' && n.group !== 'base' ? 'sword_shield_mastery' : 'vanguard';
-    assert.equal(n.requires, expected, `${n.id} requires`);
+    if (n.id === 'vanguard') {
+      assert.deepEqual([n.requires, n.requiresRank], [null, undefined], 'the root has no prerequisite');
+      continue;
+    }
+    assert.equal(n.requires, n.drawFrom, `${n.id}: its prerequisite is the node its line comes from`);
+    assert.equal(n.requiresRank, Math.min(3, byId.get(n.requires!)!.maxRank), `${n.id} requires rank`);
   }
+  const rule = (id: string): [string | null, number | undefined] => [byId.get(id)!.requires, byId.get(id)!.requiresRank];
+  const expected: Record<string, [string, number]> = {
+    greatsword_mastery: ['vanguard', 1],
+    sword_shield_mastery: ['vanguard', 1],
+    focused_cleave: ['greatsword_mastery', 3],
+    heavy_cleave: ['focused_cleave', 3],
+    executioner: ['brutal_strike', 3],
+    crescent_mastery: ['greatsword_mastery', 3],
+    grand_crescent: ['sweeping_force', 3],
+    crushing_impact: ['greatsword_mastery', 3],
+    titans_leap: ['earthshatter_mastery', 3],
+    cataclysm: ['earthshatter_mastery', 3],
+    shield_impact: ['sword_shield_mastery', 3],
+    juggernaut: ['shield_expert', 3],
+    tempest_training: ['sword_shield_mastery', 3],
+    grand_tempest: ['rapid_sweep', 3],
+    shockwave_training: ['sword_shield_mastery', 3],
+    grand_shockwave: ['crushing_force', 3],
+    retaliation: ['sword_shield_mastery', 3],
+    fortified_shield: ['retaliation', 3],
+    unbreakable_guardian: ['vengeance', 3],
+    weapon_training: ['vanguard', 1],
+    martial_proficiency: ['weapon_training', 3],
+    battle_rhythm: ['martial_proficiency', 3],
+    martial_precision: ['martial_proficiency', 3],
+    relentless_assault: ['battle_rhythm', 3],
+    martial_expert: ['martial_precision', 3],
+    weapon_grandmaster: ['martial_proficiency', 3],
+    lasting_fury: ['vanguard', 1],
+    enhanced_fury: ['lasting_fury', 3],
+    lasting_defense: ['vanguard', 1],
+    enhanced_defense: ['lasting_defense', 3],
+  };
+  for (const [id, want] of Object.entries(expected)) assert.deepEqual(rule(id), want, id);
 });
 
 test('Vanguard passive effects: the full branches add up to the design\'s totals', () => {
@@ -315,16 +368,15 @@ test('Vanguard passive effects: the full branches add up to the design\'s totals
   assert.deepEqual([buffDurationMs(VANGUARD_SKILL_DEFINITIONS.war_cry as never, buffs), buffEffectPercent(VANGUARD_SKILL_DEFINITIONS.war_cry as never, 5, buffs), buffEffectPercent(VANGUARD_SKILL_DEFINITIONS.iron_will as never, 5, buffs)], [180_000, 37.5, 45]);
 });
 
-test('Vanguard passive allocation: every node can be reached; root, Mastery, level and points are enforced; stats follow at once', () => {
+test('Vanguard passive allocation: any branch at any level; rank 3 of the node before; root and points enforced; stats follow at once', () => {
   withoutStorage(() => {
     const undo = installVanguardFixtures();
     try {
-      // every one of the 64 nodes takes its full ranks on a Lv.50 character once its side is open
+      // every one of the 64 nodes takes its full ranks once its chain holds the ranks it needs (Lv.50: 50 points)
       for (const node of VANGUARD_TREE.nodes) {
         const c = createVanguardTestCharacter({ level: 50, weapon: node.weapon === 'sword_shield' ? 'sword_shield' : 'greatsword' });
-        if (node.id !== 'vanguard') put(c, 'vanguard');
-        if (node.requires && node.requires !== 'vanguard') put(c, node.requires);
-        put(c, node.id, node.id === node.requires ? 0 : node.maxRank - rankOf(c.passives!, node.id));
+        reach(c, node.id);
+        put(c, node.id, node.maxRank - rankOf(c.passives!, node.id));
         assert.equal(rankOf(c.passives!, node.id), node.maxRank, node.id);
         assert.equal(PassiveTreeService.upgrade(c, node.id), 'maxRank');
       }
@@ -334,24 +386,30 @@ test('Vanguard passive allocation: every node can be reached; root, Mastery, lev
       for (const id of ['greatsword_mastery', 'weapon_training', 'focused_cleave', 'lasting_fury']) assert.equal(PassiveTreeService.upgrade(c, id), 'requires', id);
       put(c, 'vanguard');
       assert.equal(CharacterStatusService.derived(c).maxHp, Math.floor(before.maxHp * 1.01), 'Vanguard: Max HP +1 %, at once');
-      // the Greatsword side needs its Mastery; Martial Mastery and the buffs open from the root
-      assert.equal(PassiveTreeService.upgrade(c, 'focused_cleave'), 'requires');
+      // the Greatsword side: its Mastery needs the root (1/1); the branch needs the Mastery at 3, not 1 or 2
       assert.equal(PassiveTreeService.upgrade(c, 'shield_impact'), 'requires');
+      put(c, 'greatsword_mastery', 2);
+      assert.equal(PassiveTreeService.upgrade(c, 'focused_cleave'), 'requires', 'Mastery 2/5 is not enough');
+      put(c, 'greatsword_mastery');
+      assert.ok(close(CharacterStatusService.derived(c).meleeAtk, 30 * 1.03), 'Greatsword Mastery: Melee ATK +3 % with the Greatsword');
+      put(c, 'focused_cleave', 2);
+      assert.equal(PassiveTreeService.upgrade(c, 'heavy_cleave'), 'requires', 'Focused Cleave 2/5 is not enough');
+      put(c, 'focused_cleave');
+      // no level gate: a node the design placed at Lv.15 opens on a Lv.10 character
+      put(c, 'heavy_cleave');
+      // the buffs open from the root at any level
+      put(c, 'lasting_fury');
+      assert.equal(PassiveTreeService.upgrade(c, 'enhanced_fury'), 'requires', 'Lasting Fury 1/5 is not enough');
       put(c, 'weapon_training');
-      assert.equal(PassiveTreeService.upgrade(c, 'lasting_fury'), 'level', 'Lv.15 node on a Lv.10 character');
-      put(c, 'greatsword_mastery', 5);
-      assert.ok(close(CharacterStatusService.derived(c).meleeAtk, 30 * 1.05), 'Greatsword Mastery: Melee ATK +5 % with the Greatsword');
-      put(c, 'focused_cleave', 3);
-      assert.equal(PassiveTreeService.upgrade(c, 'heavy_cleave'), 'level');
-      assert.equal(PassiveTreeService.upgrade(c, 'focused_cleave'), 'noPoints', '10 points spent: 1 + 1 + 5 + 3');
+      assert.equal(PassiveTreeService.upgrade(c, 'focused_cleave'), 'noPoints', '10 points spent: 1 + 3 + 3 + 1 + 1 + 1');
       assert.deepEqual([availablePoints(c.passives!), spentPoints(c.passives!)], [0, 10]);
-      assert.equal(mod(characterMods(c), skillModKey('cleaving_strike', 'damagePercent')), 3, 'skill modifiers follow at once');
-      // a level gained: one more point, and the Lv.15 node opens at Lv.15
+      assert.equal(mod(characterMods(c), skillModKey('cleaving_strike', 'damagePercent')), 3 + 2, 'skill modifiers follow at once');
+      // levels give points (1 each), nothing else
       CharacterStatusService.gainExp(c, totalExpBetween(10, 15));
       assert.deepEqual([c.status.level, availablePoints(c.passives!)], [15, 5]);
-      put(c, 'heavy_cleave');
-      put(c, 'lasting_fury');
-      assert.equal(checkUpgrade(c.passives!, 'enhanced_fury', 'vanguard', c.status.level), 'level');
+      put(c, 'lasting_fury', 2);
+      assert.equal(checkUpgrade(c.passives!, 'enhanced_fury', 'vanguard'), null, 'Lasting Fury 3/5 opens Enhanced Fury');
+      put(c, 'enhanced_fury');
 
       // weapon nodes act only with their weapon; the ranks stay through every switch
       const ranks = JSON.stringify(c.passives);
@@ -369,18 +427,34 @@ test('Vanguard passive allocation: every node can be reached; root, Mastery, lev
       assert.deepEqual(characterMods(c), withGs.mods, 'the Greatsword back: the same effects again');
 
       // rules are data: the pure check agrees, an unknown node is refused, another tree's node is not this tree's
-      assert.equal(upgradeNode(c.passives!, 'no_such_node', c.status.level).ok, false);
+      assert.equal(upgradeNode(c.passives!, 'no_such_node').ok, false);
       assert.equal(checkUpgrade(c.passives!, 'drifters_resolve', 'drifter'), 'inactiveTree');
+
+      // a capstone (the design's Lv.50 node) on a Lv.23 character: 1 + 3 + 6 x 3 = 22 points open it, the 23rd buys it
+      const early = createVanguardTestCharacter({ level: 23, weapon: 'greatsword' });
+      reach(early, 'executioner');
+      assert.equal(spentPoints(early.passives!), 22);
+      put(early, 'executioner');
+      assert.equal(availablePoints(early.passives!), 0);
+      // Earthshatter Mastery has 3 ranks: both final nodes need all 3
+      const quake = createVanguardTestCharacter({ level: 50, weapon: 'greatsword' });
+      reach(quake, 'earthshatter_mastery');
+      put(quake, 'earthshatter_mastery', 2);
+      assert.equal(PassiveTreeService.upgrade(quake, 'titans_leap'), 'requires');
+      assert.equal(PassiveTreeService.upgrade(quake, 'cataclysm'), 'requires');
+      put(quake, 'earthshatter_mastery');
+      put(quake, 'titans_leap');
+      put(quake, 'cataclysm');
 
       // Battle Rhythm: flat ASPD - 12 + 5 = 17 with the Greatsword, 15 + 5 = 20 with the Sword & Shield
       const fast = createVanguardTestCharacter({ level: 50, weapon: 'greatsword' });
-      put(fast, 'vanguard');
+      reach(fast, 'battle_rhythm');
       put(fast, 'battle_rhythm', 5);
       assert.equal(CharacterStatusService.derived(fast).aspd, 17);
       holdTestWeapon(fast, 'sword_shield');
       assert.equal(CharacterStatusService.derived(fast).aspd, 20);
-      // Fortified Shield: DEF / MDEF +5 % with the Sword & Shield only
-      put(fast, 'sword_shield_mastery');
+      // Fortified Shield: DEF / MDEF +5 % with the Sword & Shield only (its Mastery 3/5 adds no DEF)
+      reach(fast, 'fortified_shield');
       put(fast, 'fortified_shield', 5);
       assert.ok(close(CharacterStatusService.derived(fast).def, 15 * 1.05) && close(CharacterStatusService.derived(fast).mdef, 6 * 1.05));
       holdTestWeapon(fast, 'greatsword');
@@ -391,24 +465,70 @@ test('Vanguard passive allocation: every node can be reached; root, Mastery, lev
   });
 });
 
-test('Vanguard passive data is repaired safely: unknown / overspent / under-level ranks never survive a load', () => {
+test('Vanguard passive reset: every optional point back, the root kept, the chain must be built again', () => {
+  withoutStorage(() => {
+    const c = createVanguardTestCharacter({ level: 30 });
+    reach(c, 'grand_crescent');
+    put(c, 'grand_crescent');
+    reach(c, 'enhanced_defense');
+    const spent = spentPoints(c.passives!);
+    assert.equal(PassiveTreeService.resetOptional(c), spent - 1, 'all but the root refunded');
+    assert.deepEqual(c.passives!.trees.vanguard!.ranks, { vanguard: 1 });
+    assert.equal(availablePoints(c.passives!), 29);
+    for (const id of ['focused_cleave', 'crescent_mastery', 'enhanced_defense', 'martial_proficiency']) assert.equal(PassiveTreeService.upgrade(c, id), 'requires', id);
+    reach(c, 'heavy_cleave');
+    put(c, 'heavy_cleave');
+  });
+});
+
+test('Vanguard passive data: loading refunds ranks whose prerequisite is not met (old rules included), unknown nodes and overspending', () => {
   const level = 20;
   const base = createVanguardTestCharacter({ level }).passives!;
   const tampered: PassiveProgress = JSON.parse(JSON.stringify(base));
   tampered.trees.vanguard = { earned: 999, ranks: { vanguard: 1, greatsword_mastery: 9, executioner: 1, focused_cleave: 5, no_such: 3 } };
   const { progress, repaired } = sanitizePassiveProgress(tampered, level);
   assert.equal(progress.trees.vanguard!.earned, 20, 'points are what the level gives, never what the file says');
-  assert.deepEqual(progress.trees.vanguard!.ranks, { vanguard: 1, greatsword_mastery: 5, focused_cleave: 5 }, 'rank cap, Lv.50 node refunded, unknown node dropped');
-  assert.ok(repaired.some((r) => r.includes('executioner')) && repaired.some((r) => r.includes('earned')));
-  // a branch node without its Mastery is refunded
-  const orphan: PassiveProgress = JSON.parse(JSON.stringify(base));
-  orphan.trees.vanguard = { earned: 20, ranks: { vanguard: 1, shield_impact: 2 } };
-  assert.deepEqual(sanitizePassiveProgress(orphan, level).progress.trees.vanguard!.ranks, { vanguard: 1 });
-  // a clean one is unchanged; a Drifter never gets a Vanguard tree
+  assert.deepEqual(progress.trees.vanguard!.ranks, { vanguard: 1, greatsword_mastery: 5, focused_cleave: 5 }, 'rank cap, Executioner without its chain refunded, unknown node dropped');
+  assert.ok(repaired.some((r) => r.includes('executioner (prerequisite)')) && repaired.some((r) => r.includes('earned')));
+  // points spent under the old rules (Mastery 1, a branch node skipped) are refunded, with everything after them;
+  // nodes that meet today's rule stay
+  const old: PassiveProgress = JSON.parse(JSON.stringify(base));
+  old.trees.vanguard = { earned: 20, ranks: { vanguard: 1, sword_shield_mastery: 1, shield_impact: 2, efficient_bash: 1, greatsword_mastery: 3, focused_cleave: 3, heavy_cleave: 2, crescent_mastery: 1, efficient_sweep: 4 } };
+  const fixed = sanitizePassiveProgress(old, level);
+  assert.deepEqual(fixed.progress.trees.vanguard!.ranks, { vanguard: 1, sword_shield_mastery: 1, greatsword_mastery: 3, focused_cleave: 3, heavy_cleave: 2, crescent_mastery: 1 });
+  for (const id of ['shield_impact', 'efficient_bash', 'efficient_sweep']) assert.ok(fixed.repaired.includes(`vanguard.${id} (prerequisite)`), id);
+  assert.equal(availablePoints(fixed.progress), 20 - 11, 'the refunded points are free to spend again');
+  assert.equal(checkUpgrade(fixed.progress, 'shield_impact'), 'requires', 'the Mastery at 3 first');
+  // a chain listed out of order is still followed to its end
+  const tail: PassiveProgress = JSON.parse(JSON.stringify(base));
+  tail.trees.vanguard = { earned: 20, ranks: { vanguard: 1, armor_breaker: 1, efficient_strike: 3, heavy_cleave: 3, focused_cleave: 3 } };
+  assert.deepEqual(sanitizePassiveProgress(tail, level).progress.trees.vanguard!.ranks, { vanguard: 1 }, 'no Mastery: the whole branch is refunded');
+  // more spent than earned is still reset (the root kept)
+  const over: PassiveProgress = JSON.parse(JSON.stringify(base));
+  over.trees.vanguard = { earned: 20, ranks: { vanguard: 1, greatsword_mastery: 5, focused_cleave: 5, heavy_cleave: 5, efficient_strike: 5, armor_breaker: 5 } };
+  assert.deepEqual(sanitizePassiveProgress(over, level).progress.trees.vanguard!.ranks, { vanguard: 1 });
+  // a clean one is unchanged; a Drifter never gets a Vanguard tree; the Drifter tree still refunds an orphan rank
   assert.deepEqual(sanitizePassiveProgress(JSON.parse(JSON.stringify(base)), level).progress, base);
   assert.deepEqual(Object.keys(sanitizePassiveProgress(null, 5).progress.trees), ['drifter']);
+  const drifter = sanitizePassiveProgress({ activeTree: 'drifter', rewardedLevel: 5, trees: { drifter: { earned: 5, ranks: { drifters_resolve: 1, precision: 1 } } } }, 5).progress;
+  assert.deepEqual(drifter.trees.drifter!.ranks, { drifters_resolve: 1 }, 'Drifter: Precision without Combat Training is refunded, as before');
   assert.deepEqual(passiveDerivedBonus(base, { weapon: 'greatsword' }), { flat: {}, maxHpPercent: 0 });
   assert.deepEqual(passiveMods(base, { weapon: 'greatsword' }), {});
+});
+
+test('Vanguard passives survive Save / Load exactly, and the rule still applies after loading', () => {
+  withoutStorage(() => {
+    const c = createVanguardTestCharacter({ level: 25 });
+    reach(c, 'armor_breaker');
+    put(c, 'armor_breaker', 2);
+    reach(c, 'enhanced_fury');
+    const loaded = saveAndLoad(c);
+    assert.deepEqual(loaded.passives, c.passives);
+    assert.equal(availablePoints(loaded.passives!), availablePoints(c.passives!));
+    assert.equal(PassiveTreeService.upgrade(loaded, 'execution_mastery'), 'requires', 'Armor Breaker 2/5');
+    put(loaded, 'armor_breaker');
+    put(loaded, 'execution_mastery');
+  });
 });
 
 test('Passive Tree window layout: 64 nodes on a 19 x 7 grid, none overlapping, the root on the panel\'s middle; sides as in the concept', () => {
@@ -489,7 +609,7 @@ test('Vanguard skills: the exact Lv.1-5 tables, SP, weapons and areas of the des
     const grown = skillArea(def, { [skillModKey(def.id, 'aoeUpgrade')]: 1 });
     assert.deepEqual([grown.across, grown.deep], row.grown ?? row.area, `${def.id} with its final node`);
     assert.ok(skillWeaponOk(def, def.weapon) && !skillWeaponOk(def, null) && !skillWeaponOk(def, def.weapon === 'greatsword' ? 'sword_shield' : 'greatsword') && !skillWeaponOk(def, 'dagger'));
-    assert.equal(SKILL_DEFINITIONS[def.id].scrollItemId, undefined, 'no scroll teaches it');
+    assert.equal(SKILL_DEFINITIONS[def.id].scrollItemId, `tome_${def.id}`, 'its skill tome teaches it');
     assert.ok(VANGUARD_CLIPS[def.clip].impactFrame, 'its clip has an approved impact frame');
   }
   // buffs: 15 SP, 120 s, 30 s cooldown; either weapon (or none)
@@ -784,7 +904,9 @@ test('the test fixtures are isolated: nothing in the game imports them, their we
   // no scroll, no weapon item, no debug command came with it; the game never uses the fixture (the real class
   // change is classes/ClassChange, offered by the Vanguard Instructor - tests/classChange.test.ts)
   for (const file of ['src/scenes/GameScene.ts', 'src/scenes/GameUIScene.ts', 'src/scenes/CharacterCreationScene.ts', 'src/main.ts', 'src/classes/ClassChange.ts']) assert.doesNotMatch(read(file), /VanguardFixture|createVanguardTestCharacter/, file);
-  assert.doesNotMatch(read('src/data/StarterCharacters.ts'), /vanguard/i);
+  // the creation screen may preview the Vanguard outfit (TRIAL_OUTFIT_IDS), but a new character is always a Drifter
+  assert.doesNotMatch(read('src/data/StarterCharacters.ts'), /VanguardFixture|createVanguardTestCharacter/);
+  assert.match(read('src/data/StarterCharacters.ts'), /export const STARTER_CLASS_ID = 'drifter';\s*export const STARTER_OUTFIT_ID = 'drifter';/);
 });
 
 test('wiring: skills swing through the animation lock on the combat clock; buffs, counters and auras are where the rules say', () => {
@@ -825,12 +947,13 @@ test('wiring: skills swing through the animation lock on the combat clock; buffs
   assert.match(scene, /loadVanguardCombatAssets\(this, spriteId, PLAYER_ART_OWNER\)\.then\(\(set\) => \(this\.vanguardSet = set\)\)/);
   assert.match(scene, /this\.playerCombat = this\.combatSet \? new PlayerCombatAnimator\(view, this\.combatSet\) : vanguardAnimator;/);
   assert.match(scene, /this\.combat\.canStandAt = \(p\) => this\.map\.isAreaFree\(/);
-  assert.match(scene, /const syncAuras = \(\): void => this\.auras\.sync\(BuffService\.active\(this\.character\)\.map\(\(b\) => b\.id\)\);/);
+  assert.match(scene, /if \(change\.started\) this\.auras\.play\(change\.started\);\s*this\.auras\.sync\(BuffService\.active\(this\.character\)\.map\(\(b\) => b\.id\)\);/);
   assert.match(scene, /return this\.combat\.castWeaponSkill\(def, SkillService\.level\(this\.character, id\), aim, \(\) => this\.activateSkill\(id\)\);/, 'manual and Auto Combat share it');
   assert.match(scene, /if \(def\.kind === 'weapon' && !skillWeaponOk\(def, heldWeaponType\(this\.character\)\)\) \{\s*notify\('notifications\.wrongWeapon'/);
   assert.match(scene, /if \(!this\.skillReady\(id\) \|\| !this\.combat\.spendSp\(skillSpCost\(def, mods\)\)\) return false;/);
   const layer = read('src/combat/vfx/BuffAuraLayer.ts');
-  assert.match(layer, /if \(on && !this\.running\.has\(id\)\) this\.start\(id\);\s*else if \(!on && this\.running\.has\(id\)\) this\.stop\(id\);/, 'never doubled, removed when the buff ends');
+  assert.match(layer, /play\(id: string\): void \{\s*if \(!isAuraId\(id\)\) return;\s*this\.stop\(id\);\s*this\.start\(id\);/, 'never doubled: a recast replaces the one showing');
+  assert.match(layer, /for \(const id of \[\.\.\.this\.running\.keys\(\)\]\) if \(!active\.includes\(id\)\) this\.stop\(id\);/, 'removed when the buff ends');
   assert.match(layer, /\.setDepth\(body\.depth \+ r\.parts\[i\]!\.layer \* 0\.1\)/, 'behind / ground under the character, front over it');
   const vfx = read('src/combat/vfx/VanguardVfxLayer.ts');
   assert.match(vfx, /const scale = Math\.abs\(body\.scaleX\) \* part\.scale;/, 'only the effect is scaled, at the character\'s own scale');

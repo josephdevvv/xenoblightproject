@@ -23,6 +23,7 @@ import {
 import {
   allTrialAppearances,
   DEFAULT_STARTER_CHOICE,
+  hairstyleForGender,
   NO_HAIR_COLOR_ID,
   STARTER_GENDERS,
   STARTER_HAIR_COLOR_ID,
@@ -269,13 +270,14 @@ export class CharacterCreationScene extends Phaser.Scene {
   // Behaviour
   // -------------------------------------------------------------------------------------------
 
-  /** Left / right on Gender. The hairstyle keeps its slot (Bald stays Bald, hair stays hair) and the colour stays. */
+  /**
+   * Left / right on Gender: always a hairstyle the new gender offers (hairstyleForGender - hair stays hair; Bald stays
+   * Bald where offered, else the first hairstyle with hair), the colour stays.
+   */
   private cycleGender(delta: number): void {
     const gender: Gender = STARTER_GENDERS[cycleIndex(STARTER_GENDERS.indexOf(this.appearance.gender), delta, STARTER_GENDERS.length)]!;
     if (gender === this.appearance.gender) return;
-    const slot = Math.max(0, STARTER_HAIRSTYLE_IDS[this.appearance.gender].indexOf(this.appearance.hairstyleId));
-    const styles = STARTER_HAIRSTYLE_IDS[gender];
-    this.choose(gender, styles[Math.min(slot, styles.length - 1)]!);
+    this.choose(gender, hairstyleForGender(this.appearance.hairstyleId, this.appearance.gender, gender));
   }
 
   /** Left / right on Hairstyle: the next starter hairstyle of this gender, in the colour picked last. */

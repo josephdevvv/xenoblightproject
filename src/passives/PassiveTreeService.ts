@@ -16,7 +16,7 @@ export const PassiveTreeService = {
   /** Spends one point on `nodeId`. Returns the reason when it is not allowed. */
   upgrade(character: CharacterData, nodeId: string): PassiveUpgradeError | null {
     if (!character.passives) return 'unknownNode';
-    const result = upgradeNode(character.passives, nodeId, character.status.level);
+    const result = upgradeNode(character.passives, nodeId);
     if (!result.ok) return result.error;
     commit(character, result.progress);
     return null;

@@ -42,7 +42,7 @@ test('shared cast clips: one per weapon set, timing and cast frame from the appr
     assert.ok(isVanguardCastClip(c.id));
   }
   // the existing clips are untouched: the cast clips are a separate set
-  assert.equal(VANGUARD_CLIP_IDS.length, 14);
+  assert.equal(VANGUARD_CLIP_IDS.length, 18, '14 weapon-set clips + the 4 unarmed ones');
   for (const id of VANGUARD_CAST_CLIP_IDS) assert.ok(!(VANGUARD_CLIP_IDS as readonly string[]).includes(id) && !(id in VANGUARD_CLIPS));
 });
 
@@ -143,7 +143,8 @@ test('coverage: every creatable male and female look has both cast sheets; the s
   }
   // the manifest count: the earlier 4106 records + (that gender's looks) x 4 directions for each clip and approved gender
   const castRecords = VANGUARD_CAST_CLIP_IDS.reduce((n, id) => n + (VANGUARD_CASTS[id]?.genders ?? []).reduce((k, g) => k + LOOKS[g] * 4, 0), 0);
-  assert.equal(VANGUARD_ASSETS.source.manifestRecords, 4106 + castRecords);
+  // (+ the unarmed set: every look x 4 clips x 4 directions)
+  assert.equal(VANGUARD_ASSETS.source.manifestRecords, 4106 + castRecords + (LOOKS.male + LOOKS.female) * 4 * 4);
 });
 
 test('wiring: a buff is cast with the weapon\'s shared clip - after the swing in progress, under the animation lock, effect and aura on the cast frame', () => {
@@ -166,10 +167,9 @@ test('wiring: a buff is cast with the weapon\'s shared clip - after the swing in
   assert.match(combat, /this\.processQueuedBuff\(\);\s*this\.processQueuedCast\(\);/);
   // death drops a cast in progress (its lock, its pending effect) with the swing
   assert.match(combat, /this\.pendingFx = \[\];\s*this\.queuedCast = null;\s*this\.queuedBuff = null;/);
-  // the aura follows the buff (BuffService change -> BuffAuraLayer.sync), so it appears on the cast frame too
+  // the aura follows the buff's start (BuffService change -> BuffAuraLayer.play), so it appears on the cast frame too
   const scene = read('src/scenes/GameScene.ts');
-  assert.match(scene, /const syncAuras = \(\): void => this\.auras\.sync\(BuffService\.active\(this\.character\)\.map\(\(b\) => b\.id\)\);/);
-  assert.match(scene, /BuffService\.onChange\(\(c\) => \{\s*if \(c === this\.character\) syncAuras\(\);/);
+  assert.match(scene, /if \(change\.started\) this\.auras\.play\(change\.started\);\s*this\.auras\.sync\(BuffService\.active\(this\.character\)\.map\(\(b\) => b\.id\)\);/);
   // manual play and Auto Combat cast buffs through the same call
   assert.equal(scene.split('this.combat.castBuff(').length - 1, 1);
   assert.match(scene, /if \(def\.kind === 'buff'\) return this\.skillReady\(id\) && this\.canPerform\('cast'\) && this\.combat\.castBuff\(def, SkillService\.level\(this\.character, id\), \(\) => this\.activateSkill\(id\)\) \? null : 'blocked';/);
@@ -189,7 +189,7 @@ test('export: the cast section is generated from the forge metadata; nothing els
   assert.match(tool, /const a = asset\(gender, hairstyle, hairColor, cast\.forgeAnimation, d\);/, 'the latest registered revision, SHA-256 checked');
   assert.doesNotMatch(tool, /writeFileSync\(path\.join\(root/, 'the Sprite Forge is only read');
   const generated = VANGUARD_ASSETS as unknown as { animations: Record<string, unknown>; casts: Record<string, unknown>; missingCasts: unknown[] };
-  assert.deepEqual(Object.keys(generated.animations).sort(), [...VANGUARD_CLIP_IDS].sort(), 'the 14 combat animations as before');
+  assert.deepEqual(Object.keys(generated.animations).sort(), [...VANGUARD_CLIP_IDS].sort(), 'the combat animations (weapon sets and unarmed)');
   assert.deepEqual(Object.keys(generated.casts), ['greatsword_cast', 'sword_shield_cast']);
   assert.ok(Array.isArray(generated.missingCasts));
 });

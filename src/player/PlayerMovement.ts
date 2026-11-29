@@ -14,6 +14,12 @@ export interface MovementConfig {
 
 /** Longest step simulated in one go, to avoid tunnelling through a tile on a frame hitch. */
 const MAX_STEP_SECONDS = 1 / 30;
+/**
+ * A diagonal step is checked in pieces this long (tiles): the box around each piece is at most half of it wider than
+ * what the footprint really sweeps over, so the step is refused only by what really is (all but) on its way - a line the
+ * pathfinder accepted (it checks more broadly) is walked as planned.
+ */
+export const SWEEP_PIECE = 0.005;
 
 /**
  * Pure movement + collision in tile (ground) space. No rendering, no input, no Phaser.
@@ -44,6 +50,14 @@ export class PlayerMovement {
       remaining -= dt;
       const dx = direction.x * this.config.speed * speedScale * dt;
       const dy = direction.y * this.config.speed * speedScale * dt;
+      // a diagonal step goes straight when everything it sweeps over is free - it stays on the line a path was planned
+      // along, and it never squeezes past a corner; otherwise each axis on its own (sliding along walls, as before)
+      if (dx !== 0 && dy !== 0 && this.canSweep(dx, dy)) {
+        this.position.x += dx;
+        this.position.y += dy;
+        moved = true;
+        continue;
+      }
       if (dx !== 0) moved = this.advance('x', dx) || moved;
       if (dy !== 0) moved = this.advance('y', dy) || moved;
     }
@@ -56,7 +70,8 @@ export class PlayerMovement {
     for (let i = 0; i < 5; i++) {
       const nx = axis === 'x' ? this.position.x + step : this.position.x;
       const ny = axis === 'y' ? this.position.y + step : this.position.y;
-      if (this.canOccupy(nx, ny)) {
+      // the whole stretch it passes, not only where it lands: a thin post is never stepped over
+      if (this.canSweepTo(nx, ny)) {
         this.position.x = nx;
         this.position.y = ny;
         return true;
@@ -66,8 +81,25 @@ export class PlayerMovement {
     return false;
   }
 
-  private canOccupy(x: number, y: number): boolean {
+  /** Everything a diagonal step sweeps over is free (checked in SWEEP_PIECE pieces: never past a corner). */
+  private canSweep(dx: number, dy: number): boolean {
+    const { x, y } = this.position;
+    const pieces = Math.max(1, Math.ceil(Math.hypot(dx, dy) / SWEEP_PIECE));
+    for (let i = 1; i <= pieces; i++) {
+      const ax = x + (dx * (i - 1)) / pieces;
+      const ay = y + (dy * (i - 1)) / pieces;
+      if (!this.boxFree(ax, ay, x + (dx * i) / pieces, y + (dy * i) / pieces)) return false;
+    }
+    return true;
+  }
+
+  /** A straight (one-axis) move from here: the box covering the footprint before and after is exactly what it sweeps. */
+  private canSweepTo(nx: number, ny: number): boolean {
+    return this.boxFree(this.position.x, this.position.y, nx, ny);
+  }
+
+  private boxFree(ax: number, ay: number, bx: number, by: number): boolean {
     const r = this.config.radius;
-    return this.collision.isAreaFree({ minX: x - r, minY: y - r, maxX: x + r, maxY: y + r });
+    return this.collision.isAreaFree({ minX: Math.min(ax, bx) - r, minY: Math.min(ay, by) - r, maxX: Math.max(ax, bx) + r, maxY: Math.max(ay, by) + r });
   }
 }

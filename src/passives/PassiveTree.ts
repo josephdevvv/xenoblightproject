@@ -56,15 +56,15 @@ export interface PassiveNodeDefinition {
   branch: PassiveBranch;
   /** 0 = center, 1..3 = outward along the branch. */
   step: number;
-  /** Node that needs at least rank 1 first (null = the center). */
+  /** Node that must be ranked first (null = the center); how far: `requiresRank`. */
   requires: string | null;
+  /** Rank `requires` needs before this node opens (absent = 1). The Vanguard: 3, or all ranks of a smaller node. */
+  requiresRank?: number;
   /** Effect of each rank (summed per rank). */
   effects: readonly PassiveEffect[];
-  /** Character level needed to put a point in (absent = none). */
-  levelRequired?: number;
   /** Grid cell in the window (branch 'grid' and the centre of a grid tree). */
   grid?: { col: number; row: number };
-  /** The node its connecting line comes from - layout only, NOT a rule (absent: `requires`). */
+  /** The node its connecting line comes from (absent: `requires`). In the Vanguard tree it is also the prerequisite. */
   drawFrom?: string | null;
   /** The group / branch it belongs to ("cleaving_strike", "martial_mastery" ...). */
   group?: string;

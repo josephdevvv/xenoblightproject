@@ -6,12 +6,12 @@ import { AssetManager } from '../assets/AssetManager';
 import { TextureKeys } from '../assets/TextureKeys';
 import { playSceneBgm } from '../audio/Bgm';
 import { playSfx } from '../audio/Sfx';
-import { HEAL_SFX, monsterSfx } from '../audio/SfxRules';
+import { HEAL_SFX, monsterAttackAlign, monsterImpactDelayMs, monsterSfx, sfxCue } from '../audio/SfxRules';
 import { CharacterView } from '../characters/CharacterView';
 import { createCharacterData, createDefaultAppearance, type CharacterData } from '../data/CharacterData';
 import { CharacterStore } from '../data/CharacterStore';
 import { PlayerController } from '../player/PlayerController';
-import { MONSTER_DEFINITIONS, type MonsterId } from '../monsters/MonsterDefinition';
+import { MONSTER_DEFINITIONS, monsterInfoName, type MonsterId } from '../monsters/MonsterDefinition';
 import { MonsterSpawner } from '../monsters/MonsterSpawner';
 import { MONSTER_SPAWNS } from '../monsters/MonsterSpawns';
 import { CharacterStatusService } from '../status/CharacterStatusService';
@@ -45,14 +45,14 @@ import { isQuest06AtRoland, TUTORIAL_QUEST_06 } from '../quests/TutorialQuest06'
 import { isQuest07AtRoland, isQuest07ToSonny, TUTORIAL_QUEST_07 } from '../quests/TutorialQuest07';
 import { HotbarService } from '../hotbar/HotbarService';
 import { itemCount } from '../inventory/InventoryState';
-import { hpRestored, scrollProblem, spRestored, useProblem, type ScrollProblem, type UseProblem } from '../items/ConsumableUse';
+import { hpRestored, scrollProblem, skillTaughtBy, spRestored, useProblem, type ScrollProblem, type UseProblem } from '../items/ConsumableUse';
 import { itemDefinition } from '../items/ItemCatalog';
 import { SkillService } from '../skills/SkillService';
 import { isSkillId, SKILL_DEFINITIONS, skillHealAmount, type SkillId } from '../skills/SkillDefinitions';
 import { passiveSkillModifiers } from '../passives/PassiveProgress';
 import { labels } from '../i18n/labels';
 import type { ActionDirection, Direction } from '../core/Direction';
-import { monsterSheetKey } from '../monsters/art/MonsterArt';
+import { MONSTER_ART, monsterSheetKey } from '../monsters/art/MonsterArt';
 import { InventoryService } from '../inventory/InventoryService';
 import { MONSTER_CURSOR, MonsterCursor } from '../ui/world/MonsterCursor';
 import { NPC_CURSOR, NpcCursor } from '../ui/world/NpcCursor';
@@ -424,7 +424,7 @@ export class GameScene extends Phaser.Scene {
     this.skillVfx.update();
     this.healVfx.update(delta);
     this.vanguardVfx.update();
-    this.auras.update();
+    this.auras.update(delta);
     // target-select mode ends by itself when the player can no longer use it (window, conversation, death)
     // (...or the control scheme became Keyboard Only: the locked monster is the target there)
     if (this.skillTargeting && (!alive || !this.canPerform('attack') || this.uiScene()?.worldBlocked || this.targetLockOn())) this.cancelSkillTargeting();
@@ -566,17 +566,31 @@ export class GameScene extends Phaser.Scene {
       .filter((p) => this.textures.exists(p.art.key))
       .map((p) => new PortalEntity(this, this.map, p));
     this.portal = this.portals[0] ?? null;
+    // routes never cross a portal (stepping on one warps) unless the walk is to that portal
+    this.player.keepOff(portalsOnMap(this.mapId).map((p) => p.tile));
     const npcTiles = this.npcs.map(({ definition: { tile } }) => ({ minX: tile.col, minY: tile.row, maxX: tile.col + 1, maxY: tile.row + 1 }));
 
     this.monsters.spawn((MONSTER_SPAWNS[this.mapId] ?? []).filter((p) => this.monstersWithArt.has(p.monster)), {
       avoid: { world: spawnWorld, minDistancePx: MONSTER_MIN_SPAWN_DISTANCE_PX },
       reserved: [this.player.getFootprint(), ...npcTiles],
+      mapId: this.mapId,
     });
     // (the monsters exist now: their attack / hit / death sounds)
     this.monsters.getMonsters().forEach((m, i) => {
       m.onSound = (sound) => {
         const id = monsterSfx(m.definition.id, sound);
-        if (id && this.ready) playSfx(id, { distance: heardFrom(m.position), source: `monster${i}` });
+        if (!id || !this.ready) return;
+        const play = (offsetMs?: number): boolean => this.ready && playSfx(id, { offsetMs, distance: heardFrom(m.position), source: `monster${i}` });
+        if (sound !== 'attack' || monsterAttackAlign(m.definition.id) === 'onset') {
+          play();
+          return;
+        }
+        // the hit of the sound on the attack's impact frame, its lead-in before it; a swing that never reaches its
+        // impact (the monster died) makes no sound
+        const art = MONSTER_ART[m.definition.art];
+        const cue = sfxCue(id, 'peak', monsterImpactDelayMs(art.impactFrame, art.timing.attack.frameRate));
+        if (cue.delayMs <= 0) play(cue.offsetMs);
+        else this.time.delayedCall(cue.delayMs, () => m.isAlive() && m.animator.isAttacking() && play(cue.offsetMs));
       };
     });
 
@@ -636,10 +650,12 @@ export class GameScene extends Phaser.Scene {
       facing: () => (vanguardAnimator && (vanguardAnimator.getActing() || vanguardAnimator.isInStance()) ? vanguardAnimator.getFacing() : CAST_FACING[this.player.getFacing()]),
       visible: () => this.death.life.isAlive(),
     });
-    const syncAuras = (): void => this.auras.sync(BuffService.active(this.character).map((b) => b.id));
-    syncAuras(); // buffs still running from the map before
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, BuffService.onChange((c) => {
-      if (c === this.character) syncAuras();
+    // an aura shows around its buff's cast only (BuffAuraTiming): a successful cast / recast plays it, an ended buff
+    // removes it; buffs still running from the map before show none (their cast is over)
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, BuffService.onChange((c, change) => {
+      if (c !== this.character) return;
+      if (change.started) this.auras.play(change.started);
+      this.auras.sync(BuffService.active(this.character).map((b) => b.id));
     }));
     // (a conversation never cuts an attack swing: the request waits for its last frame)
     this.npcInteraction = new NpcInteraction<NpcEntity>(this.player, (npc) => this.talkTo(npc), () => !this.combat.isSwinging());
@@ -767,7 +783,8 @@ export class GameScene extends Phaser.Scene {
     }
     const tile = this.map.worldToTile(world.x, world.y);
     if (!this.map.isInside(Math.floor(tile.x), Math.floor(tile.y))) return;
-    const moving = this.combat.moveTo(tile);
+    // a manual destination: when it cannot be reached, the walk ends on the reachable tile nearest to it
+    const moving = this.combat.moveTo(tile, { nearest: true });
     // destination ripple only on walkable ground the player is really heading to
     const r = PLAYER_MOVEMENT.radius;
     const standable = this.map.isAreaFree({ minX: tile.x - r, minY: tile.y - r, maxX: tile.x + r, maxY: tile.y + r });
@@ -850,7 +867,7 @@ export class GameScene extends Phaser.Scene {
   /** The selected monster for the target HUD (name and HP), or null. */
   touchTarget(): TargetInfo | null {
     const m = this.touchSelection;
-    return m && m.isAlive() ? { name: m.definition.displayName, hp: m.getHp(), maxHp: m.definition.combat.maxHp } : null;
+    return m && m.isAlive() ? { name: monsterInfoName(m.definition), hp: m.getHp(), maxHp: m.definition.combat.maxHp } : null;
   }
 
   /** What the action button / Space does now - talk (an NPC to talk to is in range) or attack. Updated every frame. */
@@ -1488,7 +1505,8 @@ export class GameScene extends Phaser.Scene {
    */
   useItem(itemId: string, bagIndex = -1): UseProblem | ScrollProblem | null {
     if (!this.ready) return 'notUsable';
-    if (itemDefinition(itemId)?.category === 'skill_scroll') return this.useScroll(itemId, bagIndex);
+    const category = itemDefinition(itemId)?.category;
+    if (category === 'skill_scroll' || category === 'skill_tome') return this.useScroll(itemId, bagIndex);
     const { character } = this;
     const hp = this.combat.getPlayerHp();
     const maxHp = this.combat.getPlayerMaxHp();
@@ -1521,8 +1539,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
-   * A skill scroll: checked first (alive, no conversation, one in the bag, skill not known yet), then ONE is taken
-   * out of the bag and its skill is learned for good. A known skill uses nothing up.
+   * A skill scroll or a skill tome: checked first (alive, no conversation, one in the bag, a tome's class, skill not
+   * known yet), then ONE is taken out of the bag and its skill is learned for good at Lv.1. A refusal uses nothing up.
    */
   private useScroll(itemId: string, bagIndex: number): ScrollProblem | null {
     const { character } = this;
@@ -1533,9 +1551,10 @@ export class GameScene extends Phaser.Scene {
       blocked: !this.death.life.canPerform('useItem') || (ui?.dialogue?.isModal ?? false),
       quantity: itemCount(character.inventory, itemId),
       learned: (skill) => SkillService.isLearned(character, skill),
+      classId: character.classId,
     });
     if (problem) return problem;
-    const skill = itemDefinition(itemId)?.teaches;
+    const skill = skillTaughtBy(itemId);
     if (!skill || !InventoryService.consumeOne(character, itemId, bagIndex)) return 'none';
     SkillService.learn(character, skill);
     return null;

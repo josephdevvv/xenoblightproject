@@ -9,7 +9,9 @@ import assets from './sfxAssets.generated.json';
  */
 export interface SfxAsset {
   file: string;
-  /** The supplied file it was copied from (art-source/audio/sfx/source). */
+  /** Generated (OGG) sounds: an AAC copy for browsers that cannot decode OGG Vorbis. */
+  fallbackFile?: string;
+  /** The supplied file it was copied from (art-source/audio/sfx/source), or the master it was encoded from. */
   source: string;
   bytes: number;
   sha256: string;
@@ -35,6 +37,12 @@ export const SFX_IDS = [
   'skill_cleaving_strike', 'skill_crescent_slash', 'skill_earthshatter', 'skill_shield_bash', 'skill_sword_tempest',
   'skill_shield_shockwave_slam', 'skill_shield_shockwave_lightning',
   'cast_stomp', 'shield_tap', 'party_buff',
+  // Ashen Forest 1 (generated with ElevenLabs: art-source/audio/sfx/generated)
+  'monster_mutant_deer_attack', 'monster_mutant_deer_hit', 'monster_mutant_deer_death',
+  'monster_undead_farmer_attack', 'monster_undead_farmer_hit', 'monster_undead_farmer_death',
+  'monster_mutated_soldier_attack', 'monster_mutated_soldier_hit', 'monster_mutated_soldier_death',
+  'monster_giant_land_jellyfish_attack', 'monster_giant_land_jellyfish_hit', 'monster_giant_land_jellyfish_death',
+  'monster_mutant_crocodile_attack', 'monster_mutant_crocodile_hit', 'monster_mutant_crocodile_death',
 ] as const;
 export type SfxId = (typeof SFX_IDS)[number];
 
@@ -88,6 +96,11 @@ const LIMITS: Partial<Record<SfxId, SfxLimit>> = {
   shield_tap: { maxVoices: 3, minGapMs: 40 },
   // a long sound: never a pile of them
   monster_boar_death: { maxVoices: 2, minGapMs: 150 },
+  monster_mutant_deer_death: { maxVoices: 2, minGapMs: 150 },
+  monster_undead_farmer_death: { maxVoices: 2, minGapMs: 150 },
+  monster_mutated_soldier_death: { maxVoices: 2, minGapMs: 150 },
+  monster_giant_land_jellyfish_death: { maxVoices: 2, minGapMs: 150 },
+  monster_mutant_crocodile_death: { maxVoices: 2, minGapMs: 150 },
 };
 
 export function sfxLimit(id: SfxId): SfxLimit {
@@ -184,15 +197,46 @@ export const MONSTER_SFX: Readonly<Record<string, Readonly<Record<MonsterSound, 
   dark_avian: { attack: 'monster_avian_attack', hit: 'monster_avian_hit', death: 'monster_avian_death' },
   mutant_wolf: { attack: 'monster_wolf_attack', hit: 'monster_wolf_hit', death: 'monster_wolf_death' },
   mutant_boar: { attack: 'monster_boar_attack', hit: 'monster_boar_hit', death: 'monster_boar_death' },
+  // Ashen Forest 1
+  mutant_deer: { attack: 'monster_mutant_deer_attack', hit: 'monster_mutant_deer_hit', death: 'monster_mutant_deer_death' },
+  undead_farmer: { attack: 'monster_undead_farmer_attack', hit: 'monster_undead_farmer_hit', death: 'monster_undead_farmer_death' },
+  mutated_soldier: { attack: 'monster_mutated_soldier_attack', hit: 'monster_mutated_soldier_hit', death: 'monster_mutated_soldier_death' },
+  giant_land_jellyfish: { attack: 'monster_giant_land_jellyfish_attack', hit: 'monster_giant_land_jellyfish_hit', death: 'monster_giant_land_jellyfish_death' },
+  mutant_crocodile: { attack: 'monster_mutant_crocodile_attack', hit: 'monster_mutant_crocodile_hit', death: 'monster_mutant_crocodile_death' },
 };
 
 export function monsterSfx(monsterId: string, sound: MonsterSound): SfxId | null {
   return Object.prototype.hasOwnProperty.call(MONSTER_SFX, monsterId) ? MONSTER_SFX[monsterId]![sound] : null;
 }
 
+/**
+ * How a monster's attack sound meets its attack animation (sfxCue):
+ *   onset  it starts with the animation - the four first monsters' supplied sounds (unchanged)
+ *   peak   its loudest moment - the hit - lands on the attack's impact frame; its lead-in (a growl, a wind-up) plays
+ *          before it. The Ashen Forest 1 sounds were made for their approved animations this way.
+ */
+export const MONSTER_ATTACK_SFX_ALIGN: Readonly<Record<string, SfxAlign>> = {
+  mutant_deer: 'peak',
+  undead_farmer: 'peak',
+  mutated_soldier: 'peak',
+  giant_land_jellyfish: 'peak',
+  mutant_crocodile: 'peak',
+};
+
+export function monsterAttackAlign(monsterId: string): SfxAlign {
+  return Object.prototype.hasOwnProperty.call(MONSTER_ATTACK_SFX_ALIGN, monsterId) ? MONSTER_ATTACK_SFX_ALIGN[monsterId]! : 'onset';
+}
+
+/** From the first frame of an attack animation to its impact frame (1-based), at the animation's frame rate - ms. */
+export function monsterImpactDelayMs(impactFrame: number, frameRate: number): number {
+  return frameRate > 0 ? Math.max(0, ((impactFrame - 1) * 1000) / frameRate) : 0;
+}
+
 /** Basic attack clip -> its sound; the impact of the sound on the clip's hit frame. (A Retaliation counter plays the Sword & Shield clip, so it has that sound.) */
 export const BASIC_ATTACK_SFX: Readonly<Record<string, SfxId>> = {
   unarmed_punch: 'attack_unarmed',
+  // the Vanguard's unarmed swing: the same punch sound
+  unarmed_basic_attack: 'attack_unarmed',
   dagger_thrust: 'attack_dagger',
   greatsword_basic_attack: 'attack_greatsword',
   sword_shield_basic_attack: 'attack_sword_shield',

@@ -44,6 +44,11 @@ const COMBAT = [
   ['sword_tempest', 'sword_shield', 'sword_shield_sword_tempest'],
   ['shield_shockwave', 'sword_shield', 'sword_shield_shield_shockwave'],
   ['sword_shield_hit_reaction', 'sword_shield', 'sword_shield_hit_reaction'],
+  // no Greatsword / Sword & Shield in hand: the approved unarmed set (its stance is 1 frame, like the weapon stances)
+  ['unarmed_combat_stance', 'unarmed', null],
+  ['unarmed_combat_idle', 'unarmed', 'unarmed_combat_idle'],
+  ['unarmed_basic_attack', 'unarmed', 'unarmed_basic_attack'],
+  ['unarmed_hit_reaction', 'unarmed', 'unarmed_hit_reaction'],
 ];
 const report = { written: 0, kept: 0 };
 const put = (file, img) => {

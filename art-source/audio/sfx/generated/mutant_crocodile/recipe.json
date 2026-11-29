@@ -1,0 +1,57 @@
+{
+ "note": "How each master in ../masters was built from the delivered ElevenLabs layers: the part of each layer used (from / to, ms), where it starts in the result (at, ms), its gain and fades. The whole mix was then limited at -1.5 dBFS and levelled to the in-game loudness target (LUFS, momentary max after the game's playback gain), with a 3 ms fade-in and tailFadeMs fade-out.",
+ "monster_mutant_crocodile_attack": {
+  "target": -18,
+  "tailFadeMs": 50,
+  "layers": [
+   {
+    "file": "layers/mutant_crocodile_attack_growl_v2.mp3",
+    "from": 60,
+    "to": 600,
+    "at": 0,
+    "gainDb": 4,
+    "fadeIn": 15,
+    "fadeOut": 120
+   },
+   {
+    "file": "layers/mutant_crocodile_attack_snap_v3.mp3",
+    "from": 150,
+    "to": 340,
+    "at": 383,
+    "gainDb": 0,
+    "fadeIn": 2,
+    "fadeOut": 90
+   }
+  ]
+ },
+ "monster_mutant_crocodile_hit": {
+  "target": -16.5,
+  "tailFadeMs": 120,
+  "layers": [
+   {
+    "file": "layers/mutant_crocodile_hit_v2.mp3",
+    "from": 0,
+    "to": 430,
+    "at": 0,
+    "gainDb": 0,
+    "fadeIn": 5,
+    "fadeOut": 0
+   }
+  ]
+ },
+ "monster_mutant_crocodile_death": {
+  "target": -16,
+  "tailFadeMs": 250,
+  "layers": [
+   {
+    "file": "layers/mutant_crocodile_death_v4.mp3",
+    "from": 0,
+    "to": 1250,
+    "at": 0,
+    "gainDb": 0,
+    "fadeIn": 15,
+    "fadeOut": 0
+   }
+  ]
+ }
+}

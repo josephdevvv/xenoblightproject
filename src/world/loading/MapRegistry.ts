@@ -1,6 +1,7 @@
 import type { AssetRequest } from '../../systems/AssetLoadingManager';
 import type { MapDefinition } from '../MapData';
 import { ASHEN_CROSSROADS } from '../maps/AshenCrossroads';
+import { ASHEN_FOREST1 } from '../maps/AshenForest1';
 import { DAWNKEEP } from '../maps/Dawnkeep';
 import { handmadeArtAssets } from '../objects/HandmadeArt';
 import { environmentArtAssets } from '../objects/ObjectRegistry';
@@ -47,6 +48,16 @@ export const MAP_REGISTRY: Readonly<Record<string, MapManifest>> = {
     // every object of the town is a generated environment asset (dk2_*): the textures its placements draw
     get assets() {
       return environmentArtAssets(withSavedObjects(DAWNKEEP).objects);
+    },
+  },
+  // the dead forest outside Dawnkeep's east gate: Ashen category (its music is the Ashen zone's)
+  [ASHEN_FOREST1.id]: {
+    id: ASHEN_FOREST1.id,
+    name: ASHEN_FOREST1.name,
+    category: 'ashen',
+    definition: () => withSavedObjects(ASHEN_FOREST1),
+    get assets() {
+      return environmentArtAssets(withSavedObjects(ASHEN_FOREST1).objects);
     },
   },
 };

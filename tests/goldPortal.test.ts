@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { PORTAL_ART, PORTAL_TRIGGER_RADIUS, PORTAL_VISUAL_OFFSET_PX, PORTALS, portalFacingAcross, portalSheets, portalVisualCentre, type PortalDefinition, type PortalFacing } from '../src/world/Portals';
+import { PORTAL_ART, PORTAL_TRIGGER_RADIUS, PORTALS, portalFacingAcross, portalSheets, portalVisualCentre, type PortalDefinition, type PortalFacing } from '../src/world/Portals';
 import { readPng } from './helpers/png';
 
 const PUBLIC = path.join(process.cwd(), 'public');
@@ -93,16 +93,17 @@ test('portal placements: each has the facing of the way it stands across; positi
   assert.deepEqual([portalFacingAcross('rows'), portalFacingAcross('columns')], ['SE', 'SW']);
   const all = Object.values(PORTALS) as PortalDefinition[];
   for (const p of all) assert.equal(p.art, PORTAL_ART[p.facing], `${p.id}: the art of its facing`);
-  // both existing gates stand on a north-south road (one column, walked along the rows)
-  assert.deepEqual(all.map((p) => [p.id, p.facing]), [['dawnkeep_gate', 'SE'], ['dawnkeep_exit', 'SE']]);
+  // the two gates on a north-south road (one column, walked along the rows) face SE; the two on the east-west way
+  // between Dawnkeep's east gate and the forest (one row, walked along the columns) face SW
+  assert.deepEqual(all.map((p) => [p.id, p.facing]), [['dawnkeep_gate', 'SE'], ['dawnkeep_exit', 'SE'], ['dawnkeep_east', 'SW'], ['ashen_forest1_exit', 'SW']]);
   // exactly as before the art changed
   assert.deepEqual(PORTALS.dawnkeep_gate.tile, { col: 14, row: 3 });
   assert.deepEqual(PORTALS.dawnkeep_gate.destination, { mapId: 'dawnkeep', col: 47, row: 86 });
   assert.deepEqual(PORTALS.dawnkeep_exit.tile, { col: 47, row: 91 });
   assert.deepEqual(PORTALS.dawnkeep_exit.destination, { mapId: 'ashen_crossroads', col: 14, row: 5 });
   assert.deepEqual([PORTALS.dawnkeep_gate.mapId, PORTALS.dawnkeep_exit.mapId, (PORTALS.dawnkeep_exit as PortalDefinition).alwaysOpen], ['ashen_crossroads', 'dawnkeep', true]);
-  assert.deepEqual([PORTAL_VISUAL_OFFSET_PX, PORTAL_TRIGGER_RADIUS], [28, 0.7]);
-  assert.deepEqual(portalVisualCentre({ col: 14, row: 3 }), { x: 14.5 + 28 / 64, y: 3.5 - 28 / 64 });
+  assert.equal(PORTAL_TRIGGER_RADIUS, 0.7);
+  assert.deepEqual(portalVisualCentre({ col: 14, row: 3 }), { x: 14.5, y: 3.5 }, "its base on its tile centre: no screen offset");
 });
 
 test('portal wiring: anchored by the art\'s own ground pixel, drawn 1:1, sorted by its ground spot; summon once when opened, then the loop', () => {

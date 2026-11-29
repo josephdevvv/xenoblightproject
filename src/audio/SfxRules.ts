@@ -237,19 +237,34 @@ export const PARTY_BUFF_SFX: SfxId = 'party_buff';
  * NPC animation sounds: NPC id -> sheet frames (0-based, as in the NPC's art metadata) that make a sound when the
  * idle animation reaches them. The two gate guards tap their shields twice per sequence: the frames on which the
  * weapon touches the shield (the white contact flash in the art).
+ *
+ * `fromMs`: where in the sound file it starts. The shield-tap file holds TWO strikes - a faint one at ~7 ms and the
+ * main one at ~50 ms (silence-ish 45-49 ms) - so started from the top, one contact would sound like a double tap. An
+ * NPC tap plays only the main strike (from 46 ms): one strike per contact frame, two per sequence. The Vanguard's
+ * Sword & Shield cast still plays the whole file (CAST_SFX, unchanged).
  */
-export const NPC_FRAME_SFX: Readonly<Record<string, readonly { frame: number; sound: SfxId }[]>> = {
+export const SHIELD_TAP_MAIN_STRIKE_MS = 46;
+
+export interface NpcFrameSound {
+  frame: number;
+  sound: SfxId;
+  /** Start point in the file (ms); absent = the file's own onset. */
+  fromMs?: number;
+}
+
+export const NPC_FRAME_SFX: Readonly<Record<string, readonly NpcFrameSound[]>> = {
   city_guard_jack: [
-    { frame: 3, sound: 'shield_tap' },
-    { frame: 8, sound: 'shield_tap' },
+    { frame: 3, sound: 'shield_tap', fromMs: SHIELD_TAP_MAIN_STRIKE_MS },
+    { frame: 8, sound: 'shield_tap', fromMs: SHIELD_TAP_MAIN_STRIKE_MS },
   ],
   city_guard_sonny: [
-    { frame: 2, sound: 'shield_tap' },
-    { frame: 7, sound: 'shield_tap' },
+    { frame: 2, sound: 'shield_tap', fromMs: SHIELD_TAP_MAIN_STRIKE_MS },
+    { frame: 7, sound: 'shield_tap', fromMs: SHIELD_TAP_MAIN_STRIKE_MS },
   ],
 };
 
-export function npcFrameSfx(npcId: string, frame: number): SfxId | null {
+/** The sound an NPC's animation frame makes (with its start point in the file), or null. */
+export function npcFrameSfx(npcId: string, frame: number): NpcFrameSound | null {
   const list = Object.prototype.hasOwnProperty.call(NPC_FRAME_SFX, npcId) ? NPC_FRAME_SFX[npcId]! : [];
-  return list.find((s) => s.frame === frame)?.sound ?? null;
+  return list.find((s) => s.frame === frame) ?? null;
 }

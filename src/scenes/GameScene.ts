@@ -58,7 +58,7 @@ import { MONSTER_CURSOR, MonsterCursor } from '../ui/world/MonsterCursor';
 import { NPC_CURSOR, NpcCursor } from '../ui/world/NpcCursor';
 import { SkillNameBox } from '../ui/world/SkillNameBox';
 import { PortalEntity } from '../world/PortalEntity';
-import { arrivalGuard, arrivalPoint, onPortalTile, portalOnMap, PORTALS, PortalService, stepWarps, updateWarpGuard, warpAllowed, type PortalId, type WarpGuard, portalSheets } from '../world/Portals';
+import { arrivalGuard, arrivalPoint, onPortalTile, portalsOnMap, PORTALS, PortalService, stepWarps, updateWarpGuard, warpAllowed, type PortalId, type WarpGuard, portalSheets } from '../world/Portals';
 import { changeClass, checkClassChange } from '../classes/ClassChange';
 import type { ClassId } from '../classes/ClassDefinitions';
 import { classChangeTalkOf, offeredAnswers, type ClassChangeTalk } from '../dialogue/ClassChangeTalks';
@@ -197,8 +197,10 @@ export class GameScene extends Phaser.Scene {
   navigation!: QuestNavigation<InteractableNpc>;
   /** The portal on this map (hidden until opened), walking up to it, and the NPC talk cursor. */
   portal: PortalEntity | null = null;
-  /** The player stood on the portal's tile last frame (a warp needs a step ONTO it). */
-  private onPortal = false;
+  /** Every portal on this map (a town may have several ways out); `portal` is the first of them. */
+  portals: PortalEntity[] = [];
+  /** The portal whose tile the player stood on last frame (a warp needs a step ONTO it). */
+  private onPortal: PortalEntity | null = null;
   npcCursor!: NpcCursor;
   /** The skill name over the player's head when a skill goes off. */
   private skillNameBox: SkillNameBox | null = null;
@@ -392,9 +394,9 @@ export class GameScene extends Phaser.Scene {
     if (alive) this.updatePortalStep();
     this.updateNavigation(alive);
     this.questTrail.update(delta, this.player.getTilePosition(), alive ? (this.questTarget()?.position ?? null) : null);
-    if (this.portal) {
-      this.portal.sync(PortalService.state(this.character, this.portal.definition.id as PortalId));
-      this.portal.update(delta);
+    for (const portal of this.portals) {
+      portal.sync(PortalService.state(this.character, portal.definition.id as PortalId));
+      portal.update(delta);
     }
     if (this.warpGuard) this.warpGuard = updateWarpGuard(this.warpGuard, this.portalDistance());
     this.questTrailView.draw(this.questTrail);
@@ -558,10 +560,12 @@ export class GameScene extends Phaser.Scene {
       const me = this.player.getTilePosition();
       return Math.hypot(p.x - me.x, p.y - me.y);
     };
-    for (const n of this.npcs) n.onSound = (id) => this.ready && playSfx(id, { distance: heardFrom(n.position), source: n.definition.id });
+    for (const n of this.npcs) n.onSound = (id, offsetMs) => this.ready && playSfx(id, { distance: heardFrom(n.position), source: n.definition.id, offsetMs });
     // The portal of this map (shown once opened - its state is saved)
-    const portal = portalOnMap(this.mapId);
-    this.portal = portal && this.textures.exists(portal.art.key) ? new PortalEntity(this, this.map, portal) : null;
+    this.portals = portalsOnMap(this.mapId)
+      .filter((p) => this.textures.exists(p.art.key))
+      .map((p) => new PortalEntity(this, this.map, p));
+    this.portal = this.portals[0] ?? null;
     const npcTiles = this.npcs.map(({ definition: { tile } }) => ({ minX: tile.col, minY: tile.row, maxX: tile.col + 1, maxY: tile.row + 1 }));
 
     this.monsters.spawn((MONSTER_SPAWNS[this.mapId] ?? []).filter((p) => this.monstersWithArt.has(p.monster)), {
@@ -585,7 +589,7 @@ export class GameScene extends Phaser.Scene {
     this.arrival = null;
     if (arrived) this.player.teleport(arrived);
     this.warpGuard = arrived ? arrivalGuard(this.time.now, this.portalDistance()) : null;
-    this.onPortal = this.portal !== null && onPortalTile(this.player.getTilePosition(), this.portal.definition.tile);
+    this.onPortal = this.portalUnderPlayer();
     const here = saved ?? arrived;
     const startWorld = here ? this.map.tileToWorld(here.x, here.y) : spawnWorld;
 
@@ -750,8 +754,9 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     // an open portal: a click walks onto its tile (stepping on it warps - see updatePortalStep)
-    if (!monster && this.portal?.contains(world.x, world.y)) {
-      this.combat.moveTo(this.portal.position);
+    const clickedPortal = monster ? undefined : this.portals.find((p) => p.contains(world.x, world.y));
+    if (clickedPortal) {
+      this.combat.moveTo(clickedPortal.position);
       return;
     }
     if (monster) {
@@ -948,20 +953,24 @@ export class GameScene extends Phaser.Scene {
    * Auto Combat runs, never right after an arrival (WARP_GUARD), never twice without stepping off.
    */
   private updatePortalStep(): void {
-    const p = this.portal;
+    const p = this.portalUnderPlayer();
+    const wasOn = p !== null && this.onPortal === p;
+    this.onPortal = p;
     if (!p) return;
-    const isOn = onPortalTile(this.player.getTilePosition(), p.definition.tile);
-    const wasOn = this.onPortal;
-    this.onPortal = isOn;
     const state = PortalService.state(this.character, p.definition.id as PortalId);
-    if (stepWarps({ wasOn, isOn, autoPlay: AutoPlayService.isOn(this.character), state, allowed: warpAllowed(this.warpGuard, this.time.now) })) this.enterPortal(p);
+    if (stepWarps({ wasOn, isOn: true, autoPlay: AutoPlayService.isOn(this.character), state, allowed: warpAllowed(this.warpGuard, this.time.now) })) this.enterPortal(p);
   }
 
-  /** Distance (tiles) from the player to this map's portal; Infinity without one. */
+  /** The portal whose step-on trigger the player stands in now (null: none). */
+  private portalUnderPlayer(): PortalEntity | null {
+    const at = this.player.getTilePosition();
+    return this.portals.find((p) => onPortalTile(at, p.definition.tile)) ?? null;
+  }
+
+  /** Distance (tiles) from the player to the nearest portal of this map; Infinity without one. */
   private portalDistance(): number {
-    if (!this.portal) return Infinity;
     const p = this.player.getTilePosition();
-    return Math.hypot(this.portal.position.x - p.x, this.portal.position.y - p.y);
+    return Math.min(Infinity, ...this.portals.map((portal) => Math.hypot(portal.position.x - p.x, portal.position.y - p.y)));
   }
 
   private updateNavigation(alive: boolean): void {
@@ -1250,7 +1259,7 @@ export class GameScene extends Phaser.Scene {
     this.player.teleport(arrivalPoint(dest));
     this.cameraFollow.snap();
     this.warpGuard = arrivalGuard(this.time.now, this.portalDistance());
-    this.onPortal = onPortalTile(this.player.getTilePosition(), portal.definition.tile);
+    this.onPortal = this.portalUnderPlayer();
   }
 
   /**

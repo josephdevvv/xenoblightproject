@@ -13,9 +13,9 @@ test('curve: the Level 1-10 table (80 ... 1,000, 1,500), 3,800 EXP in total; Lev
   assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9].map(expToNextLevel), [80, 110, 140, 180, 220, 260, 310, 1000, 1500]);
   assert.equal(totalExpBetween(1, 10), 3800);
   assert.equal(FIRST_MAP_TARGET_LEVEL, 10);
-  // levels 10+ keep the pre-existing curve unchanged
-  for (const l of [10, 11, 25, 50, 98]) assert.equal(expToNextLevel(l), legacyExpToNextLevel(l));
-  assert.equal(expToNextLevel(10), Math.round(25 * Math.pow(10, 1.5)));
+  // Lv.10-49: the Class 1 line (tests/expCurve.test.ts); beyond the Class 1 cap the pre-existing curve is kept
+  for (const l of [50, 51, 98]) assert.equal(expToNextLevel(l), legacyExpToNextLevel(l));
+  assert.equal(expToNextLevel(10), 1978);
   assert.ok(MAX > 10, 'no Level 10 cap');
   assert.equal(addExp(10, 0, expToNextLevel(10), MAX).level, 11, 'Level 10 -> 11 works');
   for (const v of Object.values(EARLY_EXP_TO_NEXT)) assert.ok(Number.isInteger(v) && v > 0);

@@ -14,6 +14,7 @@ import { MAP_REGISTRY } from '../src/world/loading/MapRegistry';
 import type { MapDefinition, MapObjectPlacement } from '../src/world/MapData';
 import { MapLayout, type ObjectInstance } from '../src/world/MapLayout';
 import { ASHEN_CROSSROADS } from '../src/world/maps/AshenCrossroads';
+import { ASHEN_FOREST1 } from '../src/world/maps/AshenForest1';
 import { DAWNKEEP } from '../src/world/maps/Dawnkeep';
 import { parseSavedMapObjects, savedMapObjects, savedObjectsProblem, setSavedMapObjects, withSavedObjects } from '../src/world/maps/SavedMapObjects';
 import { serializeMapObjects } from '../src/world/objects/MapObjectData';
@@ -24,7 +25,7 @@ import savedFile from '../src/world/maps/data/savedMapObjects.json';
 // server's authenticated API, and the game plays a saved map with those objects.
 
 const SAVED_FILE = 'src/world/maps/data/savedMapObjects.json';
-const BUILT_IN: Record<string, MapDefinition> = { [ASHEN_CROSSROADS.id]: ASHEN_CROSSROADS, [DAWNKEEP.id]: DAWNKEEP };
+const BUILT_IN: Record<string, MapDefinition> = { [ASHEN_CROSSROADS.id]: ASHEN_CROSSROADS, [DAWNKEEP.id]: DAWNKEEP, [ASHEN_FOREST1.id]: ASHEN_FOREST1 };
 
 function testMap(objects: MapObjectPlacement[] = []): MapDefinition {
   return { id: 'test_map', name: 'Test', cols: 30, rows: 30, seed: 7, paths: [], vents: [], objects, structures: [], spawn: { col: 0, row: 0 } };

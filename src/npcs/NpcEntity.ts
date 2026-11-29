@@ -20,7 +20,8 @@ export class NpcEntity {
   readonly cycle: IdleCycle;
   readonly questMarker: QuestMarker;
   /** A frame of its idle animation makes a sound (the guards' shield taps) - the scene plays it by distance. */
-  onSound: ((sound: SfxId) => void) | null = null;
+  /** A frame of its animation makes a sound (`offsetMs`: where in the file it starts). */
+  onSound: ((sound: SfxId, offsetMs?: number) => void) | null = null;
   /** The frame whose sound was last looked at (a sound plays once when the animation arrives on its frame). */
   private heardFrame = -1;
   private shown = -1;
@@ -97,7 +98,7 @@ export class NpcEntity {
     if (frame !== this.heardFrame) {
       this.heardFrame = frame;
       const sound = npcFrameSfx(this.definition.id, frame);
-      if (sound) this.onSound?.(sound);
+      if (sound) this.onSound?.(sound.sound, sound.fromMs);
     }
     this.showFrame(frame);
     this.questMarker.update(deltaMs);

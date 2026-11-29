@@ -129,6 +129,7 @@ export const en: Messages = {
   maps: {
     ashen_crossroads: 'Ashen Crossroads',
     dawnkeep: 'Dawnkeep',
+    ashen_forest1: 'Ashen Forest 1',
   },
   hud: {
     level: 'Lv {level}',

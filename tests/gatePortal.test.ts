@@ -83,7 +83,7 @@ test('portal: leads into Dawnkeep (just inside its gate); 64 x 128 art; one per 
   assert.ok(enter.includes('if (!PortalService.enter(this.character, portal.definition.id as PortalId)) return;'));
   assert.ok(enter.includes('this.scene.restart({ mapId: dest.mapId, arrival: arrivalPoint(dest) }'), 'another map: entered through a scene restart');
   assert.ok(enter.includes('this.player.teleport(arrivalPoint(dest));'), 'the same map: a teleport');
-  assert.ok(game.includes('const portal = portalOnMap(this.mapId);'), 'built once with the map (where it is placed: Portals.portalOnMap)');
+  assert.ok(game.includes('this.portals = portalsOnMap(this.mapId)'), 'built once with the map (where they are placed: Portals.portalsOnMap)');
 });
 
 test('tracker: after Reach Level 10 - talk to Sonny, then step through the portal, then nothing', () => {

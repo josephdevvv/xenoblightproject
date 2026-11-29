@@ -6,8 +6,8 @@ import { portalArrowShown, portalVisible, portalVisualCentre, tileCentre, type P
 
 
 /**
- * A portal on the map: its 64 x 128 animation (1x, crisp) with the art's own ground anchor on its drawn spot (28 px to the right of its tile - Portals), in the
- * facing of its placement, sorted with the scenery like an NPC,
+ * A portal on the map: its 64 x 128 animation (1x, crisp) with the art's own ground anchor (the base of the gate) on the
+ * centre of its tile (Portals.portalVisualCentre), in the facing of its placement, sorted with the scenery like an NPC,
  * hidden while locked. It loops while open; the moment it is opened in front of the player it plays its summon clip
  * once first (a gate that is already open when the map loads simply loops). While it waits to be gone through, the quest marker arrow floats above it (the same
  * arrow NPCs show). Not blocking: walking onto its tile warps (GameScene); a click on it walks onto it.
@@ -26,7 +26,7 @@ export class PortalEntity {
     private readonly map: IsometricMap,
     public definition: PortalDefinition,
   ) {
-    // drawn at its visual centre (28 px right of the tile centre, the same screen height): sprite, arrow, depth
+    // its base on its tile centre: sprite, arrow, depth
     const c = portalVisualCentre(definition.tile);
     const world = map.tileToWorld(c.x, c.y);
     const x = Math.round(world.x);

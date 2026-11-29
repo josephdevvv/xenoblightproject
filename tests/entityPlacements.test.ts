@@ -162,8 +162,8 @@ test('wiring: the editor moves and mirrors existing NPCs and portals - it never 
   const portal = read('src/world/PortalEntity.ts');
   assert.match(portal, /place\(tile: \{ col: number; row: number \}, mirror: boolean\): void \{\s+this\.definition = \{ \.\.\.this\.definition, tile: \{ col: tile\.col, row: tile\.row \}, mirror \};/);
   const scene = read('src/scenes/GameScene.ts');
-  assert.match(scene, /const portal = portalOnMap\(this\.mapId\);/);
-  assert.match(scene, /onPortalTile\(this\.player\.getTilePosition\(\), this\.portal\.definition\.tile\)/, 'the step-on trigger reads the portal where it stands now');
+  assert.match(scene, /this\.portals = portalsOnMap\(this\.mapId\)/);
+  assert.match(scene, /this\.portals\.find\(\(p\) => onPortalTile\(at, p\.definition\.tile\)\)/, 'the step-on trigger reads each portal where it stands now');
   assert.match(scene, /this\.npcs = npcsOnMap\(this\.mapId\)/);
   // the asset list: a list with a picture beside it while hovered; nearest neighbour; gone when the pointer leaves
   for (const piece of ["on('asset', 'mouseover', (e) => {", "on('asset', 'mouseleave', () => this.hidePreview());", 'ctx.imageSmoothingEnabled = false;', '<canvas width="200" height="200"></canvas>']) assert.ok(editor.includes(piece), piece);

@@ -11,7 +11,7 @@ import { DAWNKEEP, DAWNKEEP_ARRIVAL, DAWNKEEP_BUILDINGS, DAWNKEEP_CASTLE_BUILDIN
 import { environmentAsset } from '../src/world/objects/EnvironmentAssets';
 import { DAWNKEEP_ART, DAWNKEEP_ART_BASE } from '../src/world/objects/DawnkeepArt';
 import { MAP_OBJECTS } from '../src/world/objects/MapObjectCatalog';
-import { PORTAL_TRIGGER_RADIUS, PORTAL_VISUAL_OFFSET_PX, portalVisualCentre, ARRIVAL_OFFSET_PX, arrivalGuard, arrivalPoint, onPortalTile, PORTAL_ART, PORTALS, PortalService, stepWarps, tileCentre, updateWarpGuard, WARP_GUARD, warpAllowed } from '../src/world/Portals';
+import { portalVisualCentre, ARRIVAL_OFFSET_PX, arrivalGuard, arrivalPoint, onPortalTile, PORTAL_ART, PORTALS, PortalService, stepWarps, tileCentre, updateWarpGuard, WARP_GUARD, warpAllowed } from '../src/world/Portals';
 import { readPng } from './helpers/png';
 import { SKILL_NAME_BOX, skillNameBoxAlpha, skillNameBoxLayout } from '../src/ui/world/SkillNameBox';
 import { initLanguage, setLanguage, translate } from '../src/i18n';
@@ -380,11 +380,11 @@ test('step-on warp: walking onto an open portal warps at once - not during Auto 
   assert.equal(stepWarps({ ...base, allowed: false }), false, 'the arrival guard');
   assert.equal(stepWarps({ ...base, isOn: false }), false);
   const exit = { col: 47, row: 91 };
-  assert.ok(onPortalTile(portalVisualCentre(exit), exit) && onPortalTile({ x: 47.5, y: 91.5 }, exit), 'the drawn spot and its tile centre');
+  assert.ok(onPortalTile(portalVisualCentre(exit), exit) && onPortalTile({ x: 47.5, y: 91.5 }, exit), 'its tile centre, where it is drawn');
   assert.ok(!onPortalTile({ x: 47.5, y: 92.5 }, exit) && !onPortalTile({ x: 47.5, y: 90.2 }, exit), 'not from a tile away');
   const game = fs.readFileSync(path.join(process.cwd(), 'src/scenes/GameScene.ts'), 'utf8');
   assert.ok(game.includes('autoPlay: AutoPlayService.isOn(this.character)'), 'GameScene asks Auto Play');
-  assert.ok(game.includes('this.combat.moveTo(this.portal.position);'), 'a click on the portal only walks onto it');
+  assert.ok(game.includes('this.combat.moveTo(clickedPortal.position);'), 'a click on a portal only walks onto it');
   assert.ok(!game.includes('portalInteraction'), 'no click-to-use interaction left');
 });
 
@@ -408,20 +408,37 @@ test('arrivals: the destination tile, 15 px to the right on screen, on safe grou
   assert.equal(PORTALS.dawnkeep_gate.art, PORTAL_ART.SE);
 });
 
-test('portal visuals: every portal is drawn 28 px to the right (same height); the trigger is centred there and reachable', () => {
+test('portal visuals: every portal stands with its base on its tile centre (SE and SW, mirrored too); the trigger is centred there', () => {
   const ashen = new MapLayout(ASHEN_CROSSROADS);
-  assert.equal(PORTAL_VISUAL_OFFSET_PX, 28);
   for (const p of Object.values(PORTALS)) {
-    const c = portalVisualCentre(p.tile);
-    const dx = c.x - (p.tile.col + 0.5);
-    const dy = c.y - (p.tile.row + 0.5);
-    assert.ok(Math.abs((dx - dy) * 32 - 28) < 1e-9 && Math.abs((dx + dy) * 16) < 1e-9, `${p.id}: +28 px on screen x, 0 on y`);
+    assert.deepEqual(portalVisualCentre(p.tile), tileCentre(p.tile), `${p.id}: no screen offset`);
     const m = p.mapId === 'dawnkeep' ? map : ashen;
-    assert.ok(standable(m, p.tile.col, p.tile.row), `${p.id}: its tile stays walkable`);
-    assert.ok(Math.hypot(c.x - (p.tile.col + 0.5), c.y - (p.tile.row + 0.5)) <= PORTAL_TRIGGER_RADIUS, `${p.id}: walking onto its tile triggers it`);
+    if (m.definition.id === p.mapId) assert.ok(standable(m, p.tile.col, p.tile.row), `${p.id}: its tile stays walkable`);
+    // the activation tile: its centre and all of it triggers; the neighbouring tiles' centres do not
+    assert.ok(onPortalTile(tileCentre(p.tile), p.tile));
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) assert.ok(!onPortalTile({ x: p.tile.col + dc + 0.5, y: p.tile.row + dr + 0.5 }, p.tile), `${p.id}: not from the next tile`);
+  }
+  // the art's ground anchor is the centre of the gate's base, the same pixel in both facings (SW = SE mirrored)
+  assert.deepEqual(PORTAL_ART.SE.anchor, { x: 30, y: 118 });
+  assert.deepEqual(PORTAL_ART.SW.anchor, { x: PORTAL_ART.SE.width - 1 - 30, y: 118 });
+  for (const facing of ['SE', 'SW'] as const) {
+    const art = PORTAL_ART[facing];
+    const sheet = readPng(path.join(process.cwd(), 'public', art.url));
+    // the base: the lowest opaque rows of frame 1 - the anchor lies inside its horizontal span, just above its bottom
+    let bottom = -1;
+    let left = 64;
+    let right = -1;
+    for (let y = 110; y < 128; y++) for (let x = 0; x < 64; x++) if (sheet.data[(y * sheet.width + x) * 4 + 3]) {
+      bottom = Math.max(bottom, y);
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+    }
+    assert.ok(art.anchor.x > left && art.anchor.x < right && Math.abs((left + right) / 2 - art.anchor.x) <= 3, `${facing}: anchor x ${art.anchor.x} centred on the base (${left}-${right})`);
+    assert.ok(bottom - art.anchor.y >= 0 && bottom - art.anchor.y <= 4, `${facing}: anchor on the base (bottom row ${bottom})`);
   }
   const entity = fs.readFileSync(path.join(process.cwd(), 'src/world/PortalEntity.ts'), 'utf8');
-  assert.ok(entity.includes('const c = portalVisualCentre(definition.tile);'), 'sprite, animation and arrow placed from the drawn spot');
+  assert.ok(entity.includes('const c = portalVisualCentre(definition.tile);') && entity.includes('const c = portalVisualCentre(tile);'), 'the game and the Map Editor (place) put it on the same spot');
+  assert.ok(entity.includes('.setOrigin(portalOriginX(definition), art.anchor.y / art.height)'), 'its own ground anchor on that spot');
 });
 
 test('skill name box: centred above the head, above the name / bars, whole pixels; shown briefly then fades; fired when a skill goes off', () => {

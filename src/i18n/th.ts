@@ -136,6 +136,7 @@ export const th = {
     /** Proper name kept in English until an official Thai name exists (see i18n README notes). */
     ashen_crossroads: 'Ashen Crossroads',
     dawnkeep: 'Dawnkeep',
+    ashen_forest1: 'Ashen Forest 1',
   },
   hud: {
     level: 'Lv {level}',

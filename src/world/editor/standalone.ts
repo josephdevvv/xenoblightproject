@@ -29,7 +29,7 @@ interface GameSceneAccess {
   player: { getFootprint(): TileBox; view: { sprite: { depth: number } } };
   /** The NPCs and the portal standing on the map (the editor moves and mirrors them; it never makes or removes one). */
   npcs: NpcEntity[];
-  portal: PortalEntity | null;
+  portals: PortalEntity[];
   onPointerDown(pointer: Phaser.Input.Pointer): void;
 }
 type EditableScene = Phaser.Scene & GameSceneAccess;
@@ -145,20 +145,19 @@ function entitiesOf(scene: EditableScene): EditorEntity[] {
       place: (p) => npc.place({ col: p.col, row: p.row }, p.mirror === true),
     }),
   );
-  const portal = scene.portal;
-  if (!portal) return npcs;
-  if (!portal.visible) portal.image.setVisible(true).setAlpha(0.6);
-  return [
-    ...npcs,
-    {
+  // (a map may have several portals: each is placed on its own)
+  const portals = scene.portals.map((portal): EditorEntity => {
+    if (!portal.visible) portal.image.setVisible(true).setAlpha(0.6);
+    return {
       kind: 'portal',
       id: portal.definition.id,
       name: portal.definition.id,
       sprite: portal.image,
       placement: () => ({ col: portal.definition.tile.col, row: portal.definition.tile.row, ...(portal.definition.mirror ? { mirror: true } : {}) }),
       place: (p) => portal.place({ col: p.col, row: p.row }, p.mirror === true),
-    },
-  ];
+    };
+  });
+  return [...npcs, ...portals];
 }
 
 /** The editor on one run of the game scene: it gets the scene's world clicks first and is updated after every frame. */

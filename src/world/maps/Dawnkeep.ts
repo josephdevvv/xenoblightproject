@@ -44,6 +44,20 @@ export const DAWNKEEP_EXIT_BLOCKED: readonly TileCoord[] = [
   { col: 48, row: 91 },
 ];
 
+/**
+ * The east gate (the wall's rows 65-71 at cols 89-90; its passage is row 68) and, right outside it, the portal to the
+ * Ashen forest between two blocked tiles - the same rule as the main gate's portal. Where the warp back from the
+ * forest puts the player: just inside the gate.
+ */
+export const DAWNKEEP_EAST_GATEHOUSE = { col: 89, row: 65, w: 2, h: 7 } as const;
+export const DAWNKEEP_EAST_GATE = { col: 89, row: 68, w: 2, h: 1 } as const;
+export const DAWNKEEP_EAST_PORTAL: TileCoord = { col: 91, row: 68 };
+export const DAWNKEEP_EAST_BLOCKED: readonly TileCoord[] = [
+  { col: 91, row: 67 },
+  { col: 91, row: 69 },
+];
+export const DAWNKEEP_EAST_ARRIVAL: TileCoord = { col: 87, row: 68 };
+
 const rect = (col: number, row: number, w: number, h: number, surface?: MapRect['surface']): MapRect => ({ col, row, w, h, surface });
 
 // ---------------------------------------------------------------------------------------------
@@ -535,7 +549,7 @@ export const DAWNKEEP: MapDefinition = {
   structures: [],
   walls: [],
   scatter,
-  blocked: [...DAWNKEEP_EXIT_BLOCKED],
+  blocked: [...DAWNKEEP_EXIT_BLOCKED, ...DAWNKEEP_EAST_BLOCKED],
   zones: [
     { id: 'gate', name: 'Main gate (arrival from Ashen)', area: rect(36, 76, 23, 20), probe: DAWNKEEP_ARRIVAL },
     { id: 'plaza', name: 'Wide plaza', area: rect(36, 37, 24, 23), probe: { col: 47, row: 52 } },

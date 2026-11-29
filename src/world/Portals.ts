@@ -123,6 +123,27 @@ export const PORTALS = {
     destination: { mapId: 'ashen_crossroads', col: 14, row: 5 },
     alwaysOpen: true,
   },
+  /** Dawnkeep's east gate: right outside it, the way to the Ashen forest (arrives on the forest road by the city wall). */
+  dawnkeep_east: {
+    id: 'dawnkeep_east',
+    mapId: 'dawnkeep',
+    tile: { col: 91, row: 68 },
+    // outside the east gate, on the way running along the columns (row 68): the gate stands across it
+    facing: portalFacingAcross('columns'),
+    art: PORTAL_ART[portalFacingAcross('columns')],
+    destination: { mapId: 'ashen_forest1', col: 7, row: 50 },
+    alwaysOpen: true,
+  },
+  /** The way back from the forest: in front of the city gate at the west end of the forest road, to just inside Dawnkeep's east gate. */
+  ashen_forest1_exit: {
+    id: 'ashen_forest1_exit',
+    mapId: 'ashen_forest1',
+    tile: { col: 3, row: 50 },
+    facing: portalFacingAcross('columns'),
+    art: PORTAL_ART[portalFacingAcross('columns')],
+    destination: { mapId: 'dawnkeep', col: 87, row: 68 },
+    alwaysOpen: true,
+  },
 } as const satisfies Record<string, PortalDefinition>;
 
 const ALWAYS_OPEN = new Set<string>(Object.values(PORTALS as Record<string, PortalDefinition>).filter((p) => p.alwaysOpen).map((p) => p.id));
@@ -134,8 +155,12 @@ export type PortalId = keyof typeof PORTALS;
  * (tile and mirror only - maps/EntityPlacements; its id, art and destination are the definition's).
  */
 export function portalOnMap(mapId: string): PortalDefinition | undefined {
-  const portal = (Object.values(PORTALS) as PortalDefinition[]).find((p) => p.mapId === mapId);
-  return portal && placed(portal, savedPortalPlacement(mapId, portal.id));
+  return portalsOnMap(mapId)[0];
+}
+
+/** Every portal of a map (a town may have several ways out), each standing where it is placed. */
+export function portalsOnMap(mapId: string): PortalDefinition[] {
+  return (Object.values(PORTALS) as PortalDefinition[]).filter((p) => p.mapId === mapId).map((p) => placed(p, savedPortalPlacement(mapId, p.id)));
 }
 
 /** Tile centre of a tile (where things stand). */
@@ -175,20 +200,19 @@ export function arrivalPoint(t: { col: number; row: number }): Point {
 }
 
 /**
- * Every portal is drawn 28 px to the right of its tile centre (screen x only; +x = +col and -row in tile space) -
- * its whole stack: the animated sprite and the arrow above it. The step-on trigger is centred on that drawn spot.
+ * Every portal stands on its own tile: the art's ground anchor (the centre of the gate's stone base - SE 30, 118 /
+ * SW 33, 118, mirrored with the gate) on the centre of its 64 x 32 ground tile, for every facing and mirror - the
+ * animated sprite, the arrow above it and the step-on trigger alike. No screen offset.
  */
-export const PORTAL_VISUAL_OFFSET_PX = 28;
-const VISUAL_OFFSET_TILES = PORTAL_VISUAL_OFFSET_PX / 64;
-/** Reach of the step-on trigger around the drawn portal (tiles): its own tile centre is inside it. */
+/** Reach of the step-on trigger around the portal's tile centre (tiles): the tile itself, corners included. */
 export const PORTAL_TRIGGER_RADIUS = 0.7;
 
-/** Where a portal is drawn (tile space): its tile centre shifted right on screen by PORTAL_VISUAL_OFFSET_PX. */
+/** Where a portal stands (tile space): the centre of its tile - its base is drawn there and the trigger is centred there. */
 export function portalVisualCentre(tile: { col: number; row: number }): Point {
-  return { x: tile.col + 0.5 + VISUAL_OFFSET_TILES, y: tile.row + 0.5 - VISUAL_OFFSET_TILES };
+  return tileCentre(tile);
 }
 
-/** Standing on the portal: within the trigger's reach of where it is drawn (the player's centre, tile space). */
+/** Standing on the portal: within the trigger's reach of its tile centre, where its base stands (the player's centre, tile space). */
 export function onPortalTile(p: Point, tile: { col: number; row: number }): boolean {
   const c = portalVisualCentre(tile);
   return Math.hypot(p.x - c.x, p.y - c.y) <= PORTAL_TRIGGER_RADIUS;

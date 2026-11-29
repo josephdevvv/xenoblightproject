@@ -10,3 +10,7 @@ Xenoblight Project.txt
 # Local secrets (the Map Object Editor password lives in .env.local)
 .env.local
 .env.*.local
+
+# VPS connection settings (local only; template: ops/vps/vps.config.example.json) and downloads from the server
+ops/vps/vps.config.json
+ops/vps/downloads/

@@ -1,0 +1,14 @@
+{
+  "_comment": "Copy to vps.config.json (git-ignored) and fill in. No passwords or private keys here - authentication is the SSH key in ssh-agent.",
+  "alias": "xenoblight-test",
+  "hostName": "203.0.113.10",
+  "port": 22,
+  "user": "Administrator",
+  "identityFile": "~/.ssh/xenoblight_test_ed25519",
+  "hostKeyFingerprint": "SHA256:paste-the-fingerprint-read-on-the-server-console",
+  "remoteShell": "powershell",
+  "remoteRoot": "C:/Xenoblight",
+  "serviceName": "",
+  "logFiles": [],
+  "keepReleases": 5
+}

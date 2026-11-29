@@ -47,6 +47,24 @@ try {
   console.error(`[maps] ${(e as Error).message} - saved map objects are ignored.`);
 }
 
+/**
+ * The whole saved-maps file again, as it is now (the dev server sends it after a save from the map editor -
+ * SavedMapsLive): every map built from now on uses it. False = it could not be read; nothing changed.
+ */
+export function replaceSavedMapObjects(raw: unknown): boolean {
+  let maps: Map<string, MapObjectPlacement[]>;
+  try {
+    maps = parseSavedMapObjects(raw);
+  } catch (e) {
+    console.error(`[maps] ${(e as Error).message} - the saved map objects in use are kept.`);
+    return false;
+  }
+  store.clear();
+  for (const [id, objects] of maps) store.set(id, objects);
+  resolved.clear();
+  return true;
+}
+
 /** The objects saved for a map, or null when it was never saved (its built-in layout applies). */
 export function savedMapObjects(mapId: string): readonly MapObjectPlacement[] | null {
   return store.get(mapId) ?? null;

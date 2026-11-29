@@ -66,6 +66,20 @@ try {
   console.error(`[maps] ${(e as Error).message} - saved NPC / portal placements are ignored.`);
 }
 
+/** The whole saved-maps file again, as it is now (SavedMapsLive). False = it could not be read; nothing changed. */
+export function replaceSavedEntities(raw: unknown): boolean {
+  let maps: Map<string, SavedEntities>;
+  try {
+    maps = parseSavedEntities(raw);
+  } catch (err) {
+    console.error(`[maps] ${(err as Error).message} - the NPC / portal placements in use are kept.`);
+    return false;
+  }
+  store.clear();
+  for (const [mapId, entities] of maps) store.set(mapId, entities);
+  return true;
+}
+
 /** Where an NPC was put on its map in the editor, or null: it stands where its definition says. */
 export function savedNpcPlacement(mapId: string, id: string): EntityPlacement | null {
   return store.get(mapId)?.npcs[id] ?? null;

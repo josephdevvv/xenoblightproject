@@ -111,7 +111,8 @@ export function formatSavedMaps(maps) {
 
 /**
  * The saved-maps file. `save` replaces one map's objects, `discard` removes a map from the file (the game then plays
- * its built-in layout again); the other maps in the file are kept as they are. `onWrite` is told after every write.
+ * its built-in layout again); the other maps in the file are kept as they are. `onWrite(maps)` is told after every write
+ * (verified on disk), with every map the file now holds.
  */
 export function createSavedMapStore({ file, onWrite = () => {} }) {
   /** The maps in the file now. A file this server cannot read is never overwritten: that would lose saved maps. */
@@ -126,9 +127,12 @@ export function createSavedMapStore({ file, onWrite = () => {} }) {
   const write = (maps) => {
     mkdirSync(dirname(file), { recursive: true });
     const temp = `${file}.tmp`;
-    writeFileSync(temp, formatSavedMaps(maps), 'utf8');
+    const text = formatSavedMaps(maps);
+    writeFileSync(temp, text, 'utf8');
     renameSync(temp, file); // the file is replaced whole: never left half written
-    onWrite();
+    // read back: a save is only reported done once the file on disk holds exactly what was written
+    if (readFileSync(file, 'utf8') !== text) fail(`${file} does not hold what was written (another program may have changed or locked it)`);
+    onWrite(maps);
   };
   const attempt = (work) => {
     try {

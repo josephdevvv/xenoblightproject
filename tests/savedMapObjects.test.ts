@@ -346,9 +346,64 @@ test('wiring: the game only reads the file; the editor page saves through its au
   // the dev server: the store writes that one file, behind the gate; its own write does not reload the open pages
   const config = read('vite.config.ts');
   assert.ok(config.includes(`const SAVED_MAPS_FILE = '${SAVED_FILE}';`));
-  assert.match(config, /createSavedMapStore\(\{ file: fileURLToPath\(new URL\(`\.\/\$\{SAVED_MAPS_FILE\}`, import\.meta\.url\)\), onWrite: \(\) => \(ownWriteAt = Date\.now\(\)\) \}\)/);
+  assert.match(config, /createSavedMapStore\(\{ file: fileURLToPath\(new URL\(`\.\/\$\{SAVED_MAPS_FILE\}`, import\.meta\.url\)\), onWrite: \(maps: Record<string, unknown>\) => \{\s*ownWriteAt = Date\.now\(\);\s*server\.ws\.send\(\{ type: 'custom', event: SAVED_MAPS_EVENT, data: \{ format: SAVED_MAPS_FORMAT, version: SAVED_MAPS_VERSION, maps \} \}\);/);
+  // ... so the open pages are sent what the file holds instead (SavedMapsLive takes it up, MapRegistry loads it)
+  assert.match(config, /const SAVED_MAPS_EVENT = 'xenoblight:saved-maps';/);
+  assert.match(read('src/world/maps/SavedMapsLive.ts'), /export const SAVED_MAPS_EVENT = 'xenoblight:saved-maps';/);
+  assert.match(registry, /import '\.\.\/maps\/SavedMapsLive';/);
   assert.match(config, /handleHotUpdate\(\{ file \}\) \{[\s\S]*?return ownSave \? \[\] : undefined;/);
   assert.match(config, /apply: 'serve'/, 'dev server only: the built game cannot write anything');
   const gate = read('tools/map-editor/auth.mjs');
   assert.match(gate, /if \(authed && savedMaps && method === 'POST' && \(action === 'save-map' \|\| action === 'discard-map'\)\) \{/);
+});
+
+test('save: written, read back, then reported - and the server is told every map the file now holds', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xb-saved-live-'));
+  const file = path.join(dir, 'saved.json');
+  try {
+    const told: Record<string, unknown>[] = [];
+    const store = createSavedMapStore({ file, onWrite: (maps: Record<string, unknown>) => told.push(maps) });
+    const doc = (mapId: string, col: number) => ({ format: 'xenoblight-map-objects', version: 2, mapId, objects: [{ type: 'dk2_brazier_a', col, row: 5, mirror: true, scale: 1.25, offsetY: 4 }], npcs: { vanguard_master: { col: 38, row: 52, mirror: true } }, portals: { dawnkeep_exit: { col: 47, row: 92, mirror: true } } });
+    assert.equal(store.save(doc('dawnkeep', 3)).ok, true);
+    assert.equal(store.save(doc('ashen_forest1', 7)).ok, true);
+    assert.deepEqual(told.map((m) => Object.keys(m).sort()), [['dawnkeep'], ['ashen_forest1', 'dawnkeep']], 'each write reports the whole file');
+    // what the pages are sent is what the game reads from the file
+    const live = { format: 'xenoblight-saved-map-objects', version: 1, maps: told[1] };
+    assert.deepEqual(parseSavedMapObjects(live), parseSavedMapObjects(JSON.parse(fs.readFileSync(file, 'utf8'))));
+    assert.deepEqual((told[1] as Record<string, { npcs: unknown; portals: unknown }>).dawnkeep.npcs, { vanguard_master: { col: 38, row: 52, mirror: true } });
+    // a removal is reported too
+    assert.equal(store.discard('dawnkeep').ok, true);
+    assert.deepEqual(Object.keys(told[2]!), ['ashen_forest1']);
+    // the write is checked on disk before it counts
+    assert.match(fs.readFileSync('tools/map-editor/savedMaps.mjs', 'utf8'),/if \(readFileSync\(file, 'utf8'\) !== text\) fail\(/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('live update: a page takes up the saved-maps file the dev server sends - objects, NPCs and portals of maps built later', async () => {
+  const { applySavedMaps } = await import('../src/world/maps/SavedMapsLive');
+  const { savedNpcPlacement, savedPortalPlacement } = await import('../src/world/maps/EntityPlacements');
+  const before = JSON.parse(JSON.stringify(savedFile));
+  try {
+    const dk = (savedFile as { maps: Record<string, { objects: MapObjectPlacement[] }> }).maps.dawnkeep!;
+    const moved = { ...before, maps: { ...before.maps, dawnkeep: { ...dk, objects: dk.objects.slice(1), npcs: { vanguard_master: { col: 38, row: 52, mirror: true } }, portals: { dawnkeep_exit: { col: 47, row: 92, mirror: true } } } } };
+    assert.equal(applySavedMaps(moved), true);
+    assert.equal(savedMapObjects('dawnkeep')?.length, dk.objects.length - 1);
+    assert.equal(withSavedObjects(DAWNKEEP).objects?.length, dk.objects.length - 1, 'the next build of the map uses it');
+    assert.deepEqual(savedNpcPlacement('dawnkeep', 'vanguard_master'), { col: 38, row: 52, mirror: true });
+    assert.deepEqual(savedPortalPlacement('dawnkeep', 'dawnkeep_exit'), { col: 47, row: 92, mirror: true });
+    // something unreadable changes nothing
+    const warn = console.error;
+    console.error = () => undefined;
+    try {
+      assert.equal(applySavedMaps({ format: 'nope' }), false);
+    } finally {
+      console.error = warn;
+    }
+    assert.equal(savedMapObjects('dawnkeep')?.length, dk.objects.length - 1);
+  } finally {
+    applySavedMaps(before);
+  }
+  assert.deepEqual(savedMapObjects('dawnkeep'), parseSavedMapObjects(before).get('dawnkeep') ?? null);
 });

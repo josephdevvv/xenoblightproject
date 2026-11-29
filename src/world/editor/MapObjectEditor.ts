@@ -1094,7 +1094,11 @@ export class MapObjectEditor {
     this.say('Saving to the project ...');
     void project.save(doc).then((result) => {
       this.setProjectBusy(false);
-      if (result.ok) this.say(`Saved to the project: ${doc.objects.length} objects of "${doc.mapId}" in ${result.file}.\nThe game loads them for this map (reload an open game page).`);
+      // (the server answers ok only after the file on disk was read back and holds exactly this map)
+      if (result.ok) {
+        const placed = Object.keys(doc.npcs ?? {}).length + Object.keys(doc.portals ?? {}).length;
+        this.say(`Saved to the project: ${doc.objects.length} objects${placed ? ` and ${placed} NPC / portal placement(s)` : ''} of "${doc.mapId}" in ${result.file}.\nOpen game pages build this map with it from their next map load.`);
+      }
       else this.say(`Not saved: ${result.error}`, true);
     });
   }

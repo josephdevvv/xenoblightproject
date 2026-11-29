@@ -6,6 +6,7 @@ import { DAWNKEEP } from '../maps/Dawnkeep';
 import { handmadeArtAssets } from '../objects/HandmadeArt';
 import { environmentArtAssets } from '../objects/ObjectRegistry';
 import { withSavedObjects } from '../maps/SavedMapObjects';
+import '../maps/SavedMapsLive'; // dev server: a save from the map editor reaches this page at once
 
 /**
  * Everything needed to load a map. `definition` may later become an async fetch of map JSON;

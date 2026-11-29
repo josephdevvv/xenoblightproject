@@ -1475,3 +1475,93 @@ Not committed, not deployed.
   - A save round trip kept the Gold and the stacks.
   - On mobile (740 x 360, touch), paging, MAX, the confirmation and the sale (+16 Gold) all worked.
   - No console errors.
+
+## Mobile audio and the Interact button in conversations (2026-11-29)
+
+Not committed, not deployed.
+
+- **Mobile audio.** Phaser unlocks Web Audio once, on the first touch, click or key. If that first resume is refused,
+  it removes its listeners for good, and the sound manager stays locked. Safari refuses a resume started on
+  `touchstart`. While locked, BgmDirector never starts the music and Sfx drops every effect. Mobile browsers also
+  suspend or interrupt the context in the background or behind a locked screen, and only a gesture may resume it.
+  On iPhone, Web Audio follows the silent switch.
+- New `src/audio/MobileAudio.ts`, with the pure rules in `MobileAudioRules.ts`. It is installed in touch mode only, so
+  desktop runs exactly as before. What it does:
+  - Every gesture (touchstart / touchend / pointer / mouse / click / keydown, capture phase) resumes a context that
+    is not running. Once the context runs, it releases Phaser's lock.
+  - `visibilitychange` (hidden) and `pagehide` suspend the context.
+  - Visible, `pageshow` and focus resume it at once where allowed; otherwise the next touch does.
+  - `navigator.audioSession.type = 'playback'` where supported (iOS Safari 16.4+): sound plays with the silent switch
+    on. A side effect: other apps' music pauses while the game plays.
+  - Nothing is replayed. The one music voice keeps its place, its fades run on the audio clock, and effects are not
+    queued while silent. Volume settings are untouched.
+- **Interact button.** The mobile action button now acts as a conversation's NEXT. The same step a tap on the window
+  does (`DialogueWindow.goOn`).
+  - While a question is shown, the button does nothing; the player must tap an answer.
+  - Taps closer together than 250 ms advance one line only.
+  - For 500 ms after a conversation closes (any way), the button does nothing, so the closing tap never reopens it.
+  - Rules are in `src/ui/touch/InteractButton.ts`.
+  - The conversation's dim layer is on the window camera, which Phaser hit-tests before the HUD camera. So a tap that
+    lands only on that layer and on the button's circle is passed to the button (`TouchControls.isOnAction`).
+  - Tutorial guide lines (not modal) and desktop Space are unchanged.
+- Tests 765/765: new `tests/mobileAudioInteract.test.ts` covering refused-then-allowed resume, the lock release,
+  background and return, iOS 'interrupted', the touch-only wiring, and the Interact rules and wiring. tsc and the
+  build pass.
+- Verified in the dev server, mobile emulation 740 x 360.
+  - Audio, with sound ON:
+    - Background, emulated with the page hidden and the frame loop stopped as on a phone: the context suspends and
+      the audio clock stops.
+    - On return: the same single music voice continues from the same position. Started 1, stopped 0, 1 voice.
+    - The "Phaser gave up" lock state (context suspended, manager locked, SFX dropped): one real tap gives a running
+      context, the lock released, the music continuing (still 1 voice), and an SFX playing.
+    - Desktop reload: no keeper; music as before.
+  - Interact, with audio muted at runtime:
+    - Next to the Vanguard Instructor, the button opens the greeting. On its question, the button does nothing; the
+      answer must be tapped.
+    - On the reply, the button closes it. An immediate second tap does not reopen it; a tap after a pause opens the
+      greeting normally.
+    - In a 4-line conversation: a fast double tap advances 1 line; a tap on the window itself still advances; the
+      last line closes with its callback run once.
+    - No console errors.
+- Not testable here: real Android Chrome, iOS Safari and installed-PWA devices. The pane's browser allows audio
+  without a gesture, so the refused-unlock and background cases were emulated as described above.
+
+## Map Editor "Save to project": verified on disk and pushed to open game pages (2026-11-29)
+
+Not committed, not deployed.
+
+- **Investigation.** Every step of the save was reproduced on a separate dev server (port 5174, a throwaway editor
+  password in its environment, never written to a file) and all of it worked:
+  - Placing, moving, mirroring, scaling, offsetting and deleting objects; moving and mirroring an NPC and a portal;
+    saving a map that had never been saved (Ashen Forest 1).
+  - Each change reached `src/world/maps/data/savedMapObjects.json`, survived an editor reload, and was played by a
+    freshly loaded game page on both dev servers. A save is source data, so it also survives a dev-server restart.
+  - The original failure could not be reproduced as such.
+- **Gap found.**
+  - The dev server deliberately does not reload open pages after the editor's own save, so the editor keeps its undo
+    history.
+  - That also meant an open game page kept the map data it had started with. Re-entering the map, a respawn, Load
+    Game or New Game all built the OLD layout and NPC / portal spots until the browser page itself was reloaded.
+  - So "changes are not applied to the actual game" whenever the game tab was already open.
+- **Fix.**
+  - `tools/map-editor/savedMaps.mjs`: after the atomic write, the file is read back and must hold exactly what was
+    written. Otherwise the save fails with a reason, and the editor shows "Not saved: ..." in red. `onWrite`
+    receives every map the file now holds.
+  - `vite.config.ts`: after each verified save or removal, the dev server sends that data to every open page (custom
+    HMR event `xenoblight:saved-maps`).
+  - `src/world/maps/SavedMapsLive.ts` (loaded by MapRegistry; dev only, since there is no `import.meta.hot` in
+    builds) replaces the saved objects (`replaceSavedMapObjects`) and the NPC / portal placements
+    (`replaceSavedEntities`). An unreadable payload changes nothing.
+  - Every map built from then on uses the new data, without reloading the page. A map already on screen keeps what
+    it shows until it is built again.
+  - Editor success text: now names the NPC / portal placements saved and says open game pages use them from their
+    next map load. It still appears only after the server confirmed the verified write.
+- Tests 767/767 (`tests/savedMapObjects.test.ts`: write + read-back + whole-file report incl. removal; live update of
+  objects / NPCs / portals and refusal of a bad payload; wiring). tsc and the build pass.
+- Verified in the dev server, audio muted:
+  - A game tab left open (same page, no reload) received the save. When it re-entered Dawnkeep, the Vanguard Master
+    stood on the newly saved tile, unmirrored.
+  - Logging out and then saving showed a red "Not saved: the session has ended ...".
+- Cleanup:
+  - All test placements were restored: the map file is byte-identical to the committed one.
+  - The test server was stopped, and the throwaway password and cookie files were deleted.

@@ -2,10 +2,12 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { createEditorAuth, createEditorMiddleware } from './tools/map-editor/auth.mjs';
-import { createSavedMapStore, SAVE_BODY_LIMIT } from './tools/map-editor/savedMaps.mjs';
+import { createSavedMapStore, SAVE_BODY_LIMIT, SAVED_MAPS_FORMAT, SAVED_MAPS_VERSION } from './tools/map-editor/savedMaps.mjs';
 
 /** Map objects saved from the editor: a source file of the game (src/world/maps/SavedMapObjects.ts reads it). */
 const SAVED_MAPS_FILE = 'src/world/maps/data/savedMapObjects.json';
+/** Sent to every open page after a save (src/world/maps/SavedMapsLive.ts takes it up). */
+const SAVED_MAPS_EVENT = 'xenoblight:saved-maps';
 
 /**
  * Developer-only Map Object Editor at /map-editor/ (dev server only - `apply: 'serve'`; the production build has one
@@ -18,8 +20,9 @@ const SAVED_MAPS_FILE = 'src/world/maps/data/savedMapObjects.json';
  *
  * "Save to project" in the editor writes SAVED_MAPS_FILE through that API (tools/map-editor/savedMaps.mjs). The
  * editor page already shows what it saved, so that one write does not reload the open pages (the editor would lose
- * its undo history); any other change to the file reloads them as usual. A game page that is open reads the new
- * file on its next reload.
+ * its undo history); any other change to the file reloads them as usual. Instead, every open page is sent what the
+ * file now holds (SAVED_MAPS_EVENT): an open game page plays the saved layout, NPC and portal placements the next
+ * time it builds that map (a portal, a respawn, Load Game, New Game) - no browser reload needed.
  */
 function mapEditorGate(password: string | undefined): Plugin {
   const page = (title: string, text: string): string =>
@@ -34,7 +37,11 @@ function mapEditorGate(password: string | undefined): Plugin {
     },
     configureServer(server) {
       const auth = createEditorAuth({ password });
-      const savedMaps = createSavedMapStore({ file: fileURLToPath(new URL(`./${SAVED_MAPS_FILE}`, import.meta.url)), onWrite: () => (ownWriteAt = Date.now()) });
+      const savedMaps = createSavedMapStore({ file: fileURLToPath(new URL(`./${SAVED_MAPS_FILE}`, import.meta.url)), onWrite: (maps: Record<string, unknown>) => {
+          ownWriteAt = Date.now();
+          server.ws.send({ type: 'custom', event: SAVED_MAPS_EVENT, data: { format: SAVED_MAPS_FORMAT, version: SAVED_MAPS_VERSION, maps } });
+        },
+      });
       if (!auth.configured) server.config.logger.warn('[map-editor] MAP_EDITOR_PASSWORD is not set: /map-editor/ is closed (see .env.example).');
       server.middlewares.use(
         createEditorMiddleware({

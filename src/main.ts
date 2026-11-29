@@ -12,6 +12,7 @@ import { desktopGameSize, mobileGameSize } from './platform/MobileViewport';
 import { attachDesktopViewport } from './platform/DesktopViewport';
 import { bgmSnapshot, installBgm } from './audio/Bgm';
 import { installSfx, sfxSnapshot } from './audio/Sfx';
+import { installMobileAudio, mobileAudioKeeper } from './audio/MobileAudio';
 
 async function start(): Promise<void> {
   // Saved language (Thai by default) and the UI font must be ready before the first text is drawn.
@@ -44,12 +45,15 @@ async function start(): Promise<void> {
   installBgm(game);
   // Sound effects: the same audio stage (Master Volume, Mute), their own channel (SFX Volume).
   installSfx(game);
+  // Mobile: sound starts on any touch (not only the first) and comes back after another app / a locked screen.
+  if (touch) installMobileAudio(game);
 
   // Development hook for debugging / automated browser checks. Stripped from production builds.
   if (import.meta.env.DEV) {
     (window as unknown as { __XENOBLIGHT__: Phaser.Game }).__XENOBLIGHT__ = game;
     (window as unknown as { __XENOBLIGHT_BGM__: typeof bgmSnapshot }).__XENOBLIGHT_BGM__ = bgmSnapshot;
     (window as unknown as { __XENOBLIGHT_SFX__: typeof sfxSnapshot }).__XENOBLIGHT_SFX__ = sfxSnapshot;
+    (window as unknown as { __XENOBLIGHT_AUDIO_KEEPER__: typeof mobileAudioKeeper }).__XENOBLIGHT_AUDIO_KEEPER__ = mobileAudioKeeper;
     const missing = findMissingTranslations();
     if (missing.th.length || missing.en.length) console.warn('[i18n] missing translations', missing);
   }

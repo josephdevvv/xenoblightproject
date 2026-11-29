@@ -238,6 +238,21 @@ export class DialogueWindow {
     q.onChoose(index);
   }
 
+  /** The conversation's dimming layer (a tap that lands only on it touched nothing of the conversation). */
+  isDimLayer(object: Phaser.GameObjects.GameObject): boolean {
+    return object === this.blocker;
+  }
+
+  /**
+   * What the NEXT arrow (a tap on the window) does - also the mobile Interact button. False = nothing happened: no
+   * conversation, or a question waiting for an answer.
+   */
+  goOn(): boolean {
+    if (!this.session || this.hooks.choices?.step === this.session.step) return false;
+    this.advance();
+    return true;
+  }
+
   private advance(): void {
     const session = this.session;
     if (!session) return;

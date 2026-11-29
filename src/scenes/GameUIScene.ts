@@ -59,6 +59,7 @@ import { HintService, showClickToMoveHint, showNavigateHint } from '../tutorial/
 import { isTouchMode } from '../platform/DeviceMode';
 import { onSafeInsetsChange, safeInsets, safeRect } from '../platform/SafeArea';
 import { TouchControls } from '../ui/touch/TouchControls';
+import { interactStep } from '../ui/touch/InteractButton';
 import { TargetHud } from '../ui/touch/TargetHud';
 import { installUiLayers, pointerIn, uiView } from '../ui/layout/UiLayers';
 import { uiZooms, type UiZooms } from '../ui/layout/UiScale';
@@ -155,6 +156,10 @@ export class GameUIScene extends Phaser.Scene {
   /** The view size or the UI scale changed: the UI is rebuilt for it at the next safe moment (relayoutWhenSafe). */
   private relayoutPending = false;
   private touchControls: TouchControls | null = null;
+  /** Mobile Interact button and conversations (InteractButton): when it last went on a line, when one last closed. */
+  private dialogueNextAt = -Infinity;
+  private dialogueClosedAt = -Infinity;
+  private dialogueWasOpen = false;
   private targetHud: TargetHud | null = null;
   /** Desktop, first entry: "Mouse + Keyboard" or "Keyboard Only" (asked once; Settings changes it later). */
   private controlWindow: ControlSchemeWindow | null = null;
@@ -612,10 +617,8 @@ export class GameUIScene extends Phaser.Scene {
       character,
       {
         onSteer: (direction) => this.gameScene()?.steer(direction),
-        onAttack: () => {
-          // talk to the NPC in range, or attack the selected monster (GameScene.touchAction decides)
-          if (this.canOpenWindows() && !this.spotlightOverlay?.isActive) this.gameScene()?.touchAction();
-        },
+        // talk to the NPC in range or attack the selected monster - or, in a conversation, its NEXT
+        onAttack: () => this.pressInteract(),
         onSlot: (slot) => this.canUseHotbar() && this.useHotbarSlot(slot),
         onPotion: (key) => this.canUseHotbar() && this.usePotionSlot(key),
         // a ground-targeted skill: hold to aim, drag, release to cast (GameScene owns the aim and its preview)
@@ -627,6 +630,16 @@ export class GameUIScene extends Phaser.Scene {
     );
     this.touchControls = controls;
     this.targetHud = new TargetHud(this, TOUCH_DEPTH);
+    // a conversation's dimming layer takes every tap first (its camera is tested before the HUD's): a tap that lands
+    // only on that layer, on the action button, still reaches the button
+    const onDown = (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]): void => {
+      const dialogue = this.dialogueWindow;
+      if (p.button !== 0 || !dialogue?.isModal || !over.every((o) => dialogue.isDimLayer(o)) || !controls.isOnAction(p)) return;
+      controls.flashAction();
+      this.pressInteract();
+    };
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, onDown);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.input.off(Phaser.Input.Events.POINTER_DOWN, onDown));
     // the finger may be lifted while the game is paused (device turned) or in the background: let go of the joystick
     const release = (): void => {
       controls.release();
@@ -713,6 +726,10 @@ export class GameUIScene extends Phaser.Scene {
     if (this.touchControls?.isAiming && !game.isTouchAiming) this.touchControls.cancelAim();
     // the action button shows what a tap does now: a speech bubble near an NPC to talk to, else the sword
     this.touchControls?.setActionMode(game.touchActionMode());
+    // a conversation that just closed (any way): the action button waits a moment (InteractButton)
+    const talking = this.dialogueWindow?.isModal ?? false;
+    if (this.dialogueWasOpen && !talking) this.dialogueClosedAt = this.time.now;
+    this.dialogueWasOpen = talking;
     this.targetHud?.set(this.isPlayerAlive() ? game.touchTarget() : null);
     // the AUTO button is gray while it cannot be used (dead, a conversation, the leave dialog)
     const c = this.character;
@@ -820,6 +837,32 @@ export class GameUIScene extends Phaser.Scene {
   }
 
   /** Windows open only while the player may act: not in a conversation, not dying / dead, not asked to leave. */
+  /**
+   * The mobile action (Interact) button: in a conversation it is the conversation's NEXT (never past a question, one
+   * line per tap); otherwise it talks to the NPC in range or attacks (GameScene.touchAction) - except just after a
+   * conversation closed, so the closing tap never opens it again.
+   */
+  private pressInteract(): void {
+    if (this.leaveDialog?.isOpen || this.controlWindow?.isOpen || this.spotlightOverlay?.isActive) return;
+    const dialogue = this.dialogueWindow;
+    const now = this.time.now;
+    const step = interactStep({
+      dialogueOpen: dialogue?.isModal ?? false,
+      choicesShown: (dialogue?.choicesShown ?? 0) > 0,
+      nowMs: now,
+      lastNextMs: this.dialogueNextAt,
+      closedAtMs: this.dialogueClosedAt,
+    });
+    if (step === 'next' && dialogue) {
+      this.dialogueNextAt = now;
+      dialogue.goOn();
+      if (!dialogue.isModal) this.dialogueClosedAt = now;
+      this.dialogueWasOpen = dialogue.isModal;
+      return;
+    }
+    if (step === 'action' && this.canOpenWindows()) this.gameScene()?.touchAction();
+  }
+
   private canOpenWindows(): boolean {
     return !this.leaveDialog?.isOpen && !this.controlWindow?.isOpen && (this.gameScene()?.canPerform('openWindow') ?? true);
   }

@@ -201,6 +201,20 @@ export class TouchControls {
     this.refresh();
   }
 
+  /**
+   * The pointer is on the action button (its circle, in the HUD layer). While a conversation dims the screen, its
+   * layer takes every tap first, so GameUIScene asks this to let the button go on with the conversation.
+   */
+  isOnAction(pointer: Phaser.Input.Pointer): boolean {
+    const at = pointerIn(this.scene, this.swordZone, pointer);
+    return inCircle(this.layout.sword, at.x, at.y);
+  }
+
+  /** Shows a press on the action button (a tap that reached it past the conversation layer). */
+  flashAction(): void {
+    this.flash(this.swordGraphics);
+  }
+
   /** The action button's face for what a tap does now (redrawn only when it changes). */
   setActionMode(mode: 'attack' | 'talk'): void {
     if (mode === this.actionMode) return;
